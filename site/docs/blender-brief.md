@@ -1,17 +1,23 @@
-# Blender brief: photoreal bakery world for the "Walk the bakery case" section
+# Blender brief: photoreal bakery world, loaded live into the site
 
 Paste everything below the line into your Blender assistant, for example Claude with a Blender MCP connection. It also works as a brief for a 3D artist.
-It produces two things the website can use:
 
-1. A photoreal camera walk-through, rendered as an image sequence. The site scrubs through it as the visitor scrolls.
-2. Separate, lightweight glTF models of each configurable part, for the live designer.
+**The goal:** rebuild this room and its products in Blender for real photoreal quality, then export them as glTF so the website loads them straight into its existing live scene. The site's interaction model doesn't change — the same scroll-driven camera tour, the same click-a-cake-to-zoom-while-it-stays-in-the-case cabinet, and the same drag-to-spin cake designer — only what's being rendered does: photoreal geometry and materials instead of procedurally-generated ones.
+
+It produces three things the website loads directly:
+
+1. The **room environment** — the shop itself and every fixture in it — as glTF.
+2. The **21 display cakes** in the cabinet, as glTF plus a label manifest, each one individually clickable.
+3. The **configurable parts** for the live cake/cupcake/pie/cookie/pastry designer, as glTF — unchanged from the earlier version of this brief.
+
+A pre-rendered image sequence or a few hero stills are optional extras (see the end) — nice for a loading poster or a social clip, but not what the site runs on.
 
 ---
 
 ## Prompt
 
 You are a senior 3D environment and product artist working in Blender 4.x with Cycles. Build a photoreal interior of a small-town Southern US bakery.
-The renders and models are for a website, so follow the delivery specs at the end exactly.
+Everything you build gets exported as glTF and loaded into a live, already-working three.js scene — not just rendered as images — so follow the delivery specs at the end exactly, especially which objects must stay separate.
 
 ### Hard rules
 
@@ -86,29 +92,36 @@ The renders and models are for a website, so follow the delivery specs at the en
 | CAM_4_menu | (-0.45, 1.47, -1.6) | (-0.45, 1.32, -2.9) | 42 mm |
 | CAM_5_design | (2.59, 1.43, -1.62) | (2.61, 1.11, -2.6) | 39 mm |
 
-The focal lengths are a starting point for framing; the position and look-at point are what must match the site, since that's what the live camera actually uses. CAM_3_cakewall is deliberately wide and pulled back — it has to fit the full 2.7 m cake wall in frame. CAM_4_menu is a tight shot of the printed menu card at the case's left end, not a general "top of the case" shot.
-Use depth of field on each stop: f/2.8 to f/4, focused on the products.
+These are reference framings, not a required export: the website's own camera (already built, already working) is what actually moves through the room at runtime, so you don't need to bake CAM_0…CAM_5 as literal Blender cameras unless it helps you check lighting and composition as you work. The position and look-at point are what must match the site; the focal length is just a starting point for framing. CAM_3_cakewall is deliberately wide and pulled back — it has to fit the full 2.7 m cake wall in frame. CAM_4_menu is a tight shot of the printed menu card at the case's left end, not a general "top of the case" shot.
+Use depth of field as a lighting/composition check only: f/2.8 to f/4, focused on the products.
 
-Then make one animated camera, **CAM_tour**, that glides through stops 0 → 5 over 300 frames at 30 fps:
+**Optional, only if you're also producing the bonus image-sequence tour below:** make one animated camera, **CAM_tour**, that glides through stops 0 → 5 over 300 frames at 30 fps:
 
 - smooth Bezier ease;
 - a 20-frame hold at each stop;
 - no roll, and a slight handheld drift (noise modifier, very low amplitude).
 
-### Render settings
+### Render settings (for the optional pre-rendered extras only)
 
 - Cycles, 512–1024 samples with OpenImageDenoise.
 - Filmic or AgX colour management, "Medium High Contrast" look.
 - Motion blur on for the tour.
 
+The live glTF models carry no baked Cycles lighting — the website lights the scene itself in three.js (daylight plus warm case lights, already built). Bake ambient occlusion into each material's AO slot as noted below, but leave direct lighting out of the textures.
+
 ### Deliverables (export to a folder named `bakery-export/`)
 
-1. **Tour sequence:** `tour/frame_0001.webp` … `frame_0300.webp`.
-   - 1600 × 1000, WebP quality 82.
-   - A second set at 900 × 1200 (portrait, for phones) in `tour-portrait/`, with the camera reframed so the subject stays centred.
-2. **Stills:** `stills/stop-0.webp` … `stop-5.webp` from the six named cameras, 2400 × 1500.
-3. **Design-counter backdrop:** `design-backdrop.webp`, rendered from CAM_5_design with the turntable empty, 2400 × 1500. Also export the camera's exact transform and focal length to `design-camera.json`, so the website can overlay its live model to match.
-4. **Configurable parts** as glTF (.glb). Rules for every part:
+1. **Room environment** as glTF (.glb) — the shop shell (walls, floor, ceiling, wainscot, menu board, order sign) and every fixture from the Fixtures list above **except** the 21 display cakes and the design counter's swappable design, which are deliverables 2 and 3 below: the fridge and its stock, the cabinet shell plus everything on top of it, the design counter body and turntable stand, the wall shelving and its stock, the cupcake stand, the three paintings, the clock, and the plant.
+   - Real-world scale. One file is fine, or a couple of linked files if that's easier to manage (say `room.glb` plus `room-props.glb`). Y-up (glTF's default) — Blender's exporter converts from its own Z-up automatically, so just build at the metre positions given above and export normally.
+   - Bake ambient occlusion into each material's AO slot; leave direct/Cycles lighting out of the textures (see Render settings above).
+   - PBR textures, KTX2 (preferred) or WebP: around 2048 px for large surfaces (walls, floor, cabinet glass and metal), 1024 px for small props.
+   - Budget: under about 8 MB total (geometry + textures) after compression, so the room appears within a few seconds on an ordinary connection. If the whole room doesn't fit that comfortably, split it into `room.glb` (walls, floor, ceiling, the big fixtures) and `room-props.glb` (paintings, clock, plant, shelving stock, cupcake stand) so the two can load in parallel.
+2. **The 21 display cakes**, as glTF (.glb), already placed at their final positions inside the cabinet (the floor and two shelves, 7 across each) so the website doesn't have to re-place them.
+   - **Keep every cake as its own separate object/node. Never join, merge or instance them together, even for optimization.** The website picks a cake by raycasting to its node, so merging any of them into one mesh breaks click-to-zoom for all 21. (Instancing repeated sub-details *within* a single cake, like identical piped dots, is fine.)
+   - Name the 21 cake root objects `cake_01` … `cake_21`, numbered floor level left-to-right, then the middle shelf, then the top shelf.
+   - Origin of each cake at its own base centre.
+   - Alongside the glTF, write `cake-catalog.json`: an array of 21 `{ "node": "cake_01", "label": "…" }` entries, one per cake, with a short label in the style already used elsewhere in this brief (for example "Teal cake with a bead border and sprinkles") — this is the text the website shows when a visitor clicks that cake.
+3. **Configurable parts** as glTF (.glb), for the live designer on the counter. Rules for every part:
    - Origin at the bottom centre.
    - PBR textures at 1024 px, with ambient occlusion baked into the AO slot. Default material colours white, where the website tints them.
    - Apply all modifiers.
@@ -128,9 +141,14 @@ Then make one animated camera, **CAM_tour**, that glides through stops 0 → 5 o
    - **Cookies and pastries:** each cookie type, a cinnamon roll, cannoli, eclair, cream puff, and a turnover in cherry and blueberry.
    - **Box:** an open white bakery box with 4, 6 and 12-count inserts.
    - Name meshes clearly, for example `cake_round_8in`, `border_shell_round_8in`, `rosette`. Keep every frostable surface in its own material named `frosting`.
-5. **Records:**
+4. **Records:**
    - `credits.csv`, as described above.
    - `README.txt`, listing anything you could not do and why.
+
+### Optional extras (not required to launch this)
+
+- **A handful of hero stills:** `stills/stop-0.webp` … `stop-5.webp` from the six reference cameras above, 2400 × 1500, Cycles-rendered. Good for a loading poster or sharing on social.
+- **A tour image sequence:** `tour/frame_0001.webp` … `frame_0300.webp` at 1600 × 1000 (plus a portrait set at 900 × 1200 in `tour-portrait/`), using the animated `CAM_tour` described above. Only worth doing if you also want a fallback for devices too weak to run the live 3D scene.
 
 ### Quality bar
 
