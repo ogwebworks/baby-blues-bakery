@@ -30,21 +30,26 @@ The renders and models are for a website, so follow the delivery specs at the en
   - Floor of black and white checkerboard tiles (30 cm vinyl or ceramic). Slightly worn, with a gentle sheen and subtle roughness variation.
 - **Light:**
   - Daylight comes from a storefront window, front left and out of shot. Use a Poly Haven daylight HDRI plus a sun lamp, warm (about 5200 K), giving soft-edged shadows.
-  - Three white cone pendant lamps hang over the counters. Use real emission and a warm 2700 K bulb colour.
-- **Back wall:** a framed chalkboard reading "Made to order" with categories: Birthday cakes, Wedding tiers, Sheet cakes, Cupcakes, Cheesecakes, Cookies, Pastries. Hand-lettered chalk look.
+  - Four white cone pendant lamps hang from the ceiling (about 2.55 m up), spread across the room above the fridge, the cake wall and the design counter. Use real emission and a warm 2700 K bulb colour.
+- **Back wall:** a framed chalkboard reading "Made to order" with categories: Birthday cakes, Wedding tiers, Sheet cakes, Smash cakes, Cupcakes, Cheesecakes, Cookies, Pastries. Hand-lettered chalk look.
 
 ### Fixtures (positions are the centre of each base, in metres)
 
 1. **Glass-door reach-in fridge** at (-2.05, 0, -2.85). It is 0.84 wide × 0.66 deep × 2.02 tall.
    - Black powder-coated frame, a single glass door slightly ajar, and white wire shelves at heights 0.42, 0.82, 1.22 and 1.62.
    - Cool LED strip light inside, with real glass (IOR 1.5, thin) and subtle reflections.
-2. **Black refrigerated deli case** at (0.35, 0, -2.75). It is 1.7 wide × 0.78 deep × 1.18 tall.
-   - Angled front glass, a white wire shelf at 0.68, a light cream interior deck, a stainless steel top and a warm LED strip.
-3. **Clear acrylic three-step display** on top of the deli case, holding cookies and pastries on parchment.
-4. **Design counter** at (2.25, 0, -2.6). It is 1.1 wide × 0.7 deep × 0.92 tall.
+2. **Black refrigerated deli case — the main cake wall** at (0.3, 0, -2.75). It is **2.7 wide × 0.85 deep × 1.3 tall** (the big display piece the whole room is built around, so get its scale right before anything else).
+   - Angled front glass, a light cream interior deck, a stainless steel top and a warm LED strip.
+   - Two white wire shelves at 0.66 and 1.0, plus the floor at 0.33: **three display levels, 7 cakes across each, 21 cakes in all**. See Products for the variety.
+   - On the stainless top, left to right: a small standing printed menu card (see Products), a clear acrylic three-step display holding cookies and pastries on parchment, a small chalkboard sign on a wooden stand reading "Cinnamon Rolls", and a tray of cannoli and eclairs.
+3. **Design counter** at (2.55, 0, -2.6). It is 1.1 wide × 0.7 deep × 0.92 tall.
    - White batten front and a warm oak top.
    - On top, a white ceramic cake turntable, 38 cm plate on a pedestal.
-5. **Black metal and oak wall shelving** on the right wall, holding folded white bakery boxes and bagged bread loaves.
+4. **Black metal and oak wall shelving** on the right wall, centred about (3.25, 0, -1.2) and facing into the room, holding folded white bakery boxes, bagged bread loaves, a tray of fudge and bars, a 6-count cookie box, and a sheet pan of frosted cupcakes.
+5. **Freestanding tiered cupcake stand** on the open floor near the cases, about (-1.3, 0, -1.55): a white pedestal about 0.9 m tall carrying three shrinking tiers, each ringed with cupcakes in mixed frosting styles (tall swirl, rose, dollop) and toppings (berries, sprinkles, pecans, sugar pearls).
+6. **Three original wall paintings** — abstract, text-free soft colour-field art in simple wood frames with a white mat. No photos, no text, nothing resembling a real artwork or brand. About 0.5 × 0.64 m and 0.4 × 0.4 m on the back wall flanking the menu board, and 0.4 × 0.54 m on the left side wall.
+7. **A round wall clock**, about 32 cm across: black rim, cream face, black hour/minute hands, simple tick marks. On the back wall above the fridge.
+8. **A potted plant** in the back-left corner, near (-3.25, 0, -2.8): a terracotta pot, dark soil, and a leafy plant about 0.5–0.65 m tall.
 
 ### Products (model them carefully; this is where realism is won)
 
@@ -60,26 +65,28 @@ The renders and models are for a website, so follow the delivery specs at the en
   - Pies and cheesecakes in clear ribbed clamshells with white printed labels: cherry cheesecake, strawberry cheesecake, key lime, coconut cream, peanut-butter-cup pie, cookies & cream pie.
   - Layered pudding cups with dome lids: banana pudding, strawberry shortcake.
   - Glazed pound cakes in clamshells.
-- **Deli case:**
-  - Four 7-inch decorated cakes:
-    - a white heart cake with chocolate-dipped strawberries and red shell border;
-    - a chocolate cake with a rosette ring;
-    - a teal cake with yellow rosettes and sprinkles;
-    - a white cake with a pink and yellow rosette spray.
-  - Three aluminium sheet pans of cupcakes with labels: strawberry, pecan, banana pudding.
-- **Counter top:** cinnamon rolls with icing, cannoli, eclairs, cream puffs, fruit turnovers, and a small chalkboard sign on a wooden stand.
+- **Deli case — the 21-cake wall:** round, square and heart cakes, 6 inches, smooth-frosted, with piped borders (shell, rosette or bead) across a wide mix of colours — white, chocolate, teal, navy, blush pink, mint, lavender, sky blue, butter yellow — topped with rosette sprays, drop flowers, sprinkles, polka dots, a gold moon-and-stars pair, or chocolate-dipped strawberries. No two cakes alike. A few to anchor the variety:
+    - a white heart cake with chocolate-dipped strawberries and a red shell border;
+    - a rustic chocolate cake with a caramel rosette border;
+    - a teal cake with a bead border and sprinkles;
+    - a navy cake with a gold moon and stars;
+    - a blush-pink cake with a white drop-flower spray;
+    - a mint cake with green polka dots.
+- **On top of the deli case:** a small framed printed card reading "Today's Cakes" listing shapes and sizes only, no prices; the acrylic three-step display with assorted cookies (chocolate chip, peanut butter, snickerdoodle, oatmeal, thumbprint, sugar) on its lower two shelves and pastries (cinnamon rolls, cherry and blueberry turnovers, cream puffs) on top; a small chalkboard sign on a wooden stand reading "Cinnamon Rolls"; and a tray of cannoli and eclairs.
+- **Design counter top:** a small stack of flat-packed white cake boxes and a jar of piping tips, for context around the turntable.
 
-### Cameras (name them exactly; 35 mm sensor)
+### Cameras (name them exactly; 35 mm sensor, horizontal fit, frame about 8:5)
 
 | Name | Position | Looks at | Focal length |
 |---|---|---|---|
-| CAM_0_room | (0.5, 1.62, 2.9) | (0.1, 1.0, -2.6) | 30 mm |
-| CAM_1_fridge_top | (-1.95, 1.55, -1.1) | (-2.05, 1.4, -2.85) | 45 mm |
-| CAM_2_fridge_low | (-2.0, 0.98, -1.7) | (-2.05, 0.66, -2.85) | 42 mm |
-| CAM_3_deli | (0.25, 1.0, -1.3) | (0.35, 0.58, -2.75) | 42 mm |
-| CAM_4_counter_top | (0.4, 1.52, -1.4) | (0.4, 1.31, -2.8) | 42 mm |
-| CAM_5_design | (2.29, 1.43, -1.62) | (2.31, 1.11, -2.6) | 50 mm |
+| CAM_0_room | (0.5, 1.62, 2.9) | (0.1, 1.0, -2.6) | 26 mm |
+| CAM_1_fridge_top | (-1.95, 1.55, -1.1) | (-2.05, 1.4, -2.85) | 35 mm |
+| CAM_2_fridge_low | (-2.0, 0.98, -1.7) | (-2.05, 0.66, -2.85) | 33 mm |
+| CAM_3_cakewall | (0.3, 1.05, -0.55) | (0.3, 0.78, -2.75) | 25 mm |
+| CAM_4_menu | (-0.45, 1.47, -1.6) | (-0.45, 1.32, -2.9) | 42 mm |
+| CAM_5_design | (2.59, 1.43, -1.62) | (2.61, 1.11, -2.6) | 39 mm |
 
+The focal lengths are a starting point for framing; the position and look-at point are what must match the site, since that's what the live camera actually uses. CAM_3_cakewall is deliberately wide and pulled back — it has to fit the full 2.7 m cake wall in frame. CAM_4_menu is a tight shot of the printed menu card at the case's left end, not a general "top of the case" shot.
 Use depth of field on each stop: f/2.8 to f/4, focused on the products.
 
 Then make one animated camera, **CAM_tour**, that glides through stops 0 → 5 over 300 frames at 30 fps:
