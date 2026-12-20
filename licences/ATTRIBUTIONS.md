@@ -51,6 +51,14 @@ Before publishing, paste the attribution line for every asset you actually use i
   https://sketchfab.com/3d-models/1b826deaea2c47acb354061fc6dbf538
 - **Hazelnut Twist** (Sketchfab, CC BY 4.0): "Hazelnut Twist" (https://sketchfab.com/3d-models/5f377d8822084378980b62750282abc7) by Scaniverse is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/5f377d8822084378980b62750282abc7
+- **Almond Danish - Jacob's Bakery + Cafe 2025-09-10.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Andy Li  
+  https://commons.wikimedia.org/wiki/File:Almond_Danish_-_Jacob%27s_Bakery_%2B_Cafe_2025-09-10.jpg
+- **Apricot danish - The Pantry Bakery, Worthing 2026-07-21.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Andy Li  
+  https://commons.wikimedia.org/wiki/File:Apricot_danish_-_The_Pantry_Bakery,_Worthing_2026-07-21.jpg
+- **Apricot Danish - The Verandah 2026-08-25.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Andy Li  
+  https://commons.wikimedia.org/wiki/File:Apricot_Danish_-_The_Verandah_2026-08-25.jpg
+- **Danish - Blend & Brew Brighton 2026-11-25.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Andy Li  
+  https://commons.wikimedia.org/wiki/File:Danish_-_Blend_%26_Brew_Brighton_2026-11-25.jpg
 - **Scanned Low Poly | Cookies** (Sketchfab, CC BY 4.0): "Scanned Low Poly | Cookies" (https://sketchfab.com/3d-models/09524a6f4f384f739c3ed9c86b807ebd) by Anna Denisova is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/09524a6f4f384f739c3ed9c86b807ebd
 - **Birthday Cake (Scaniverse LIDAR)** (Sketchfab, CC BY 4.0): "Birthday Cake (Scaniverse LIDAR)" (https://sketchfab.com/3d-models/7473ad382d7a43d2a154f7bffa20b342) by JFN is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
@@ -111,8 +119,24 @@ Before publishing, paste the attribution line for every asset you actually use i
   https://commons.wikimedia.org/wiki/File:2013-365-222_Mmmmm_Pie_(9481459925).jpg
 - **Pecan pie - Cafe Coho 2025-01-30.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Andy Li  
   https://commons.wikimedia.org/wiki/File:Pecan_pie_-_Cafe_Coho_2025-01-30.jpg
+- **Sweet Potato Pie.jpg** (Wikimedia Commons, CC BY 2.0): "Sweet Potato Pie.jpg" by Hungry Dudes, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Sweet_Potato_Pie.jpg
+- **Sweet Potato Pie (25949545020).jpg** (Wikimedia Commons, CC BY 2.0): "Sweet Potato Pie (25949545020).jpg" by Stephanie Clifford from Arlington, VA, USA, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Sweet_Potato_Pie_(25949545020).jpg
+- **Sweet Potato Pie (26196501606).jpg** (Wikimedia Commons, CC BY 2.0): "Sweet Potato Pie (26196501606).jpg" by Stephanie Clifford from Arlington, VA, USA, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Sweet_Potato_Pie_(26196501606).jpg
+- **Sweet Potato Pie (26222417765).jpg** (Wikimedia Commons, CC BY 2.0): "Sweet Potato Pie (26222417765).jpg" by Stephanie Clifford from Arlington, VA, USA, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Sweet_Potato_Pie_(26222417765).jpg
 - **Banana bread** (Sketchfab, CC BY 4.0): "Banana bread" (https://sketchfab.com/3d-models/3a6cda16adee41ebbe3cbb8c6cdbf464) by alban is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/3a6cda16adee41ebbe3cbb8c6cdbf464
+- **Banana bread 2.jpg** (Wikimedia Commons, CC BY 4.0): "Banana bread 2.jpg" by Shisma, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Banana_bread_2.jpg
+- **Banana bread 3.jpg** (Wikimedia Commons, CC BY 4.0): "Banana bread 3.jpg" by Shisma, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Banana_bread_3.jpg
+- **Banana bread slices.jpg** (Wikimedia Commons, CC BY 4.0): "Banana bread slices.jpg" by Shisma, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Banana_bread_slices.jpg
+- **Banana bread unsliced.jpg** (Wikimedia Commons, CC BY 4.0): "Banana bread unsliced.jpg" by Shisma, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Banana_bread_unsliced.jpg
 - **Thumbprint Cookies (7712226646).jpg** (Wikimedia Commons, CC BY 2.0): "Thumbprint Cookies (7712226646).jpg" by Ralph Daily from Birmingham, United States, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
   https://commons.wikimedia.org/wiki/File:Thumbprint_Cookies_(7712226646).jpg
 - **Thumbprint Guava cookies, April 2010.jpg** (Wikimedia Commons, CC BY 2.0): "Thumbprint Guava cookies, April 2010.jpg" by Vegan Feast Catering, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
@@ -141,6 +165,14 @@ Before publishing, paste the attribution line for every asset you actually use i
   https://commons.wikimedia.org/wiki/File:Banana_nut_cupcakes.jpg
 - **Sliced cake** (Sketchfab, CC BY 4.0): "Sliced cake" (https://sketchfab.com/3d-models/02b83b475efa4d67986bc9a8c16356d6) by vorobevdesign is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/02b83b475efa4d67986bc9a8c16356d6
+- **2024-02-10 Royal Praline at Restaurant Uri Buri in Acre anagoria.jpg** (Wikimedia Commons, CC BY 3.0): "2024-02-10 Royal Praline at Restaurant Uri Buri in Acre anagoria.jpg" by Anagoria, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:2024-02-10_Royal_Praline_at_Restaurant_Uri_Buri_in_Acre_anagoria.jpg
+- **00 Chocolate Cake.jpg** (Wikimedia Commons, CC BY 2.0): "00 Chocolate Cake.jpg" by Ralph Daily, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:00_Chocolate_Cake.jpg
+- **'001 Fallen Chocolate Cake.jpg** (Wikimedia Commons, CC BY 2.0): "'001 Fallen Chocolate Cake.jpg" by Ralph Daily, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:%27001_Fallen_Chocolate_Cake.jpg
+- **20 SAM 2289 (4842492570).jpg** (Wikimedia Commons, CC BY 2.0): "20 SAM 2289 (4842492570).jpg" by Alec Perkins from Hoboken, USA, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:20_SAM_2289_(4842492570).jpg
 - **A set of chocolate ganache cupcakes.jpg** (Wikimedia Commons, CC BY-SA 4.0): "A set of chocolate ganache cupcakes.jpg" by Cloud2225, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons. Adaptations must be shared under the same licence  
   https://commons.wikimedia.org/wiki/File:A_set_of_chocolate_ganache_cupcakes.jpg
 - **Chocolate chip cookie** (Sketchfab, CC BY 4.0): "Chocolate chip cookie" (https://sketchfab.com/3d-models/1e75f224cd604cd89803fceeca8b0d12) by Settide is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
@@ -159,10 +191,26 @@ Before publishing, paste the attribution line for every asset you actually use i
   https://sketchfab.com/3d-models/f460ab78c38a44d78b14d63a05f06d01
 - **Plate of Brownies** (Sketchfab, CC BY 4.0): "Plate of Brownies" (https://sketchfab.com/3d-models/e4ee294c08f84cc58898e88ebfa49ff0) by NightRice is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/e4ee294c08f84cc58898e88ebfa49ff0
+- **Display of fudge (9009041535).jpg** (Wikimedia Commons, CC BY 2.0): "Display of fudge (9009041535).jpg" by DaveBleasdale from Lancaster, England, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Display_of_fudge_(9009041535).jpg
+- **Colourful Fudge (8225742806).jpg** (Wikimedia Commons, CC BY 2.0): "Colourful Fudge (8225742806).jpg" by Smabs Sputzer from Stockport, UK, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Colourful_Fudge_(8225742806).jpg
+- **Fudgees.jpg** (Wikimedia Commons, CC BY 2.0): "Fudgees.jpg" by Ruth Hartnup, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Fudgees.jpg
+- **Mackinac Fudge - Mackinac Island Fudge - Mackinacisland Fudge + Marble Slab Creamery.jpg** (Wikimedia Commons, CC BY 2.0): "Mackinac Fudge - Mackinac Island Fudge - Mackinacisland Fudge + Marble Slab Creamery.jpg" by Mary McGuire | Mackinac Design, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:Mackinac_Fudge_-_Mackinac_Island_Fudge_-_Mackinacisland_Fudge_%2B_Marble_Slab_Creamery.jpg
 - **Quiche** (Sketchfab, CC BY 4.0): "Quiche" (https://sketchfab.com/3d-models/9f91b85548314061a7b05d59eee5f7aa) by Gaming Assets is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/9f91b85548314061a7b05d59eee5f7aa
 - **Quiche Kake** (Sketchfab, CC BY 4.0): "Quiche Kake" (https://sketchfab.com/3d-models/72265e59796a408b898456305da92b3f) by Francesco Coldesina is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/72265e59796a408b898456305da92b3f
+- **Asparagus quiche, Marienthal.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Gerda Arendt  
+  https://commons.wikimedia.org/wiki/File:Asparagus_quiche,_Marienthal.jpg
+- **Broccoli quiche, chicken-vegetable pot stickers with Worcestershire sauce, and roasted peas - Massachusetts.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Daderot  
+  https://commons.wikimedia.org/wiki/File:Broccoli_quiche,_chicken-vegetable_pot_stickers_with_Worcestershire_sauce,_and_roasted_peas_-_Massachusetts.jpg
+- **Cheese and broccoli quiche plus hard-boiled eggs, on mixed greens, with olive oil, vinegar, and pepper - Massachusetts.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Daderot  
+  https://commons.wikimedia.org/wiki/File:Cheese_and_broccoli_quiche_plus_hard-boiled_eggs,_on_mixed_greens,_with_olive_oil,_vinegar,_and_pepper_-_Massachusetts.jpg
+- **2018 06 24c Chemainus Lunch Stop 27 (29264456408).jpg** (Wikimedia Commons, CC BY 2.0): "2018 06 24c Chemainus Lunch Stop 27 (29264456408).jpg" by Blake Handley from Victoria, Canada, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons  
+  https://commons.wikimedia.org/wiki/File:2018_06_24c_Chemainus_Lunch_Stop_27_(29264456408).jpg
 - **Key lime Pie** (Sketchfab, CC BY 4.0): "Key lime Pie" (https://sketchfab.com/3d-models/6b612f000da644dd8751f34bf9ec24fa) by avi is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/6b612f000da644dd8751f34bf9ec24fa
 - **-2019-01-27 Key lime and blackberry cheesecake (1).JPG** (Wikimedia Commons, CC BY-SA 4.0): "-2019-01-27 Key lime and blackberry cheesecake (1).JPG" by Kolforn (Kolforn)
@@ -190,6 +238,14 @@ share alike – If you remix, transform, or build upon the material, you must di
   https://sketchfab.com/3d-models/d08991777af64ce08d631b2d30fedcd0
 - **Chocolate Chip Muffin** (Sketchfab, CC BY 4.0): "Chocolate Chip Muffin" (https://sketchfab.com/3d-models/ef68b3d335d945929ba9746b64f178d6) by Terrie Simmons-Ehrhardt is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). State if you modified it.  
   https://sketchfab.com/3d-models/ef68b3d335d945929ba9746b64f178d6
+- **Cappuccino muffin - Fitzalan Coffee Shop, Arundel Castle 2026-05-14.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Andy Li  
+  https://commons.wikimedia.org/wiki/File:Cappuccino_muffin_-_Fitzalan_Coffee_Shop,_Arundel_Castle_2026-05-14.jpg
+- **Carrot Cake Muffins.jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Colorado State University Extension  
+  https://commons.wikimedia.org/wiki/File:Carrot_Cake_Muffins.jpg
+- **Bakery Muffin (Unsplash).jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: Jennifer Pallian foodess  
+  https://commons.wikimedia.org/wiki/File:Bakery_Muffin_(Unsplash).jpg
+- **ANA BOLOS9.jpg** (Wikimedia Commons, Public domain): None required (public domain)  
+  https://commons.wikimedia.org/wiki/File:ANA_BOLOS9.jpg
 - **Ordinary vanillia cupcake - 1y of photogrammetry** (Sketchfab, CC BY-SA 4.0): "Ordinary vanillia cupcake - 1y of photogrammetry" (https://sketchfab.com/3d-models/04e31084b28a4bf6accda57d848ba9b6) by jurandm is licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) - adaptations must also be BY-SA. State if you modified it.  
   https://sketchfab.com/3d-models/04e31084b28a4bf6accda57d848ba9b6
 - **A cupcake (49613131593).jpg** (Wikimedia Commons, CC0): None required (public domain) (CC0). Credit optional: clvs7  

@@ -48,9 +48,19 @@ with status `not found`, in case Kim confirms them.
 | Bakery counter / display case | only a cartoon/clay-style model allows commercial use |
 
 ### 3. Items with weak image coverage (fewer than 3 close matches)
-Banana pudding cookies (none), pineapple coconut bread, lemon/blueberry pound cake (plain pound cake only),
-strawberry-filled cupcakes, chocolate PB cheesecake (none), chocolate cake with ganache, banana pudding cupcakes, and the
-bakery-counter general shot.
+| Item | Coverage |
+|---|---|
+| Banana pudding cookies | **none** |
+| Chocolate PB cheesecake | **none** |
+| Cream puffs | **none** |
+| Pineapple coconut bread | banana-bread stand-ins only (score 2) |
+| Strawberry-filled cupcakes | 1 generic cupcake |
+| Banana pudding cupcakes | 1 banana-cupcake stand-in |
+| Lemon/blueberry pound cake | plain pound cake only (score 3) |
+| Chocolate cake with ganache | generic chocolate cakes (score 3) |
+| Bakery counter, cake decorating (general shots) | 2 each |
+
+Every confirmed DoorDash item (cinnamon rolls, cannoli, cookies, pastries) has 3 or more images and 3 models.
 
 ### 4. Total cost
 **$0.** Every asset selected is free: CC0, public domain, or CC BY / CC BY-SA. Paid libraries (Adobe Stock, Shutterstock,
