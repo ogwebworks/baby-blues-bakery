@@ -2,6 +2,7 @@
 // configurator can rebuild an item the moment an option changes.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import {
   TAU, rng, v3, mat, glossy, plastic, foil, mesh, canvasTex, noiseTex, labelMesh, sweep, rosette, tallSwirl,
   starDrop, borderAlong, edgePoints, scatter, type Sample, type EdgePt,
@@ -121,6 +122,23 @@ function strawberryGeo() {
   }
   const g = new THREE.LatheGeometry(pts, 20);
   g.scale(0.012, 0.012, 0.012);
+  return g;
+}
+/** A strawberry lying on its side: tip toward +x, green calyx at the shoulder */
+function berry(m: THREE.Material) {
+  const g = new THREE.Group();
+  const b = mesh(strawberryGeo(), m);
+  b.rotation.z = Math.PI / 2; // tip (y=0) → origin, shoulder → -x
+  b.position.x = 0.008;
+  const calyx: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 6; k++) {
+    const l = new THREE.ConeGeometry(0.003, 0.011, 4);
+    l.rotateZ(-Math.PI / 2 + 0.5); l.translate(0.004, 0, 0); l.rotateX((k / 6) * TAU);
+    calyx.push(l);
+  }
+  const c = mesh(mergeGeometries(calyx), mat("#3f7a2c", 0.6));
+  c.position.x = -0.0085;
+  g.add(b, c);
   return g;
 }
 function strawberryMat(dipped: boolean) {
@@ -321,10 +339,10 @@ export function buildCake(o: CakeOpts) {
   let msgOffset = { x: 0, z: 0 };
   if (o.decor === "crescent") {
     const ring = topPts(e * 0.3, 60);
-    const from = Math.round(ring.length * 0.52), count = 6;
+    const step = Math.max(3, Math.round(ring.length * 0.07)), from = Math.round(ring.length * 0.5), count = 5;
     for (let i = 0; i < count; i++) {
-      const p = ring[(from + i * 3) % ring.length];
-      const s = 0.024 + (i % 2) * 0.004;
+      const p = ring[(from + i * step) % ring.length];
+      const s = 0.02 + (i % 2) * 0.003;
       root.add(mesh(rosette(p.x, topY, p.z, s, i * 2.1), i % 2 ? accent2 : accent));
       occupied.push({ x: p.x, z: p.z, r: s * 1.3 });
       const lf = mesh(leafGeo(), mat("#5f9a40", 0.5));
@@ -332,23 +350,22 @@ export function buildCake(o: CakeOpts) {
       lf.rotation.y = Math.atan2(-p.nz, p.nx); lf.rotation.z = 0.25;
       root.add(lf);
     }
-    for (let i = 0; i < 5; i++) {
-      const p = ring[(from + 1 + i * 3) % ring.length];
+    for (let i = 0; i < count - 1; i++) {
+      const p = ring[(from + Math.round(step / 2) + i * step) % ring.length];
       const f = dropFlower("#ffffff", o.accent2);
       f.scale.setScalar(0.011); f.position.set(p.x - p.nx * 0.02, topY + 0.004, p.z - p.nz * 0.02);
       root.add(f);
     }
-    const mid = ring[(from + 8) % ring.length];
+    const mid = ring[(from + step * 2) % ring.length];
     msgOffset = { x: -mid.x * 0.45, z: -mid.z * 0.45 };
   } else if (o.decor === "berries") {
     const ring = topPts(e * 0.16, Math.max(6, Math.round(topShape.getLength() / 0.055)));
-    const sg = strawberryGeo(), sm = strawberryMat(true);
+    const sm = strawberryMat(true);
     ring.forEach((p, i) => {
-      const b = mesh(sg, sm);
-      b.position.set(p.x, topY + 0.004, p.z);
-      b.rotation.set(Math.PI / 2 - 0.25, 0, Math.atan2(p.nx, -p.nz) + (i % 2 ? 0.3 : -0.3));
-      b.rotation.order = "YXZ";
-      b.rotation.y = Math.atan2(p.nx, p.nz) + Math.PI;
+      const b = berry(sm);
+      b.position.set(p.x, topY + 0.008, p.z);
+      b.rotation.order = "YZX";
+      b.rotation.set(0, Math.atan2(p.nz, -p.nx), -0.35 + (i % 2) * 0.1);
       root.add(b);
       occupied.push({ x: p.x, z: p.z, r: 0.02 });
     });
@@ -402,7 +419,7 @@ export function buildCake(o: CakeOpts) {
   }
 
   if (o.message.trim()) {
-    const m = messageMesh(o.message.trim().slice(0, 32), o.decor === "stars" ? "#e8c45a" : o.accent, e * (o.decor === "crescent" ? 1.05 : 1.35));
+    const m = messageMesh(o.message.trim().slice(0, 32), o.decor === "stars" ? "#e8c45a" : o.accent, e * (o.decor === "crescent" ? 1.05 : o.decor === "berries" ? 0.95 : 1.35));
     m.position.set(msgOffset.x, topY + 0.0012, msgOffset.z);
     root.add(m);
   }
@@ -421,9 +438,13 @@ export function buildCake(o: CakeOpts) {
   const boardGeo = shapeKind === "round" || shapeKind === "heart"
     ? new THREE.CylinderGeometry(extent + 0.03, extent + 0.03, 0.012, 96)
     : new THREE.BoxGeometry(extent * 2 + 0.06, 0.012, (shapeKind === "sheet" ? dia0 * 1.08 : dia0 * 0.92) + 0.06);
+  // the cake sits on its board; nothing may share the shelf's plane, or it z-fights
+  const BOARD = 0.012;
   const board = mesh(boardGeo, mat("#f7f7f4", 0.35), false);
-  board.position.y = -0.006;
-  root.add(board);
+  board.position.y = BOARD / 2;
+  const outer = new THREE.Group();
+  root.position.y = BOARD;
+  outer.add(root, board);
 
   // a slice on a plate shows the inside: sponge and filling
   if (o.slice) {
@@ -443,10 +464,9 @@ export function buildCake(o: CakeOpts) {
       sl.add(f);
     }
     sl.add(frost);
-    const rose = mesh(rosette(R * 0.62, H, 0, 0.014, 1), mat(o.accent, 0.5));
-    rose.rotation.y = 0; sl.add(rose);
-    sl.rotation.y = -Math.PI / 2 - 0.4;
-    sl.position.set(-R * 0.35, 0.012, 0);
+    sl.add(mesh(rosette(0, H, R * 0.7, 0.014, 1), mat(o.accent, 0.5)));
+    sl.rotation.y = Math.PI / 2 + 0.55;
+    sl.position.set(-Math.sin(sl.rotation.y) * R * 0.45, 0.0125, -Math.cos(sl.rotation.y) * R * 0.45);
     const plate = new THREE.Group();
     const pl = mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.012, 64), mat("#ffffff", 0.18), false);
     pl.position.y = 0.006;
@@ -454,13 +474,14 @@ export function buildCake(o: CakeOpts) {
     const fork = mesh(new THREE.BoxGeometry(0.15, 0.002, 0.012), mat("#cfd2d6", 0.25, 1));
     fork.position.set(0.02, 0.014, 0.065); fork.rotation.y = 0.3;
     plate.add(fork);
+    plate.name = "slice-plate"; // the scene may move this off the stand onto the counter
     plate.position.set(extent + 0.13, 0, extent * 0.35);
-    root.add(plate);
+    outer.add(plate);
   }
 
-  root.userData.extent = extent + 0.03 + (o.slice ? 0.2 : 0);
-  root.userData.height = topY + (o.candles ? 0.08 : 0.04);
-  return root;
+  outer.userData.extent = extent + 0.03 + (o.slice ? 0.2 : 0);
+  outer.userData.height = BOARD + topY + (o.candles ? 0.08 : 0.04);
+  return outer;
 }
 
 // ===================================================================== CUPCAKES
@@ -516,8 +537,7 @@ export function buildCupcake(o: Omit<CupcakeOpts, "count">, seed = 1) {
     }
   } else if (o.topping === "berry") {
     const b = mesh(strawberryGeo(), strawberryMat(false));
-    b.scale.setScalar(0.9); b.position.set(0, peak - 0.004, 0); b.rotation.set(0.2, 0, Math.PI);
-    b.rotation.x = Math.PI; b.position.y = peak + 0.012;
+    b.scale.setScalar(0.9); b.rotation.set(Math.PI + 0.25, 0, 0); b.position.y = peak + 0.013;
     g.add(b);
   }
   return g;
@@ -529,8 +549,9 @@ export function bakeryBox(w: number, d: number, open = true) {
   const h = 0.06, t = 0.002;
   const floor = mesh(new THREE.BoxGeometry(w, t, d), card); floor.position.y = t / 2;
   g.add(floor);
-  for (const [x, z, ww, dd] of [[0, d / 2, w, t], [0, -d / 2, w, t], [w / 2, 0, t, d], [-w / 2, 0, t, d]] as const) {
-    const s = mesh(new THREE.BoxGeometry(ww, h, dd), card); s.position.set(x, h / 2, z); g.add(s);
+  // front wall is short, like a window box with the front flap folded down
+  for (const [x, z, ww, dd, hh] of [[0, d / 2, w, t, 0.018], [0, -d / 2, w, t, h], [w / 2, 0, t, d, 0.03], [-w / 2, 0, t, d, 0.03]] as const) {
+    const s = mesh(new THREE.BoxGeometry(ww, hh, dd), card); s.position.set(x, hh / 2, z); g.add(s);
   }
   if (open) {
     const lid = new THREE.Group();
@@ -775,13 +796,15 @@ export function creamPuff(seed = 1) {
   const choux = mat("#d9a45a", 0.75, 0, { bumpMap: noiseTex("crackle", 5), bumpScale: 4 });
   const bottom = mesh(new THREE.SphereGeometry(0.042, 28, 14, 0, TAU, 0, Math.PI / 2).scale(1, 0.55, 1), choux);
   bottom.rotation.x = Math.PI; bottom.position.y = 0.022;
-  const cream = mesh(rosette(0, 0.016, 0, 0.044, seed), mat("#f2dc86", 0.55));
-  const cap = mesh(new THREE.SphereGeometry(0.04, 28, 14, 0, TAU, 0, Math.PI / 2).scale(1, 0.6, 1), mat("#dcae66", 0.75, 0, { bumpMap: noiseTex("crackle", 6), bumpScale: 4 }));
+  const cream = mesh(rosette(0, 0.016, 0, 0.044, seed), mat("#fbf7ec", 0.5));
+  // powdered-sugar dusting on a golden choux cap
+  const dust = canvasTex(256, 256, (c) => {
+    c.fillStyle = "#d6a35c"; c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(255,255,255,${0.4 + rand() * 0.5})`; c.fillRect(rand() * 256, rand() * 140, 2, 2); }
+  });
+  const cap = mesh(new THREE.SphereGeometry(0.04, 28, 14, 0, TAU, 0, Math.PI / 2).scale(1, 0.6, 1), new THREE.MeshStandardMaterial({ map: dust, roughness: 0.8, bumpMap: noiseTex("crackle", 6), bumpScale: 4 }));
   cap.position.set(0.006, 0.05, 0); cap.rotation.z = -0.25;
   g.add(bottom, cream, cap);
-  const s: Sample[] = [];
-  for (let i = 0; i <= 90; i++) { const t = i / 90; s.push({ p: v3((t - 0.5) * 0.07, 0.068 - Math.abs(t - 0.5) * 0.03, Math.sin(t * 22 + rand()) * 0.022), r: 0.0016, twist: 0 }); }
-  g.add(mesh(sweep(s, 1, 0, 8), glossy("#2a150c")));
   return g;
 }
 
@@ -899,44 +922,53 @@ export function sheetPan(w = 0.33, d = 0.24, label?: string) {
   return g;
 }
 
-export function poundCake(glaze: string, label?: string) {
-  const g = new THREE.Group();
-  const loaf = new THREE.BoxGeometry(0.2, 0.07, 0.09, 20, 8, 10);
-  const p = loaf.attributes.position as THREE.BufferAttribute;
+function loafGeo(w: number, h: number, d: number, dome: number) {
+  const g = new RoundedBoxGeometry(w, h, d, 4, Math.min(h, d) * 0.22);
+  const p = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    if (y > 0) p.setY(i, y + (1 - Math.pow(z / 0.045, 2)) * 0.012 * (1 - Math.pow(x / 0.1, 8)));
-    p.setX(i, x * (1 - (0.035 - y) * 0.4)); p.setZ(i, z * (1 - (0.035 - y) * 0.4));
+    if (y > 0) p.setY(i, y + dome * (1 - Math.pow((2 * z) / d, 2)) * (1 - Math.pow((2 * x) / w, 6)) * (y / (h / 2)));
+    const flare = 1 - ((h / 2 - y) / h) * 0.08; // pans are narrower at the bottom
+    p.setX(i, x * flare); p.setZ(i, z * flare);
   }
-  loaf.computeVertexNormals();
-  const m = mesh(loaf, mat("#c98a43", 0.65, 0, { bumpMap: noiseTex("crumb", 12), bumpScale: 2 }));
-  m.position.y = 0.035;
-  g.add(m);
-  const r = rng(glaze.length);
-  for (let k = 0; k < 6; k++) {
-    const s: Sample[] = [];
-    const x0 = -0.08 + k * 0.032;
-    for (let i = 0; i <= 20; i++) { const t = i / 20; s.push({ p: v3(x0 + Math.sin(t * 5 + k) * 0.006, 0.083 - Math.pow(Math.abs(t - 0.5) * 2, 2) * 0.03 - 0.002, (t - 0.5) * 0.1), r: 0.003 + r() * 0.002, twist: 0 }); }
-    g.add(mesh(sweep(s, 1, 0, 8, 0.6), glossy(glaze)));
+  g.computeVertexNormals();
+  g.translate(0, h / 2, 0);
+  return g;
+}
+
+export function poundCake(glaze: string, label?: string) {
+  const g = new THREE.Group();
+  g.add(mesh(loafGeo(0.2, 0.06, 0.085, 0.018), mat("#c98a43", 0.6, 0, { bumpMap: noiseTex("crumb", 12), bumpScale: 2 })));
+  // glaze: a thin shell over the domed top with drips down the long sides
+  const gl = loafGeo(0.192, 0.02, 0.089, 0.018);
+  gl.translate(0, 0.0435, 0);
+  g.add(mesh(gl, glossy(glaze), false));
+  const r = rng(glaze.length + 3), drips: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 18; i++) {
+    const x = -0.088 + (i / 17) * 0.176, side = i % 2 ? 1 : -1, L = 0.006 + r() * 0.022;
+    const c = new THREE.CapsuleGeometry(0.004, L, 3, 8);
+    c.translate(x + (r() - 0.5) * 0.006, 0.052 - L / 2, side * 0.0445);
+    drips.push(c);
   }
-  const box = mesh(new THREE.BoxGeometry(0.23, 0.1, 0.12), plastic(), false); box.position.y = 0.05;
+  g.add(mesh(mergeGeometries(drips), glossy(glaze)));
+  const box = mesh(new RoundedBoxGeometry(0.23, 0.1, 0.115, 2, 0.01), plastic(), false); box.position.y = 0.05;
   g.add(box);
   if (label) { const l = labelMesh(label, 0.1, 0.032); l.rotation.x = -Math.PI / 2; l.position.y = 0.101; g.add(l); }
   return g;
 }
 
 export function breadLoaf(color = "#c98a43") {
-  const loaf = new THREE.BoxGeometry(0.22, 0.11, 0.12, 16, 10, 10);
-  const p = loaf.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const v = v3(p.getX(i) / 0.11, p.getY(i) / 0.055, p.getZ(i) / 0.06);
-    const k = 1 / Math.max(1, Math.pow(Math.pow(Math.abs(v.x), 6) + Math.pow(Math.abs(v.y), 3) + Math.pow(Math.abs(v.z), 3), 1 / 6));
-    p.setXYZ(i, p.getX(i) * (0.92 + k * 0.08), p.getY(i) * (v.y > 0 ? 1.1 : 1), p.getZ(i) * (0.9 + k * 0.1));
+  const g = new THREE.Group();
+  g.add(mesh(loafGeo(0.21, 0.075, 0.11, 0.035), mat(color, 0.55, 0, { bumpMap: noiseTex("crumb", 14), bumpScale: 2 })));
+  // slashes on top
+  for (let k = 0; k < 3; k++) {
+    const s = mesh(new THREE.CapsuleGeometry(0.004, 0.06, 3, 8).rotateZ(Math.PI / 2).rotateY(0.6), mat("#e8c48a", 0.8), false);
+    s.position.set(-0.06 + k * 0.06, 0.106, 0); s.scale.y = 0.4;
+    g.add(s);
   }
-  loaf.computeVertexNormals();
-  const m = mesh(loaf, mat(color, 0.6, 0, { bumpMap: noiseTex("crumb", 14), bumpScale: 2 }));
-  m.position.y = 0.055;
-  const g = new THREE.Group(); g.add(m);
+  // bakery bag
+  const bag = mesh(new RoundedBoxGeometry(0.24, 0.13, 0.14, 2, 0.02), plastic(), false); bag.position.y = 0.065;
+  g.add(bag);
   return g;
 }
 

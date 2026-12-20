@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Hero from "../components/Hero.astro";
+import ShopTour from "../components/ShopTour.astro";
 import { brand, phone } from "../config";
 
 const site = Astro.site!.toString();
@@ -28,4 +29,5 @@ const schema = [
   schema={schema}
 >
   <Hero />
+  <ShopTour />
 </Base>
