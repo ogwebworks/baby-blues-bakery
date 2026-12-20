@@ -1,6 +1,6 @@
 // Shop tour enhancement: the 3D walk-through, live design preview and order summary.
 // Without it the section still works: steps with a still image, and a form that submits to the order page.
-import type { DesignOpts } from "./shop/scene";
+import type { DesignOpts, ShopScene } from "./shop/scene";
 import type * as PT from "./shop/products";
 
 function canRun3D(): boolean {
@@ -83,6 +83,10 @@ export function initShopTour() {
   const host = root.querySelector<HTMLElement>("[data-shop-canvas]")!;
   const still = root.querySelector<HTMLImageElement>("[data-shop-still]")!;
   const hint = root.querySelector<HTMLElement>("[data-shop-hint]")!;
+  const caseHint = root.querySelector<HTMLElement>("[data-shop-case-hint]")!;
+  const focusWrap = root.querySelector<HTMLElement>("[data-shop-focus]")!;
+  const focusLabel = root.querySelector<HTMLElement>("[data-shop-focus-label]")!;
+  const focusBack = root.querySelector<HTMLButtonElement>("[data-shop-focus-back]")!;
   const steps = [...root.querySelectorAll<HTMLElement>("[data-shop-step]")];
   const summaryEl = root.querySelector<HTMLElement>("[data-summary]")!;
   const summaryField = root.querySelector<HTMLInputElement>("[data-summary-field]")!;
@@ -155,14 +159,36 @@ export function initShopTour() {
     return;
   }
 
+  let raf = 0;
+  let focused = false;
+  const onScroll = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const t = progress();
+      shop?.setProgress(t);
+      hint.hidden = t < steps.length - 1.3;
+      if (!focused) caseHint.hidden = t < 2.3 || t > 4.7;
+    });
+  };
+  const handleFocus = (label: string | null) => {
+    focused = !!label;
+    focusLabel.textContent = label ?? "";
+    focusWrap.hidden = !label;
+    if (focused) caseHint.hidden = true;
+    else onScroll();
+  };
+  let shop: ShopScene | null = null;
+
   const start = async () => {
     const { createShop } = await import("./shop/scene");
-    const shop = createShop(host, { still: !!shopStill });
-    try { await shop.ready; } catch { shop.dispose(); return; }
-    onDesign = (d) => shop.setDesign(d);
+    shop = createShop(host, { still: !!shopStill, onFocus: handleFocus });
+    try { await shop.ready; } catch { shop.dispose(); shop = null; return; }
+    onDesign = (d) => shop?.setDesign(d);
     shop.setDesign(readDesign(form).d);
     root.classList.add("has-shop-3d");
     document.documentElement.classList.add("has-shop-3d");
+    focusBack.addEventListener("click", () => shop?.clearFocus());
 
     if (shopStill !== null) {
       shop.setProgress(+shopStill);
@@ -171,22 +197,12 @@ export function initShopTour() {
       return;
     }
 
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const t = progress();
-        shop.setProgress(t);
-        hint.hidden = t < steps.length - 1.3;
-      });
-    };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     onScroll();
 
     let visible = false;
-    const act = () => shop.setActive(visible && document.visibilityState === "visible");
+    const act = () => shop?.setActive(visible && document.visibilityState === "visible");
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; act(); }).observe(root);
     document.addEventListener("visibilitychange", act);
   };

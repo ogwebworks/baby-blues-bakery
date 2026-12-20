@@ -21,8 +21,8 @@ export const STOPS: { pos: THREE.Vector3; look: THREE.Vector3; fov: number }[] =
   { pos: v(0.5, 1.62, 2.9), look: v(0.1, 1.0, -2.6), fov: 46 }, // the room from the door
   { pos: v(FRIDGE.x + 0.1, 1.55, FRIDGE.z + 1.75), look: v(FRIDGE.x, 1.4, FRIDGE.z), fov: 36 }, // fridge: pies
   { pos: v(FRIDGE.x + 0.05, 0.98, FRIDGE.z + 1.15), look: v(FRIDGE.x, 0.66, FRIDGE.z), fov: 38 }, // fridge: cups and loaves
-  { pos: v(DELI.x - 0.1, 1.0, DELI.z + 1.45), look: v(DELI.x, 0.58, DELI.z), fov: 38 }, // deli case
-  { pos: v(DELI.x + 0.05, 1.52, DELI.z + 1.35), look: v(DELI.x + 0.05, deliTop + 0.1, DELI.z - 0.05), fov: 38 }, // top of the case
+  { pos: v(DELI.x, 1.05, DELI.z + 2.2), look: v(DELI.x, 0.78, DELI.z), fov: 48 }, // deli case: the whole cabinet
+  { pos: v(DELI.x - 0.5, 1.55, DELI.z + 1.3), look: v(DELI.x - 0.5, deliTop + 0.12, DELI.z - 0.05), fov: 36 }, // top of the case
   { pos: v(COUNTER.x + 0.04, STAND_Y + 0.4, COUNTER.z + 0.98), look: v(COUNTER.x + 0.06, STAND_Y + 0.08, COUNTER.z), fov: 32 }, // design counter
 ];
 
@@ -31,11 +31,19 @@ export interface ShopScene {
   setProgress(t: number): void;
   setDesign(d: DesignOpts): void;
   setActive(on: boolean): void;
+  /** Leave a clicked cake's close-up and return to wherever scrolling has since moved to */
+  clearFocus(): void;
   renderOnce(): void;
   dispose(): void;
 }
 
-export function createShop(host: HTMLElement, opts: { still?: boolean } = {}): ShopScene {
+export interface ShopOpts {
+  still?: boolean;
+  /** Fires with a cake's label when a visitor clicks it in the cabinet, and with null when they back out */
+  onFocus?: (label: string | null) => void;
+}
+
+export function createShop(host: HTMLElement, opts: ShopOpts = {}): ShopScene {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   const dpr = Math.min(window.devicePixelRatio || 1, opts.still ? 2 : 1.75);
   renderer.setPixelRatio(dpr);
@@ -91,15 +99,66 @@ export function createShop(host: HTMLElement, opts: { still?: boolean } = {}): S
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
   let fitScale = 1; // extra distance when a design is large
 
-  function place(t: number) {
+  // ---- clicking a cake in the cabinet: the camera moves in close but stays outside the glass
+  let focusedItem: THREE.Object3D | null = null;
+  let pendingTarget = 0, focusEnteredAt = 0;
+  const focusPos = new THREE.Vector3(), focusLook = new THREE.Vector3();
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const worldPos = new THREE.Vector3();
+
+  function computeFocus(o: THREE.Object3D) {
+    o.getWorldPosition(worldPos);
+    const h = (o.userData.height as number) || 0.12;
+    const look = worldPos.clone(); look.y += h * 0.42;
+    // the cabinet and the room both face the visitor along +z, so step back toward +z to stay clear of the glass
+    const pos = look.clone(); pos.z += 0.32; pos.y += 0.05;
+    return { pos, look };
+  }
+
+  function pickCaseItem(clientX: number, clientY: number): THREE.Object3D | null {
+    if (!room) return null;
+    const r = el.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObject(room, true);
+    for (const hit of hits) {
+      let o: THREE.Object3D | null = hit.object;
+      while (o && !o.userData.caseItem) o = o.parent;
+      if (o) return o;
+    }
+    return null;
+  }
+
+  function setFocus(o: THREE.Object3D) {
+    focusedItem = o;
+    focusEnteredAt = current;
+    const f = computeFocus(o);
+    focusPos.copy(f.pos); focusLook.copy(f.look);
+    opts.onFocus?.((o.userData.caseItem as { label: string }).label);
+    dirty = true; kick();
+  }
+  function clearFocusInternal() {
+    if (!focusedItem) return;
+    focusedItem = null;
+    opts.onFocus?.(null);
+    dirty = true; kick();
+  }
+
+  function place(t: number, focus = 0) {
     const u = at(t);
     posCurve.getPoint(u, camPos);
     lookCurve.getPoint(u, camLook);
     const i = Math.min(Math.floor(t), STOPS.length - 2), f = Math.min(Math.max(t - i, 0), 1);
-    const fov = THREE.MathUtils.lerp(STOPS[i].fov, STOPS[i + 1].fov, f);
+    let fov = THREE.MathUtils.lerp(STOPS[i].fov, STOPS[i + 1].fov, f);
     // at the design stop, back off for larger items
     const k = Math.max(0, t - (STOPS.length - 2));
     if (k > 0) camPos.lerp(camLook.clone().add(camPos.clone().sub(camLook).multiplyScalar(fitScale)), k);
+    if (focus > 0) {
+      camPos.lerp(focusPos, focus);
+      camLook.lerp(focusLook, focus);
+      fov = THREE.MathUtils.lerp(fov, 24, focus);
+    }
     camera.fov = fov;
     camera.position.copy(camPos);
     camera.lookAt(camLook);
@@ -116,6 +175,7 @@ export function createShop(host: HTMLElement, opts: { still?: boolean } = {}): S
     dirty = true;
   }
 
+  let focusAmt = 0;
   let dirty = true, active = false, raf = 0, last = performance.now();
   function frame(now: number) {
     raf = 0;
@@ -125,39 +185,58 @@ export function createShop(host: HTMLElement, opts: { still?: boolean } = {}): S
     const prev = current;
     current = reduce ? target : current + (target - current) * (1 - Math.exp(-dt * 7));
     if (Math.abs(target - current) < 0.0005) current = target;
+    const focusTarget = focusedItem ? 1 : 0;
+    focusAmt = reduce ? focusTarget : focusAmt + (focusTarget - focusAmt) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(focusTarget - focusAmt) < 0.002) focusAmt = focusTarget;
     // the design turns slowly on its stand unless the visitor is dragging it
     const atDesign = current > STOPS.length - 1.6;
     if (design && atDesign && !dragging && !reduce) designSpin += dt * 0.25;
     spinVel *= Math.exp(-dt * 4);
     userSpin += spinVel * dt;
     designHolder.rotation.y = designSpin + userSpin - 0.35;
-    const moving = current !== prev || (atDesign && !reduce) || Math.abs(spinVel) > 0.01;
+    const moving = current !== prev || (atDesign && !reduce) || Math.abs(spinVel) > 0.01 || focusAmt !== focusTarget;
     if (moving || dirty) {
-      place(current);
+      place(current, focusAmt);
       renderer.render(scene, camera);
       dirty = false;
     }
-    if (active && (moving || current !== target)) raf = requestAnimationFrame(frame);
+    if (active && (moving || current !== target || focusAmt !== focusTarget)) raf = requestAnimationFrame(frame);
   }
   const kick = () => { if (active && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
-  // drag to turn the design
+  // drag to turn the design; click a cake in the cabinet to look closer at it
   let dragging = false, lastX = 0;
+  let downX = 0, downY = 0, downT = 0, hoverRaf = 0;
   const el = renderer.domElement;
   el.addEventListener("pointerdown", (e) => {
-    if (current < STOPS.length - 1.5) return;
-    dragging = true; lastX = e.clientX; el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing";
+    if (current >= STOPS.length - 1.5) {
+      dragging = true; lastX = e.clientX; el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing";
+      return;
+    }
+    downX = e.clientX; downY = e.clientY; downT = performance.now();
   });
   el.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    const dx = (e.clientX - lastX) / el.clientWidth;
-    lastX = e.clientX;
-    userSpin += dx * 4;
-    spinVel = dx * 4 * 60;
-    dirty = true; kick();
+    if (dragging) {
+      const dx = (e.clientX - lastX) / el.clientWidth;
+      lastX = e.clientX;
+      userSpin += dx * 4;
+      spinVel = dx * 4 * 60;
+      dirty = true; kick();
+      return;
+    }
+    if (current >= STOPS.length - 1.5 || hoverRaf) return;
+    const { clientX, clientY } = e;
+    hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; el.style.cursor = pickCaseItem(clientX, clientY) ? "pointer" : ""; });
   });
   const end = () => { dragging = false; el.style.cursor = ""; kick(); };
-  el.addEventListener("pointerup", end);
+  el.addEventListener("pointerup", (e) => {
+    if (dragging) { end(); return; }
+    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+    if (moved > 6 || performance.now() - downT > 600) return;
+    const hit = pickCaseItem(e.clientX, e.clientY);
+    if (hit) setFocus(hit);
+    else if (focusedItem) clearFocusInternal();
+  });
   el.addEventListener("pointercancel", end);
 
   const ro = new ResizeObserver(() => {
@@ -208,9 +287,15 @@ export function createShop(host: HTMLElement, opts: { still?: boolean } = {}): S
 
   return {
     ready,
-    setProgress(t) { target = t; kick(); },
+    setProgress(t) {
+      pendingTarget = t;
+      if (focusedItem && Math.abs(t - focusEnteredAt) > 0.6) clearFocusInternal(); // scrolling away closes the close-up
+      if (!focusedItem) target = t;
+      kick();
+    },
     setDesign,
     setActive(on) { active = on; if (on) { dirty = true; kick(); } else if (raf) { cancelAnimationFrame(raf); raf = 0; } },
+    clearFocus() { clearFocusInternal(); target = pendingTarget; },
     renderOnce() { current = target; place(current); renderer.render(scene, camera); },
     dispose() {
       active = false; if (raf) cancelAnimationFrame(raf);

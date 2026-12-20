@@ -13,8 +13,8 @@ const tour = [
     body: "Cherry and strawberry cheesecake, cream pies, key lime. Most bakers take whole-pie orders for holidays and family dinners, so ask early in November and December." },
   { id: "cups", eyebrow: "Lower shelves", title: "Cup desserts and pound cakes",
     body: "Layered pudding cups and glazed pound cakes travel well and feed a crowd. Good for church events, office parties and repasts." },
-  { id: "case", eyebrow: "The deli case", title: "Decorated cakes and cupcakes by the dozen",
-    body: "Rosettes, shell borders, piped writing, chocolate-dipped strawberries. Cupcakes usually come by the half dozen or dozen." },
+  { id: "case", eyebrow: "The main cabinet", title: "A couple dozen cakes, click any one",
+    body: "Rosettes, shell borders, piped writing, chocolate-dipped strawberries. Click a cake in the case to see it up close, still behind the glass." },
   { id: "counter", eyebrow: "On the counter", title: "Cookies, rolls and pastries",
     body: "Cookies by the dozen, cinnamon rolls, turnovers, cannoli and cream puffs. Mixed boxes are a common request." },
 ];
@@ -49,6 +49,11 @@ const kinds = [
       <div class="shop__canvas" data-shop-canvas></div>
       <p class="shop__note">Illustration. What you can order depends on the baker who takes your request.</p>
       <p class="shop__hint" data-shop-hint hidden>Drag to turn it</p>
+      <p class="shop__hint shop__hint--case" data-shop-case-hint hidden>Click a cake to look closer</p>
+      <div class="shop__focus" data-shop-focus hidden>
+        <p class="shop__focus-label" data-shop-focus-label></p>
+        <button type="button" class="shop__focus-back" data-shop-focus-back>&larr; Back to the case</button>
+      </div>
     </div>
 
     <ol class="shop__steps" role="list">
@@ -231,6 +236,22 @@ const kinds = [
     position: absolute; right: var(--space-s); top: var(--space-s); margin: 0;
     font-size: 0.8rem; font-weight: 600; background: rgb(46 28 19 / 0.78); color: var(--cream-50); padding: 0.35em 0.75em; border-radius: var(--radius-pill);
   }
+  .shop__hint--case { left: var(--space-s); right: auto; }
+  .shop__focus {
+    position: absolute; left: 50%; top: var(--space-s); transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem; max-width: calc(100% - 2 * var(--space-s));
+  }
+  .shop__focus[hidden] { display: none; }
+  .shop__focus-label {
+    margin: 0; font-weight: 700; font-size: var(--step--1); color: var(--cocoa-900); text-align: center;
+    background: rgb(255 250 242 / 0.94); padding: 0.4em 0.9em; border-radius: var(--radius-pill); box-shadow: var(--shadow-soft);
+  }
+  .shop__focus-back {
+    border: 0; cursor: pointer; min-height: 40px; padding: 0.5em 1.1em; border-radius: var(--radius-pill);
+    background: var(--cocoa-800); color: var(--cream-50); font: 600 var(--step--1) var(--font-body);
+  }
+  .shop__focus-back:hover { background: var(--berry-700); }
+  .shop__focus-back:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
   .shop__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
   .shop__step { min-height: 70svh; display: flex; align-items: center; padding-block: var(--space-l); }

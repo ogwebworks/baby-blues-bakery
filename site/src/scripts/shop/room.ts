@@ -1,6 +1,7 @@
 // The shop interior: an original small-town bakery room, built procedurally at real scale.
-// Light-blue walls, a black-and-white checker floor, a glass-door fridge, a black deli case with
-// an acrylic case on top, wall shelving with boxes and bread, and a counter where the design is shown.
+// Light-blue walls, a black-and-white checker floor, a glass-door fridge, a big glass display
+// cabinet holding two dozen cakes, wall art, a clock, a cupcake stand, wall shelving with boxes
+// and bread, and a counter where the design is shown.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -9,8 +10,9 @@ import * as P from "./products";
 
 export const ROOM = { w: 7, back: -3.2, front: 3.6 };
 export const FRIDGE = { x: -2.05, z: -2.85, w: 0.84, d: 0.66, h: 2.02, shelves: [0.42, 0.82, 1.22, 1.62] };
-export const DELI = { x: 0.35, z: -2.75, w: 1.7, d: 0.78, h: 1.18, shelf: 0.68 };
-export const COUNTER = { x: 2.25, z: -2.6, w: 1.1, d: 0.7, h: 0.92 };
+// The main display cabinet: big enough for a wall of cakes (floor + two wire shelves, ~7 across).
+export const DELI = { x: 0.3, z: -2.75, w: 2.7, d: 0.85, h: 1.3, floor: 0.33, shelves: [0.66, 1.0] };
+export const COUNTER = { x: 2.55, z: -2.6, w: 1.1, d: 0.7, h: 0.92 };
 export const STAND_Y = COUNTER.h + 0.11; // top of the turntable where the design sits
 
 function floorTex() {
@@ -56,6 +58,122 @@ function menuBoard() {
   const face = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.82), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
   face.position.z = 0.021;
   g.add(frame, face);
+  return g;
+}
+
+/** A small printed menu card standing on the main cabinet: shapes and sizes only, no prices */
+function printedMenu(w = 0.46, h = 0.3) {
+  const W = 560, H = Math.round((560 * h) / w);
+  const tex = canvasTex(W, H, (c) => {
+    c.fillStyle = "#fbf8f0"; c.fillRect(0, 0, W, H);
+    c.strokeStyle = "#c9a35a"; c.lineWidth = 6; c.strokeRect(10, 10, W - 20, H - 20);
+    c.fillStyle = "#3d261a"; c.textAlign = "center";
+    c.font = `700 52px ${fonts.serif}`; c.fillText("Today’s Cakes", W / 2, 62);
+    c.strokeStyle = "#b02e57"; c.lineWidth = 2; c.beginPath(); c.moveTo(W * 0.26, 86); c.lineTo(W * 0.74, 86); c.stroke();
+    c.font = `600 28px ${fonts.label}`; c.fillStyle = "#5a3a28";
+    const lines = ["Round · Square · Heart · Sheet", "6″ · 8″ · 10″, single tier or stacked", "Ask about flavors, fillings & colors"];
+    lines.forEach((l, i) => c.fillText(l, W / 2, 132 + i * 42));
+  });
+  const g = new THREE.Group();
+  const frame = mesh(new THREE.BoxGeometry(w, h, 0.022), mat("#6b4a2f", 0.6), false);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.03, h - 0.03), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+  face.position.z = 0.012;
+  const foot = mesh(new THREE.BoxGeometry(w * 0.55, 0.016, 0.1), mat("#efe6d6", 0.7));
+  foot.position.set(0, -h / 2 - 0.008, 0.045);
+  g.add(frame, face, foot);
+  g.rotation.x = -0.1;
+  g.position.y = h / 2 + 0.01;
+  return g;
+}
+
+/** Original, text-free abstract wall art: soft colour fields in a simple wood frame and mat */
+function painting(w: number, h: number, seed: number, palette: string[]) {
+  const W = 480, H = Math.round((480 * h) / w);
+  const tex = canvasTex(W, H, (c) => {
+    c.fillStyle = "#faf6ee"; c.fillRect(0, 0, W, H);
+    const r = rng(seed);
+    for (let i = 0; i < 5; i++) {
+      c.globalAlpha = 0.5 + r() * 0.35;
+      c.fillStyle = palette[i % palette.length];
+      const cx = r() * W, cy = r() * H, rr = (0.16 + r() * 0.22) * W;
+      c.beginPath(); c.ellipse(cx, cy, rr, rr * (0.55 + r() * 0.6), r() * Math.PI, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+    c.strokeStyle = "rgba(60,40,25,0.14)"; c.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(r() * W, r() * H); c.lineTo(r() * W, r() * H); c.stroke(); }
+  });
+  const g = new THREE.Group();
+  const frame = mesh(new THREE.BoxGeometry(w, h, 0.03), mat("#6b4a2f", 0.55), false);
+  const matBoard = mesh(new THREE.BoxGeometry(w * 0.92, h * 0.9, 0.006), mat("#fbfaf6", 0.85), false);
+  matBoard.position.z = 0.012;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.82, h * 0.8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 }));
+  face.position.z = 0.016;
+  g.add(frame, matBoard, face);
+  return g;
+}
+
+function wallClock(r = 0.16) {
+  const g = new THREE.Group();
+  const black = mat("#2a2a2c", 0.4);
+  const rim = mesh(new THREE.CylinderGeometry(r, r, 0.022, 48).rotateX(Math.PI / 2), black);
+  const face = mesh(new THREE.CylinderGeometry(r - 0.016, r - 0.016, 0.024, 48).rotateX(Math.PI / 2), mat("#fbfaf6", 0.6));
+  const ticks: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const t = new THREE.BoxGeometry(i % 3 === 0 ? 0.014 : 0.008, i % 3 === 0 ? 0.026 : 0.016, 0.004);
+    t.translate(Math.sin(a) * (r - 0.03), Math.cos(a) * (r - 0.03), 0.014);
+    ticks.push(t);
+  }
+  const hour = mesh(new THREE.BoxGeometry(0.01, r * 0.46, 0.006), black, false); hour.position.set(0, r * 0.2, 0.015); hour.rotation.z = -0.85;
+  const minute = mesh(new THREE.BoxGeometry(0.007, r * 0.7, 0.005), black, false); minute.position.set(0, r * 0.3, 0.017); minute.rotation.z = 0.35;
+  g.add(rim, face, mesh(mergeGeometries(ticks), black, false), hour, minute);
+  return g;
+}
+
+function potPlant() {
+  const g = new THREE.Group();
+  const pot = mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.22, 24), mat("#b5633a", 0.75));
+  pot.position.y = 0.11;
+  const soil = mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.01, 24), mat("#2a1d14", 0.9));
+  soil.position.y = 0.221;
+  g.add(pot, soil);
+  const r = rng(13);
+  const leafMat = mat("#2f7a3a", 0.65);
+  for (let i = 0; i < 9; i++) {
+    const h = 0.3 + r() * 0.35;
+    const leaf = mesh(new THREE.ConeGeometry(0.05 + r() * 0.03, h, 8), leafMat);
+    const a = (i / 9) * Math.PI * 2;
+    leaf.position.set(Math.cos(a) * 0.05, 0.23 + (h / 2) * 0.7, Math.sin(a) * 0.05);
+    leaf.rotation.set((r() - 0.5) * 0.5, a, 0.35 + r() * 0.25);
+    g.add(leaf);
+  }
+  return g;
+}
+
+/** A tiered cupcake stand: a freestanding display piece in the open floor, near the cases */
+function cupcakeTower(x: number, z: number) {
+  const g = new THREE.Group();
+  const white = mat("#ffffff", 0.2);
+  const base = mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.02, 48), white); base.position.y = 0.01;
+  const pole = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.82, 16), white); pole.position.y = 0.42;
+  g.add(base, pole);
+  const tiers = [{ r: 0.24, y: 0.1, n: 8 }, { r: 0.185, y: 0.38, n: 6 }, { r: 0.13, y: 0.64, n: 4 }];
+  const styles: [string, P.CupcakeOpts["style"], P.CupcakeOpts["topping"]][] = [
+    ["#f4b6c4", "swirl", "berry"], ["#fbf6ec", "rose", "sprinkles"], ["#f3e0b0", "dollop", "pecans"], ["#9fd3c7", "swirl", "pearls"],
+  ];
+  let n = 0;
+  tiers.forEach((t) => {
+    const plate = mesh(new THREE.CylinderGeometry(t.r, t.r, 0.016, 64), white); plate.position.y = t.y; g.add(plate);
+    for (let i = 0; i < t.n; i++) {
+      const a = (i / t.n) * Math.PI * 2 + t.y;
+      const [fr, style, top] = styles[n % styles.length]; n++;
+      const c = P.buildCupcake({ ...P.defaultCupcakes, frosting: fr, style, topping: top }, n);
+      c.position.set(Math.cos(a) * t.r * 0.72, t.y + 0.009, Math.sin(a) * t.r * 0.72);
+      c.rotation.y = -a;
+      g.add(c);
+    }
+  });
+  g.position.set(x, 0, z);
   return g;
 }
 
@@ -147,58 +265,83 @@ function fridge() {
   return g;
 }
 
-// ------------------------------------------------------------------ deli case + acrylic case
+// ---------------------------------------------------------- the main cabinet: ~21 cakes you can click
+type CakePartial = Partial<P.CakeOpts>;
+/** Hand-picked catalog of display cakes: varied shapes, colours, borders and toppers */
+const CAKE_CATALOG: [CakePartial, string][] = [
+  [{ shape: "round", frosting: "#fbf6ec", accent: "#e87a9a", accent2: "#f4d675", border: "shell", decor: "crescent" }, "White cake, pink & yellow rosette spray"],
+  [{ shape: "round", frosting: "#4a2b1d", accent: "#c98b4b", border: "rosette", decor: "none", finish: "rustic" }, "Rustic chocolate cake, caramel rosette border"],
+  [{ shape: "round", frosting: "#3aa6b9", accent: "#f4d675", accent2: "#ffffff", border: "bead", decor: "sprinkles" }, "Teal cake with sprinkles"],
+  [{ shape: "heart", frosting: "#fbf6ec", accent: "#c8102e", accent2: "#2f7a3a", border: "shell", decor: "berries" }, "Heart cake with chocolate-dipped strawberries"],
+  [{ shape: "round", frosting: "#1f2a4d", accent: "#e8c45a", border: "bead", decor: "stars" }, "Navy cake with gold moon & stars"],
+  [{ shape: "round", frosting: "#f6d6de", accent: "#e87a9a", accent2: "#ffffff", border: "shell", decor: "flowers" }, "Blush pink cake with white drop flowers"],
+  [{ shape: "square", frosting: "#9fd3c7", accent: "#2f7a3a", border: "bead", decor: "dots" }, "Mint cake with green polka dots"],
+  [{ shape: "round", frosting: "#fbf6ec", accent: "#c8102e", border: "rosette", decor: "none" }, "White cake, red rosette border"],
+  [{ shape: "round", frosting: "#f4d675", accent: "#4a2b1d", border: "shell", decor: "none" }, "Butter-yellow cake, chocolate shell border"],
+  [{ shape: "round", frosting: "#8fb8d2", accent: "#2f5b78", accent2: "#ffffff", border: "bead", decor: "crescent" }, "Sky-blue cake, white & blue rosette spray"],
+  [{ shape: "round", frosting: "#b9a2d8", accent: "#ffffff", accent2: "#e87a9a", border: "shell", decor: "flowers" }, "Lavender cake, pink & white flowers"],
+  [{ shape: "heart", frosting: "#f6d6de", accent: "#e87a9a", border: "shell", decor: "berries" }, "Blush heart cake with strawberries"],
+  [{ shape: "round", frosting: "#fbf6ec", accent: "#3aa6b9", accent2: "#f4d675", border: "bead", decor: "sprinkles" }, "White cake, teal & yellow sprinkles"],
+  [{ shape: "square", frosting: "#4a2b1d", accent: "#2a160c", border: "rosette", decor: "none", finish: "rustic" }, "Double chocolate rosette cake"],
+  [{ shape: "round", frosting: "#fbf6ec", accent: "#c8102e", accent2: "#2f7a3a", border: "shell", decor: "none" }, "White cake, red & green shell border"],
+  [{ shape: "round", frosting: "#fbf6ec", accent: "#b9a2d8", accent2: "#ffffff", border: "bead", decor: "crescent" }, "White cake, lavender rosette spray"],
+  [{ shape: "round", frosting: "#3aa6b9", accent: "#ffffff", accent2: "#f4d675", border: "shell", decor: "flowers" }, "Teal cake, white & yellow flowers"],
+  [{ shape: "heart", frosting: "#fbf6ec", accent: "#e87a9a", accent2: "#ffffff", border: "shell", decor: "crescent" }, "White heart cake, pink rosette spray"],
+  [{ shape: "round", frosting: "#9fd3c7", accent: "#ffffff", border: "bead", decor: "none" }, "Mint cake, white bead border"],
+  [{ shape: "round", frosting: "#1f2a4d", accent: "#ffffff", accent2: "#e8c45a", border: "shell", decor: "crescent" }, "Navy cake, white & gold rosette spray"],
+  [{ shape: "round", frosting: "#f6d6de", accent: "#4a2b1d", border: "rosette", decor: "none" }, "Blush cake, chocolate rosette border"],
+];
+
 function deliCase() {
   const D = DELI, g = new THREE.Group();
   const black = mat("#141416", 0.5, 0.25);
   // base cabinet
   const base = mesh(new RoundedBoxGeometry(D.w, 0.32, D.d, 2, 0.01), black); base.position.y = 0.16; g.add(base);
   // back and ends
-  g.add(place(mesh(new THREE.BoxGeometry(D.w, D.h - 0.32, 0.04), black, false), 0, (D.h + 0.32) / 2, -D.d / 2 + 0.02));
+  g.add(place(mesh(new THREE.BoxGeometry(D.w, D.h - 0.32, D.d), black, false), 0, (D.h + 0.32) / 2, -D.d / 2 + 0.02));
   for (const x of [-1, 1]) g.add(place(mesh(new THREE.BoxGeometry(0.04, D.h - 0.32, D.d), black, false), x * (D.w / 2 - 0.02), (D.h + 0.32) / 2, 0));
   // warm interior floor
   const floor = mesh(new THREE.BoxGeometry(D.w - 0.08, 0.01, D.d - 0.06), mat("#e9e1d3", 0.6)); floor.position.y = 0.325; g.add(floor);
   // stainless top
   const top = mesh(new THREE.BoxGeometry(D.w + 0.04, 0.03, D.d + 0.06), steel()); top.position.y = D.h + 0.015; g.add(top);
-  // angled front glass
-  const pane = new THREE.Mesh(new THREE.PlaneGeometry(D.w - 0.08, 0.92), glass());
-  pane.position.set(0, 0.33 + 0.43, D.d / 2 - 0.08); pane.rotation.x = -0.28; pane.renderOrder = 2; g.add(pane);
+  // angled front glass, tall enough to show all three levels
+  const paneH = D.h - 0.32;
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(D.w - 0.08, paneH), glass());
+  pane.position.set(0, 0.3 + paneH / 2, D.d / 2 - 0.08); pane.rotation.x = -0.2; pane.renderOrder = 2; g.add(pane);
   // warm light strip
   const strip = new THREE.Mesh(new THREE.BoxGeometry(D.w - 0.12, 0.01, 0.02), new THREE.MeshBasicMaterial({ color: "#ffe9c2" }));
   strip.position.set(0, D.h - 0.02, -0.1); g.add(strip);
-  const warm = new THREE.PointLight("#ffd9a0", 1.1, 2.0, 1.6); warm.position.set(0, D.h - 0.12, 0); g.add(warm);
-  // wire shelf
-  g.add(place(wireShelf(D.w - 0.1, D.d * 0.55), 0, D.shelf, -0.12));
+  const warm = new THREE.PointLight("#ffd9a0", 1.4, 2.6, 1.6); warm.position.set(0, D.h - 0.12, 0); g.add(warm);
+  const warm2 = new THREE.PointLight("#ffd9a0", 1.1, 2.2, 1.6); warm2.position.set(-D.w * 0.3, D.h - 0.2, 0.15); g.add(warm2);
+  const warm3 = new THREE.PointLight("#ffd9a0", 1.1, 2.2, 1.6); warm3.position.set(D.w * 0.3, D.h - 0.2, 0.15); g.add(warm3);
+  // two wire shelves, splitting the case into three levels of cakes
+  D.shelves.forEach((y) => g.add(place(wireShelf(D.w - 0.1, D.d * 0.55), 0, y, -0.12)));
 
-  // stock: decorated cakes on the floor of the case, cupcake pans on the wire shelf
-  const cakes: Partial<P.CakeOpts>[] = [
-    { frosting: "#fbf6ec", accent: "#c8102e", accent2: "#2f7a3a", border: "shell", decor: "berries", shape: "heart", message: "" },
-    { frosting: "#4a2b1d", accent: "#2a160c", accent2: "#c98b4b", border: "rosette", decor: "none", message: "", finish: "rustic" },
-    { frosting: "#3aa6b9", accent: "#f4d675", accent2: "#ffffff", border: "bead", decor: "sprinkles", message: "" },
-    { frosting: "#fbf6ec", accent: "#e87a9a", accent2: "#f4d675", border: "shell", decor: "crescent", message: "" },
-  ];
-  cakes.forEach((c, k) => {
-    const cake = P.buildCake({ ...P.defaultCake, size: 7, slice: false, ...c } as P.CakeOpts);
-    g.add(place(cake, -0.58 + k * 0.39, 0.33, 0.06, (k - 1.5) * 0.3));
-  });
-  const pans: [string, P.CupcakeOpts["topping"], string, P.CupcakeOpts["style"]][] = [
-    ["#f4b6c4", "berry", "Strawberry Cupcakes", "swirl"],
-    ["#f3e0b0", "pecans", "Pecan Cupcakes", "dollop"],
-    ["#fbf6ec", "crumbs", "Banana Pudding Cupcakes", "swirl"],
-  ];
-  pans.forEach(([fr, top, label, style], k) => {
-    const pan = P.sheetPan(0.46, 0.3, label);
-    pan.scale.setScalar(1);
-    for (let i = 0; i < 8; i++) {
-      const c = P.buildCupcake({ ...P.defaultCupcakes, frosting: fr, topping: top, style, cake: top === "pecans" ? "chocolate" : "vanilla" }, i + k * 10);
-      c.position.set(((i % 4) - 1.5) * 0.1, 0.003, (Math.floor(i / 4) - 0.5) * 0.12);
-      pan.add(c);
+  // ~21 catalog cakes across the floor and two shelves, each one clickable
+  const levels = [D.floor, ...D.shelves];
+  const cols = 7, spacing = (D.w - 0.5) / (cols - 1);
+  let idx = 0;
+  levels.forEach((y, li) => {
+    for (let j = 0; j < cols; j++) {
+      const [opts, label] = CAKE_CATALOG[idx % CAKE_CATALOG.length];
+      const cake = P.buildCake({ ...P.defaultCake, size: 6, slice: false, message: "", candles: 0, ...opts } as P.CakeOpts);
+      const rr = rng(900 + idx * 7);
+      const x = (j - (cols - 1) / 2) * spacing;
+      const z = (li % 2 ? 1 : -1) * 0.012 + (rr() - 0.5) * 0.03;
+      const ry = (rr() - 0.5) * 0.5;
+      // tag the cake's own root only: a raycast hit on any of its meshes walks up .parent to find this
+      cake.userData.caseItem = { label };
+      g.add(place(cake, x, y + 0.004, z, ry));
+      idx++;
     }
-    pan.scale.setScalar(0.98);
-    g.add(place(pan, -0.54 + k * 0.54, D.shelf + 0.005, -0.12, 0));
   });
 
-  // acrylic three-step case on the counter top with cookies and pastries
+  // --- the top of the cabinet: a printed menu, cookies & pastries case, chalk sign, cannoli tray
+  const half = (D.w + 0.04) / 2;
+  const menu = printedMenu(0.46, 0.3);
+  menu.position.set(-half + 0.32, D.h + 0.015, -0.1);
+  g.add(menu);
+
   const acr = new THREE.Group();
   const aw = 0.72, ad = 0.42;
   const clear = plastic();
@@ -226,12 +369,11 @@ function deliCase() {
       }
     }
   }
-  acr.position.set(-0.3, D.h + 0.03, -0.05);
+  acr.position.set(-0.1, D.h + 0.03, -0.05);
   g.add(acr);
 
-  // chalk signs on wooden stands, as you'd see on a bakery counter
-  g.add(place(chalkSign("Cinnamon Rolls", 0.14, 0.09), 0.25, D.h + 0.03, 0.22, -0.15));
-  // a tray of cannoli and eclairs on the top
+  // chalk sign on a wooden stand, and a tray of cannoli and eclairs
+  g.add(place(chalkSign("Cinnamon Rolls", 0.14, 0.09), 0.65, D.h + 0.03, 0.22, -0.15));
   const tray = P.sheetPan(0.34, 0.24, "Cannoli & Eclairs");
   for (let i = 0; i < 6; i++) {
     const it = i % 2 ? P.eclair(i) : P.cannoli(i);
@@ -239,7 +381,7 @@ function deliCase() {
     it.scale.setScalar(0.85);
     tray.add(it);
   }
-  g.add(place(tray, 0.52, D.h + 0.03, 0.05, -0.08));
+  g.add(place(tray, 1.0, D.h + 0.03, 0.05, -0.08));
 
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.position.y < D.h) o.castShadow = false; });
   g.position.set(D.x, 0, D.z);
@@ -283,11 +425,17 @@ function shelving() {
   }
   // bread loaves in bags
   for (let i = 0; i < 5; i++) g.add(place(P.breadLoaf(i % 2 ? "#b4783a" : "#cf9450"), -0.52 + i * 0.26, 0.765, 0, Math.PI / 2 + (r() - 0.5) * 0.2));
-  // fudge and bars in a tray
+  // fudge and bars in a tray, cupcake sheet pans, and a cookie box
   const tray = P.sheetPan(0.4, 0.26, "Fudge & Bars");
   for (let i = 0; i < 12; i++) { const b = P.fudgeBar(i % 3 ? ["#3a2115", "#2a160c"] : ["#c98a43", "#e9c27a", "#3a2115"], i); b.position.set(((i % 6) - 2.5) * 0.06, 0.003, (Math.floor(i / 6) - 0.5) * 0.08); tray.add(b); }
-  g.add(place(tray, -0.35, 0.315, 0, 0));
-  g.add(place(P.buildCookieBox({ kinds: ["chocolate-chip", "oatmeal", "sugar"], count: 6 }), 0.35, 0.315, 0, 0));
+  g.add(place(tray, -0.48, 0.315, 0, 0));
+  g.add(place(P.buildCookieBox({ kinds: ["chocolate-chip", "oatmeal", "sugar"], count: 6 }), 0.1, 0.315, 0, 0));
+  const pan = P.sheetPan(0.4, 0.26, "Strawberry Cupcakes");
+  for (let i = 0; i < 6; i++) {
+    const c = P.buildCupcake({ ...P.defaultCupcakes, frosting: "#f4b6c4", topping: "berry" }, i + 40);
+    c.position.set(((i % 3) - 1) * 0.11, 0.003, (Math.floor(i / 3) - 0.5) * 0.1); pan.add(c);
+  }
+  g.add(place(pan, 0.0, 0.765, 0, 0));
   g.position.set(3.25, 0, -1.2); g.rotation.y = -Math.PI / 2;
   return g;
 }
@@ -322,13 +470,23 @@ export function buildRoom() {
   const left = bb(ROOM.front - ROOM.back); left.position.set(-ROOM.w / 2 + 0.006, 0, (ROOM.front + ROOM.back) / 2); left.rotation.y = Math.PI / 2; room.add(left);
   const right = bb(ROOM.front - ROOM.back); right.position.set(ROOM.w / 2 - 0.006, 0, (ROOM.front + ROOM.back) / 2); right.rotation.y = -Math.PI / 2; room.add(right);
 
-  const menu = menuBoard(); menu.position.set(0.35, 2.05, ROOM.back + 0.03); room.add(menu);
+  const menu = menuBoard(); menu.position.set(DELI.x, 2.05, ROOM.back + 0.03); room.add(menu);
   // framed "order here" sign above the counter
   const sign = labelMesh("Custom orders", 0.6, 0.16, "DESIGN YOURS BELOW");
   sign.position.set(COUNTER.x, 1.75, ROOM.back + 0.02); room.add(sign);
 
-  room.add(fridge(), deliCase(), counter(), shelving());
-  for (const [x, z] of [[-1.6, -1.2], [0.4, -1.4], [2.2, -1.4]]) room.add(pendant(x, z));
+  // original, text-free wall art, a clock, and a plant for a lived-in room
+  const art1 = painting(0.5, 0.64, 31, ["#e8c45a", "#e87a9a", "#9fd3c7"]);
+  art1.position.set(-2.8, 2.15, ROOM.back + 0.03); room.add(art1);
+  const art2 = painting(0.4, 0.4, 47, ["#3aa6b9", "#f4d675", "#fbf6ec"]);
+  art2.position.set(3.0, 2.08, ROOM.back + 0.03); room.add(art2);
+  const art3 = painting(0.4, 0.54, 63, ["#b9a2d8", "#f6d6de", "#ffffff"]);
+  art3.rotation.y = Math.PI / 2; art3.position.set(-ROOM.w / 2 + 0.022, 2.05, 1.0); room.add(art3);
+  const clock = wallClock(); clock.position.set(-1.1, 2.68, ROOM.back + 0.035); room.add(clock);
+  room.add(potPlant());
+  (room.children[room.children.length - 1] as THREE.Object3D).position.set(-3.25, 0, ROOM.back + 0.4);
+
+  room.add(fridge(), deliCase(), counter(), shelving(), cupcakeTower(-1.3, -1.55));
+  for (const [x, z] of [[-1.6, -1.2], [-0.3, -1.6], [0.9, -1.6], [2.5, -1.4]]) room.add(pendant(x, z));
   return room;
 }
-
