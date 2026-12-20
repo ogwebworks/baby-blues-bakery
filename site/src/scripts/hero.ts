@@ -43,26 +43,18 @@ export function initHero() {
 
     if (still) {
       document.documentElement.classList.add("has-3d", "is-still");
-      createCake(canvasHost, { still: true, open: still === "open" ? 1 : 0, angle: still === "open" ? 0 : -0.5 });
+      const c = createCake(canvasHost, { still: true, open: still === "open" ? 1 : 0, angle: 0.6 });
+      await c.ready;
+      c.renderOnce();
       (window as unknown as { __cakeReady: boolean }).__cakeReady = true;
       return;
     }
 
     gsap.registerPlugin(ScrollTrigger);
     const cake = createCake(canvasHost);
+    try { await cake.ready; } catch { cake.dispose(); return; } // keep the still image if the model fails
     document.documentElement.classList.add("has-3d", "js-scroll");
 
-    // Labels follow their anchors on the model
-    const labelEls = new Map<string, HTMLElement>();
-    hero.querySelectorAll<HTMLElement>("[data-label]").forEach((el) => labelEls.set(el.dataset.label!, el));
-    cake.onLabels((pts) => {
-      for (const p of pts) {
-        const el = labelEls.get(p.id);
-        if (!el) continue;
-        el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translateY(-50%)`;
-        el.toggleAttribute("data-on", p.visible);
-      }
-    });
 
     // Smooth scrolling, driven from GSAP's ticker so ScrollTrigger and Lenis agree on every frame
     const { default: Lenis } = await import("lenis");

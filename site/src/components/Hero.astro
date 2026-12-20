@@ -2,12 +2,7 @@
 import Icon from "./Icon.astro";
 import { phone, orderHref, towns } from "../config";
 const townNames = towns.slice(0, 4).map((t) => t.label);
-const labels = [
-  { id: "ganache", text: "Chocolate ganache drip", side: "right" },
-  { id: "buttercream", text: "Buttercream", side: "left" },
-  { id: "filling", text: "Strawberry filling", side: "left" },
-  { id: "sponge", text: "Vanilla sponge", side: "left" },
-];
+
 ---
 <section class="hero" aria-labelledby="hero-title" data-hero>
   <div class="hero__pin" data-hero-pin>
@@ -31,19 +26,16 @@ const labels = [
       <picture class="hero__still hero__still--closed">
         <source type="image/webp" srcset="/hero/cake-closed-900.webp 900w, /hero/cake-closed-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" />
         <img src="/hero/cake-closed-900.png" width="900" height="820" fetchpriority="high" decoding="async"
-          alt="Illustration of a three-tier celebration cake on a pale blue stand: cream buttercream, a chocolate ganache drip, fresh strawberries on top and pale blue and pink sugar flowers down the side." />
+          alt="A four-tier white wedding cake with gold ribbon at each tier and a garland of orange, yellow, pink and deep red sugar roses around every layer." />
       </picture>
       <picture class="hero__still hero__still--open" aria-hidden="true">
         <source type="image/webp" srcset="/hero/cake-open-900.webp 900w, /hero/cake-open-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" />
         <img src="/hero/cake-open-900.png" width="900" height="820" loading="lazy" decoding="async" alt="" />
       </picture>
       <div class="hero__canvas" data-hero-canvas></div>
-      <ul class="hero__labels" data-hero-labels aria-hidden="true">
-        {labels.map((l) => <li class={`hero__label hero__label--${l.side}`} data-label={l.id}><span>{l.text}</span></li>)}
-      </ul>
-      <figcaption class="visually-hidden">
-        Each tier is layers of vanilla sponge and strawberry filling wrapped in buttercream, with a chocolate ganache drip on the top tier.
-        This cake is an illustration, not a photo of a finished order.
+
+      <figcaption class="hero__credit">
+        Example cake: <a href="/credits/#hero-cake">3D scan by JFN</a>, CC BY 4.0. An example, not a cake from this service.
       </figcaption>
     </figure>
 
@@ -53,8 +45,8 @@ const labels = [
     </aside>
 
     <div class="hero__story" data-hero-story>
-      <h2 class="hero__story-title">Every layer is your call</h2>
-      <p>Choose the sponge, the filling, the frosting and the finish. Your baker builds it tier by tier, to your order.</p>
+      <h2 class="hero__story-title">Every detail is your call</h2>
+      <p>Number of tiers, flavours, colours, flowers, ribbon. Send a photo you like and your baker will quote it.</p>
       <a href={orderHref} class="hero__story-link">Describe your cake <Icon name="arrow-right" /></a>
     </div>
   </div>
@@ -126,25 +118,11 @@ const labels = [
   :global(.has-3d) .hero__canvas { opacity: 1; }
   :global(.has-3d) .hero__still { opacity: 0 !important; transition: opacity 600ms var(--ease-out); }
 
-  .hero__labels { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; pointer-events: none; }
-  .hero__label {
-    position: absolute; left: 0; top: 0;
-    opacity: 0; transition: opacity 300ms var(--ease-out);
-    font-size: 0.86rem; font-weight: 600; color: var(--cocoa-800); white-space: nowrap;
+  .hero__credit {
+    position: absolute; right: 0; bottom: 0; z-index: 2;
+    font-size: 0.75rem; color: var(--ink-soft);
   }
-  .hero__label span {
-    display: inline-block; padding: 0.35rem 0.7rem; border-radius: var(--radius-pill);
-    background: var(--cream-50); box-shadow: var(--shadow-soft);
-  }
-  .hero__label::before {
-    content: ""; position: absolute; top: 50%; width: 34px; height: 1.5px; background: var(--cocoa-700);
-  }
-  .hero__label--right span { margin-left: 40px; }
-  .hero__label--right::before { left: 0; }
-  .hero__label--left { translate: -100% 0; }
-  .hero__label--left span { margin-right: 40px; }
-  .hero__label--left::before { right: 0; }
-  .hero__label[data-on] { opacity: 1; }
+  .hero__credit a { color: inherit; }
 
   .hero__side {
     grid-area: side;
