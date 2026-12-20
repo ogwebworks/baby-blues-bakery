@@ -26,7 +26,7 @@ const townNames = towns.slice(0, 4).map((t) => t.label);
       <picture class="hero__still hero__still--closed">
         <source type="image/webp" srcset="/hero/cake-closed-900.webp 900w, /hero/cake-closed-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" />
         <img src="/hero/cake-closed-900.png" width="900" height="820" fetchpriority="high" decoding="async"
-          alt="A four-tier white wedding cake with gold ribbon at each tier and a garland of orange, yellow, pink and deep red sugar roses around every layer." />
+          alt="A three-tier white wedding cake with grey lace detail, piped bead borders, and pink and yellow roses on the top and down one side." />
       </picture>
       <picture class="hero__still hero__still--open" aria-hidden="true">
         <source type="image/webp" srcset="/hero/cake-open-900.webp 900w, /hero/cake-open-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" />
@@ -35,7 +35,7 @@ const townNames = towns.slice(0, 4).map((t) => t.label);
       <div class="hero__canvas" data-hero-canvas></div>
 
       <figcaption class="hero__credit">
-        Example cake: <a href="/credits/#hero-cake">3D scan by JFN</a>, CC BY 4.0. An example, not a cake from this service.
+        Example cake: <a href="/credits/#hero-cake">3D model by Brian Trepanier</a>, CC BY 4.0. An example, not a cake from this service.
       </figcaption>
     </figure>
 
@@ -181,7 +181,9 @@ const townNames = towns.slice(0, 4).map((t) => t.label);
     .hero__intro { padding-bottom: 0; margin-top: var(--space-m); }
     .hero__lede { font-size: var(--step-0); }
     .hero__ctas { flex-direction: row; flex-wrap: wrap; }
-    .hero__stage { grid-area: stage; grid-row: auto; width: 118%; height: auto; justify-self: center; translate: 0 0; margin-block: calc(var(--space-l) * -1) calc(var(--space-2xl) * -1); }
+    .hero__stage { grid-area: stage; grid-row: auto; width: 100%; height: auto; justify-self: center; translate: 0 0; margin-block: var(--space-s) 0; }
+    .hero__credit { left: 0; text-align: center; }
+    .hero__side { margin-top: var(--space-l); }
     .hero__side { padding-bottom: 0; margin-top: var(--space-s); max-width: none; }
     .hero__story { margin-top: var(--space-l); }
 

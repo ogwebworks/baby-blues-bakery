@@ -1,6 +1,6 @@
-// Hero scene: a photogrammetry scan of a real four-tier wedding cake.
-// Model: "4-Tiered Wedding Cake (Scaniverse)" by JFN, CC BY 4.0, modified (tablecloth removed, compressed).
-// The scan carries its own photographed lighting, so it renders unlit; we only add a soft contact shadow.
+// Hero scene: a traditional three-tier wedding cake model.
+// Model: "Wedding Cake - Traditional" by Brian Trepanier, CC BY 4.0, modified (simplified, unlit, compressed).
+// Its texture carries the lighting, so it renders unlit; we only add a soft contact shadow.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -60,7 +60,7 @@ export function createCake(container: HTMLElement, opts: Options = {}): CakeCont
 
   // Camera path: wide shot of the whole cake → close on the second-tier flowers
   const wide = { pos: new THREE.Vector3(0, 0.62, 3.35), look: new THREE.Vector3(0, 0.47, 0) };
-  const close = { pos: new THREE.Vector3(0.04, 0.7, 2.55), look: new THREE.Vector3(0, 0.64, 0) }; // a gentle push-in: closer shows the limits of the scan
+  const close = { pos: new THREE.Vector3(0.03, 0.68, 2.95), look: new THREE.Vector3(0, 0.56, 0) }; // a gentle push-in: closer shows the limits of the scan
 
   let open = opts.open ?? 0;
   let angle = opts.angle ?? 0.6;
@@ -120,7 +120,7 @@ export function createCake(container: HTMLElement, opts: Options = {}): CakeCont
   if (!opts.still) window.addEventListener("pointermove", onPointer, { passive: true });
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const ready = loader.loadAsync(opts.modelUrl ?? "/models/wedding-cake.glb").then((gltf) => {
+  const ready = loader.loadAsync(opts.modelUrl ?? "/models/hero-cake.glb").then((gltf) => {
     gltf.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
@@ -135,7 +135,7 @@ export function createCake(container: HTMLElement, opts: Options = {}): CakeCont
   return {
     ready,
     setOpen(a) { open = a; if (!active) renderOnce(); },
-    onLabels() { /* the scan has no layers to label */ },
+    onLabels() { /* the model has no layers to label */ },
     setActive(a) {
       if (a === active || opts.still) return;
       active = a;
