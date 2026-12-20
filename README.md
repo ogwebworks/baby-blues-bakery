@@ -92,3 +92,4 @@ or they refused automated access, so no prices are quoted.
 - **Wikimedia Commons:** the `LicenseShortName`, `Artist`, dimensions and `Restrictions` fields come from each file's metadata.
 
 Only CC0, public domain, CC BY and CC BY-SA were accepted. NC, ND and unclear licences were excluded automatically.
+
