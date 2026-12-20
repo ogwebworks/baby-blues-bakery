@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
     "@fontsource/young-serif": "^5.3.1",
     "astro": "^7.5.2",
     "gsap": "^3.15.1",
