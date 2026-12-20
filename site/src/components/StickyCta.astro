@@ -1,0 +1,26 @@
+---
+import Icon from "./Icon.astro";
+import { phone, orderHref } from "../config";
+---
+<!-- Phones only: keeps the two lead actions within thumb reach on every screen -->
+<div class="sticky-cta" aria-label="Quick actions" role="region">
+  <a class="btn sticky-cta__order" href={orderHref}>Order a custom cake</a>
+  <a class="btn btn--ghost sticky-cta__call" href={phone.href} aria-label={`Call ${phone.display}`}><Icon name="phone" /><span>Call</span></a>
+</div>
+
+<style>
+  .sticky-cta { display: none; }
+  @media (max-width: 560px) {
+    .sticky-cta {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+      display: flex; gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-s) calc(var(--space-xs) + env(safe-area-inset-bottom));
+      background: color-mix(in oklab, var(--cream-50) 94%, transparent);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--cream-300);
+      box-shadow: 0 -10px 30px -20px rgb(46 28 19 / 0.45);
+    }
+    .sticky-cta__order { flex: 1; }
+    .sticky-cta__call { --btn-bg: var(--cream-50); flex: none; }
+  }
+</style>

@@ -1,0 +1,115 @@
+---
+import Logo from "./Logo.astro";
+import Icon from "./Icon.astro";
+import { nav, towns, phone, orderHref, brand } from "../config";
+import { dripPath } from "../lib/drip";
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <!-- Frosting-drip edge: decorative -->
+  <svg class="site-footer__drip" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d={dripPath(1440, 22, 11)} />
+  </svg>
+
+  <div class="site-footer__body wrap">
+    <div class="site-footer__brand">
+      <Logo tone="light" />
+      <p class="site-footer__about">
+        Tell us about the cake you have in mind. We pass your request to an independent local baker
+        serving {brand.region}, and they get back to you with a quote.
+      </p>
+      <div class="site-footer__actions">
+        <a class="btn" href={orderHref}>Order a custom cake</a>
+        <a class="site-footer__phone" href={phone.href}><Icon name="phone" /> {phone.display}</a>
+      </div>
+    </div>
+
+    <nav class="site-footer__col" aria-labelledby="f-cakes">
+      <h2 id="f-cakes">Cakes &amp; desserts</h2>
+      <ul>{nav.filter((n) => n.href !== "/faq/").map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul>
+    </nav>
+
+    <nav class="site-footer__col" aria-labelledby="f-area">
+      <h2 id="f-area">Where we take orders</h2>
+      <ul>{towns.map((t) => <li><a href={t.href}>{t.label}</a></li>)}</ul>
+    </nav>
+
+    <nav class="site-footer__col" aria-labelledby="f-help">
+      <h2 id="f-help">Help</h2>
+      <ul>
+        <li><a href={orderHref}>Get a quote</a></li>
+        <li><a href="/faq/">Questions &amp; answers</a></li>
+        <li><a href="/credits/">Photo &amp; 3D model credits</a></li>
+        <li><a href="/privacy/">Privacy policy</a></li>
+        <li><a href="/terms/">Terms</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="site-footer__legal wrap">
+    <p>
+      {brand.name} is an order-request service, not a bakery. Cakes are made and sold by the independent
+      baker who quotes your order, and prices, availability and allergen details come from them.
+    </p>
+    <p>&copy; {year} {brand.name}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    position: relative;
+    margin-top: var(--space-3xl);
+    background: var(--cocoa-900);
+    color: var(--cream-200);
+    padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom));
+  }
+  .site-footer__drip {
+    position: absolute; left: 0; right: 0; top: -1px; width: 100%; height: clamp(44px, 6vw, 90px);
+    fill: var(--cream-100);
+  }
+  .site-footer__body {
+    display: grid; gap: var(--space-xl) var(--space-2xl);
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+    padding-top: clamp(6rem, 10vw, 9rem);
+    padding-bottom: var(--space-2xl);
+  }
+  .site-footer__about { margin-top: var(--space-l); max-width: 38ch; color: var(--cream-200); }
+  .site-footer__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-m) var(--space-l); margin-top: var(--space-l); }
+  .site-footer__actions .btn { --btn-bg: var(--berry-300); --btn-fg: var(--cocoa-900); box-shadow: none; }
+  .site-footer__actions .btn:hover { --btn-bg: var(--berry-100); }
+  .site-footer__phone {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px;
+    color: var(--cream-50); font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums;
+  }
+  .site-footer__phone :global(svg) { width: 20px; height: 20px; color: var(--berry-300); }
+  .site-footer__phone:hover { text-decoration: underline; }
+
+  .site-footer__col h2 {
+    font-family: var(--font-body); font-size: 0.78rem; font-weight: 650; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--blue-200); margin-bottom: var(--space-s);
+  }
+  .site-footer__col ul { list-style: none; margin: 0; padding: 0; }
+  .site-footer__col a {
+    display: inline-flex; align-items: center; min-height: 44px;
+    color: var(--cream-50); text-decoration: none;
+  }
+  .site-footer__col a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+  .site-footer :focus-visible { outline-color: var(--blue-200); }
+
+  .site-footer__legal {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-m) var(--space-2xl);
+    border-top: 1px solid rgb(243 230 208 / 0.16);
+    padding-top: var(--space-l);
+    font-size: var(--step--1); color: #d9c8ad;
+  }
+  .site-footer__legal p:first-child { max-width: 75ch; }
+
+  @media (max-width: 960px) {
+    .site-footer__body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .site-footer__brand { grid-column: 1 / -1; }
+  }
+  @media (max-width: 560px) {
+    .site-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } /* room for the sticky bar */
+    .site-footer__body { grid-template-columns: 1fr; gap: var(--space-l); }
+  }
+</style>

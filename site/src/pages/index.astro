@@ -1,0 +1,31 @@
+---
+import Base from "../layouts/Base.astro";
+import Hero from "../components/Hero.astro";
+import { brand, phone } from "../config";
+
+const site = Astro.site!.toString();
+// Referral service, not a bakery: no street address or Bakery type until a real bakery rents the site.
+const schema = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: brand.name,
+    url: site,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "Custom cake order requests",
+    serviceType: "Custom cake quotes from local bakers",
+    provider: { "@type": "Organization", name: brand.name, url: site, telephone: phone.display },
+    areaServed: ["Palatka, FL", "East Palatka, FL", "Interlachen, FL", "Crescent City, FL", "Putnam County, FL"].map((name) => ({ "@type": "Place", name })),
+  },
+];
+---
+<Base
+  title="Custom Cakes in Palatka, FL | Birthday & Wedding Cake Quotes"
+  description="Request a custom cake in Palatka and Putnam County: birthday cakes, wedding cakes, cupcakes and cheesecakes. Describe your cake and a local baker replies with a quote."
+  schema={schema}
+>
+  <Hero />
+</Base>
