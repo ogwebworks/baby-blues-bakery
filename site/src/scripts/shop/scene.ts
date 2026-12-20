@@ -22,7 +22,7 @@ export const STOPS: { pos: THREE.Vector3; look: THREE.Vector3; fov: number }[] =
   { pos: v(FRIDGE.x + 0.1, 1.55, FRIDGE.z + 1.75), look: v(FRIDGE.x, 1.4, FRIDGE.z), fov: 36 }, // fridge: pies
   { pos: v(FRIDGE.x + 0.05, 0.98, FRIDGE.z + 1.15), look: v(FRIDGE.x, 0.66, FRIDGE.z), fov: 38 }, // fridge: cups and loaves
   { pos: v(DELI.x, 1.05, DELI.z + 2.2), look: v(DELI.x, 0.78, DELI.z), fov: 48 }, // deli case: the whole cabinet
-  { pos: v(DELI.x - 0.5, 1.55, DELI.z + 1.3), look: v(DELI.x - 0.5, deliTop + 0.12, DELI.z - 0.05), fov: 36 }, // top of the case
+  { pos: v(DELI.x - 0.75, 1.47, DELI.z + 1.15), look: v(DELI.x - 0.75, deliTop - 0.01, DELI.z - 0.15), fov: 30 }, // top of the case: the printed menu
   { pos: v(COUNTER.x + 0.04, STAND_Y + 0.4, COUNTER.z + 0.98), look: v(COUNTER.x + 0.06, STAND_Y + 0.08, COUNTER.z), fov: 32 }, // design counter
 ];
 
@@ -111,8 +111,9 @@ export function createShop(host: HTMLElement, opts: ShopOpts = {}): ShopScene {
     o.getWorldPosition(worldPos);
     const h = (o.userData.height as number) || 0.12;
     const look = worldPos.clone(); look.y += h * 0.42;
-    // the cabinet and the room both face the visitor along +z, so step back toward +z to stay clear of the glass
-    const pos = look.clone(); pos.z += 0.32; pos.y += 0.05;
+    // the cabinet and the room both face the visitor along +z, so step back toward +z to stay clear of the glass;
+    // far enough that the whole cake sits inside the frame with a little of the case still showing around it
+    const pos = look.clone(); pos.z += 0.62; pos.y += 0.08;
     return { pos, look };
   }
 
@@ -157,7 +158,7 @@ export function createShop(host: HTMLElement, opts: ShopOpts = {}): ShopScene {
     if (focus > 0) {
       camPos.lerp(focusPos, focus);
       camLook.lerp(focusLook, focus);
-      fov = THREE.MathUtils.lerp(fov, 24, focus);
+      fov = THREE.MathUtils.lerp(fov, 30, focus);
     }
     camera.fov = fov;
     camera.position.copy(camPos);
@@ -179,7 +180,9 @@ export function createShop(host: HTMLElement, opts: ShopOpts = {}): ShopScene {
   let dirty = true, active = false, raf = 0, last = performance.now();
   function frame(now: number) {
     raf = 0;
-    const dt = Math.min((now - last) / 1000, 0.05);
+    // clamp to [0, 0.05]: a negative gap can happen after a long main-thread stall (e.g. the
+    // first frame right after building the room), and a negative dt blows up the exp() easings below
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
     last = now;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const prev = current;
