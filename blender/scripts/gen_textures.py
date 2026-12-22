@@ -88,10 +88,10 @@ def make_order_sign():
     board = Image.new("RGBA", (W, H), (250, 247, 238, 255))
     img.alpha_composite(board)
     draw = ImageDraw.Draw(img)
-    font = ImageFont.truetype(SCRIPT_BOLD, 72)
+    font = ImageFont.truetype(SCRIPT_BOLD, 58)
     text = "Custom Cakes"
     tw = draw.textlength(text, font=font)
-    draw_jittered_text(draw, ((W - tw) / 2, 70), text, font, (60, 40, 35, 255), seed=3, jitter=2)
+    draw_jittered_text(draw, ((W - tw) / 2, 82), text, font, (60, 40, 35, 255), seed=3, jitter=2)
     img.save(os.path.join(OUT, "order_sign.png"))
     print("wrote", os.path.join(OUT, "order_sign.png"))
 
