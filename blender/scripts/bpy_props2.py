@@ -44,7 +44,6 @@ def build_counter(w=1.1, d=0.7, h=0.92):
     mat_oak = k.mat_wood("CounterOak", os.path.join(POLYHAVEN, "oak_veneer_01"))
     mat_ceramic = k.mat_simple("TurntableCeramic", "#f7f5f0", roughness=0.22)
     mat_box = k.mat_simple("CakeBoxWhite", "#fbfaf5", roughness=0.6)
-    mat_jar = k.mat_glass("PipingJar")
     mat_tip = k.mat_steel("PipingTip")
 
     top_t = 0.04
@@ -63,21 +62,25 @@ def build_counter(w=1.1, d=0.7, h=0.92):
     plate_r = 0.19
     ped_h = 0.05
     parts.append(_cyl("turntable_pedestal", plate_r * 0.35, ped_h,
-                       (0, 0, deck + ped_h / 2), mat_ceramic))
-    parts.append(_cyl("turntable_plate", plate_r, 0.018, (0, 0, deck + ped_h + 0.009), mat_ceramic))
+                       (0, 0, deck + ped_h / 2), mat_ceramic, vertices=96))
+    pt = deck + ped_h
+    plate = k.lathe("turntable_plate", [(0, pt), (plate_r * 0.9, pt), (plate_r * 0.985, pt + 0.004), (plate_r, pt + 0.010),
+                                        (plate_r * 0.992, pt + 0.016), (plate_r * 0.97, pt + 0.018), (0, pt + 0.018)], n=160)
+    k.assign_material(plate, mat_ceramic)
+    parts.append(plate)
 
     for i in range(3):
         bs = 0.22 - i * 0.006
         parts.append(_box(f"counter_cakebox_{i}", bs, bs, 0.02,
                            (w * 0.3, d * 0.22, deck + 0.01 + i * 0.021), mat_box))
 
-    parts.append(_cyl("piping_jar", 0.045, 0.09, (-w * 0.3, d * 0.2, deck + 0.045), mat_jar))
-    rnd = k.rng(42)
-    for i in range(5):
-        ang = i * TAU / 5
-        tx = -w * 0.3 + math.cos(ang) * 0.02
-        ty = d * 0.2 + math.sin(ang) * 0.02
-        parts.append(_cyl(f"piping_tip_{i}", 0.006, 0.05, (tx, ty, deck + 0.09 + 0.02), mat_tip))
+    # piping nozzles standing on the counter
+    for i, (dx, dy, tall) in enumerate([(0, 0, 0.036), (0.034, 0.018, 0.032), (0.03, -0.024, 0.038), (-0.03, 0.026, 0.034), (0.062, -0.004, 0.03)]):
+        tip = k.lathe(f"piping_tip_{i}", [(0.0115, 0), (0.012, 0.0012), (0.0108, 0.003), (0.0042, tall), (0.0032, tall), (0.0098, 0.003)],
+                      n=56, rib=0.22, rib_n=7, ribbed=(3, 4))
+        tip.location = (-w * 0.36 + dx * 0.9, -d * 0.24 + dy, deck)
+        k.assign_material(tip, mat_tip)
+        parts.append(tip)
     return parts
 
 
@@ -96,7 +99,7 @@ def _mini_cupcake(name, mat_liner, mat_frost, style, topping_mat=None, seed=0):
                                    height=0.02)
     else:
         bpy.ops.mesh.primitive_uv_sphere_add(radius=liner_r_top * 0.85, segments=12, ring_count=8,
-                                              location=(0, 0, liner_h + liner_r_top * 0.7))
+                                              location=(0, 0, liner_r_top * 0.3))
         frosting = bpy.context.active_object
         frosting.name = f"{name}_frosting"
         frosting.scale.z = 0.8
@@ -108,12 +111,16 @@ def _mini_cupcake(name, mat_liner, mat_frost, style, topping_mat=None, seed=0):
     if topping_mat:
         rnd = k.rng(seed + 500)
         n_top = 3 + int(rnd() * 3)
+        bpy.context.view_layer.update()
         for i in range(n_top):
             ang = rnd() * TAU
-            rr = rnd() * liner_r_top * 0.55
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.004, segments=8, ring_count=6,
-                                                  location=(math.cos(ang) * rr, math.sin(ang) * rr,
-                                                            liner_h + 0.032))
+            rr = rnd() * liner_r_top * 0.5
+            # rest each one on the icing surface directly below it
+            hit, p, _, _ = frosting.ray_cast((math.cos(ang) * rr, math.sin(ang) * rr, 0.2), (0, 0, -1))
+            if not hit:
+                continue
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0036, segments=10, ring_count=8,
+                                                  location=(p.x, p.y, liner_h + p.z + 0.0015))
             t = bpy.context.active_object
             t.name = f"{name}_top_{i}"
             bpy.ops.object.shade_smooth()
@@ -133,7 +140,7 @@ def build_cupcake_stand(tiers_r=(0.26, 0.19, 0.13), total_h=0.85):
     # tier 0 (largest) lowest, shrinking upward, spread across the pedestal's height
     tier_zs = [0.05 + i * (total_h - 0.09) / (n - 1) for i in range(n)]
 
-    parts.append(_cyl("stand_pedestal_base", 0.14, 0.03, (0, 0, 0.015), mat_white))
+    parts.append(_cyl("stand_pedestal_base", 0.14, 0.03, (0, 0, 0.015), mat_white, vertices=96))
     pedestal_top = tier_zs[-1] - 0.01
     parts.append(_cyl("stand_pedestal", 0.025, pedestal_top - 0.03,
                        (0, 0, 0.03 + (pedestal_top - 0.03) / 2), mat_white))
@@ -142,7 +149,7 @@ def build_cupcake_stand(tiers_r=(0.26, 0.19, 0.13), total_h=0.85):
     jit = k.rng(77)
     for ti, r in enumerate(tiers_r):
         tz = tier_zs[ti]
-        parts.append(_cyl(f"stand_tier_{ti}", r, 0.02, (0, 0, tz), mat_white))
+        parts.append(_cyl(f"stand_tier_{ti}", r, 0.02, (0, 0, tz), mat_white, vertices=96))
         n_cups = max(5, int(r * 26))
         for i in range(n_cups):
             ang = i * TAU / n_cups + (jit() - 0.5) * 0.09

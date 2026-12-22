@@ -113,6 +113,29 @@ def tray(name, half_w, half_d, h, power=2.0):
 
 
 # --------------------------------------------------------------------------- pies
+def lime_slice(name, r=0.0175, t=0.0028):
+    """Thin cut wheel: dark rind, pale pith, eight translucent segments."""
+    rind = k.lathe(name, [(r * 0.93, 0), (r, t * 0.25), (r, t * 0.75), (r * 0.93, t)], n=40)
+    k.assign_material(rind, m_gloss("LimeRind", "#3f7d22", 0.35))
+    pith = k.lathe(f"{name}_p", [(0, 0), (r * 0.94, 0), (r * 0.94, t), (0, t)], n=40)
+    k.assign_material(pith, _m("LimePith", lambda n: k.mat_simple(n, "#eef3c8", 0.5)))
+    parts = [rind, pith]
+    bm = bmesh.new()
+    for s in range(8):
+        mid = TAU * (s + 0.5) / 8
+        outline = [(0.13, 0.0)] + [(0.83, u) for u in (-0.33, -0.2, 0.0, 0.2, 0.33)]
+        for side, z in ((1, t + 0.0003), (-1, -0.0003)):
+            vs = [bm.verts.new((math.cos(mid + u) * r * q, math.sin(mid + u) * r * q, z)) for q, u in outline]
+            bm.faces.new(vs if side > 0 else vs[::-1])
+    me = bpy.data.meshes.new(f"{name}_s")
+    bm.to_mesh(me)
+    bm.free()
+    seg = k.new_object(me, f"{name}_s")
+    k.assign_material(seg, m_gloss("LimeFlesh", "#a5c93f", 0.15))
+    parts.append(seg)
+    return _join(parts, name)
+
+
 def pie(name, kind, dia=0.165, seed=0):
     rnd = random.Random(seed)
     r, h = dia / 2, 0.032
@@ -183,10 +206,9 @@ def pie(name, kind, dia=0.165, seed=0):
     elif kind == "keylime":
         for i in range(3):
             a = TAU * i / 3
-            sl = k.lathe(f"{name}_l{i}", [(0, 0), (0.0145, 0), (0.0155, 0.0012), (0.0145, 0.0025), (0, 0.0025)], n=28)
-            sl.rotation_euler = (0.25, 0, a)
-            sl.location = (math.cos(a) * 0.017, math.sin(a) * 0.017, top + 0.004)
-            k.assign_material(sl, m_gloss("LimeSlice", "#8fb63a", 0.25))
+            sl = lime_slice(f"{name}_l{i}")
+            sl.rotation_euler = (0.3, 0, a)
+            sl.location = (math.cos(a) * 0.016, math.sin(a) * 0.016, top + 0.004)
             parts.append(sl)
     return _join(parts, name)
 
@@ -276,14 +298,28 @@ def cinnamon_roll(name, seed=0):
         t = i / (n - 1)
         a, rr = t * turns * TAU, 0.004 + 0.031 * t
         pts.append((math.cos(a) * rr, math.sin(a) * rr, (0.0145 + 0.006 * (1 - t)) / 2.2))
-        rad.append(0.0066)
+        rad.append(0.0066 * min(1.0, 0.15 + (1 - t) * 14))  # the tail tapers into the coil
     dough = k.swept_tube(name, pts, rad, n_sides=12)
     dough.scale.z = 2.2
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     k.assign_material(dough, m_cookie(1))
-    core = k.lathe(f"{name}_core", [(0, 0), (0.031, 0), (0.031, 0.02), (0, 0.026)], n=32)
+    core = k.lathe(f"{name}_core", [(0, 0.004), (0.027, 0.004), (0.029, 0.0235), (0, 0.030)], n=40)
     k.assign_material(core, _m("Cinnamon", lambda n: k.mat_baked(n, "#7a431c", "#4a240e")))
-    icing = k.lathe(f"{name}_ice", [(0.031, 0.030), (0.026, 0.0375), (0.012, 0.043), (0, 0.044)], n=60, jitter=0.003, seed=seed, drip=0.014)
+    # drizzled icing, so the coil still shows between the ribbons
+    rnd = random.Random(seed)
+    path, wid = [], []
+    rows, per = 7, 9
+    for j in range(rows):
+        y = -0.027 + 0.054 * j / (rows - 1)
+        half = math.sqrt(max(0.0, 0.034 ** 2 - y * y))
+        for i in range(per):
+            u = -1 + 2 * i / (per - 1)
+            x = half * u * (1 if j % 2 else -1)
+            d = math.hypot(x, y) / 0.034
+            z = 0.0335 - 0.0045 * d ** 2 - (0.007 if abs(u) == 1 else 0)
+            path.append((x, y + rnd.uniform(-.0012, .0012), z + rnd.uniform(-.0004, .0004)))
+            wid.append(0.0019 + rnd.random() * 0.0011)
+    icing = k.swept_tube(f"{name}_ice", path, wid, n_sides=8)
     k.assign_material(icing, m_gloss("SugarGlaze", "#f6ecd8", 0.18))
     return _join([dough, core, icing], name)
 

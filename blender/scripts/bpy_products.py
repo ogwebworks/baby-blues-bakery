@@ -17,7 +17,7 @@ def _mats(frosting, accent, accent2, rustic=False):
         "accent2": k.mat_frosting("Accent2", accent2, roughness=0.36),
         "gold": k.mat_glossy("Gold", "#d4af37", roughness=0.2),
         "green": k.mat_frosting("Leaf", "#3f7a3a", roughness=0.4),
-        "red": k.mat_glossy("StrawberryRed", "#c8102e", roughness=0.25),
+        "red": k.mat_berry("StrawberryRed", "#b0101c"),
         "choc": k.mat_chocolate("StrawberryChoc", "#3a2115"),
     }
 
@@ -113,37 +113,16 @@ def _gold_moon(name, mat, r=0.028):
     return obj
 
 
-def _strawberry(name, red_mat, choc_mat, size=0.013, dipped=True):
-    # point at the tip (touches the cake), smoothly widening body, then a true quarter-circle
-    # dome cap (not a flat disc) - the dome needs real vertical room to read as rounded.
-    H = size * 1.2
-    Rmax = size * 0.44
-    pts = []
-    n_body = 6
-    for i in range(n_body):
-        u = i / (n_body - 1)
-        pts.append((0.68 * u, Rmax * (u ** 0.7)))
-    n_dome = 5
-    for i in range(1, n_dome + 1):
-        u = i / n_dome
-        pts.append((0.68 + 0.32 * u, Rmax * math.sqrt(max(0.0, 1 - u ** 2))))
-    centerline = [(0.0, 0.0, H * t) for t, _ in pts]
-    radii = [r for _, r in pts]
-    body = k.swept_tube(name, centerline, radii, n_sides=16, flute=0.05, cap_start=False, cap_end=False)
-    k.assign_material(body, red_mat)
-    if dipped:
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=size * 0.46, segments=10, ring_count=8,
-                                              location=(0, 0, H * 0.22))
-        dip = bpy.context.active_object
-        dip.scale.z = 0.72
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        bpy.ops.object.shade_smooth()
-        k.assign_material(dip, choc_mat)
-        body = k.join_into(body, [dip])
-    bpy.ops.object.select_all(action="DESELECT")
-    body.select_set(True)
-    bpy.context.view_layer.objects.active = body
-    bpy.ops.object.shade_smooth()
+def _strawberry(name, red_mat, choc_mat, size=0.0235):
+    """A berry standing on its cut end, tip up, dipped in chocolate from the tip down to a wavy line."""
+    s, seed = size, sum(map(ord, name)) % 17
+    prof = [(0, 0), (0.33, 0), (0.44, 0.1), (0.47, 0.25), (0.44, 0.42), (0.36, 0.6), (0.25, 0.78), (0.12, 0.93), (0, 0.98)]
+    berry = k.lathe(name, [(a * s, b * s) for a, b in prof], n=32, jitter=0.0009, seed=seed)
+    k.assign_material(berry, red_mat)
+    coat = [(0.462, 0.36), (0.485, 0.40), (0.455, 0.47), (0.385, 0.62), (0.27, 0.80), (0.135, 0.96), (0, 1.02)]
+    dip = k.lathe(f"{name}_dip", [(a * s, b * s) for a, b in coat], n=32, jitter=0.0009, seed=seed, drip=0.006)
+    k.assign_material(dip, choc_mat)
+    body = k.join_into(berry, [dip])
     body.name = name
     return body
 
@@ -151,7 +130,7 @@ def _strawberry(name, red_mat, choc_mat, size=0.013, dipped=True):
 def build_display_cake(name, shape="round", dia_in=6, frosting="#fbf6ec", accent="#e87a9a",
                         accent2="#f4d675", border="shell", decor="none", finish="smooth", seed=0):
     dia = dia_in * IN
-    height = 0.092
+    height = 0.092 if dia_in <= 6 else 0.104
     rustic = finish == "rustic"
     mats = _mats(frosting, accent, accent2, rustic=rustic)
     pts = k.cake_points(shape, dia, n=64 if shape != "heart" else 160)
@@ -230,7 +209,7 @@ def build_display_cake(name, shape="round", dia_in=6, frosting="#fbf6ec", accent
         ring = k.cake_points(shape, dia * 0.74, ring_n)
         bs = []
         for i, (x, y, nx, ny) in enumerate(ring):
-            s = _strawberry(f"{name}_sb{i}", mats["red"], mats["choc"], size=0.013)
+            s = _strawberry(f"{name}_sb{i}", mats["red"], mats["choc"])
             s.location = (x, y, height - 0.001)
             s.rotation_euler = (0, 0, math.atan2(ny, nx))
             bs.append(s)
@@ -258,28 +237,31 @@ def build_display_cake(name, shape="round", dia_in=6, frosting="#fbf6ec", accent
             fl.location = (x, y, height)
             parts.append(fl)
     elif decor == "dots":
-        ring_n = max(6, round(perim / 0.05))
-        ring = k.cake_points(shape, dia * 0.96, ring_n)
-        for i, (x, y, nx, ny) in enumerate(ring):
-            rr = 0.006 + r() * 0.012
-            bpy.ops.mesh.primitive_cylinder_add(radius=rr, depth=0.003, vertices=16)
-            d = bpy.context.active_object
-            d.location = (x + nx * 0.002, y + ny * 0.002, height * (0.3 + r() * 0.5))
-            d.rotation_euler = (math.pi / 2, 0, math.atan2(ny, nx))
-            bpy.ops.object.shade_smooth()
+        # flat fondant dots; none may overlap, cross a corner or touch the piping
+        half = dia * 0.92 / 2
+
+        def scatter(n, u_max, v_lo, v_hi):
+            out = []
+            for _ in range(400):
+                rr = 0.006 + r() * 0.0075
+                u, v = (r() * 2 - 1) * (u_max - rr), v_lo + rr + r() * (v_hi - v_lo - 2 * rr)
+                if len(out) < n and all(math.hypot(u - a, v - b) > rr + c + 0.005 for a, b, c in out):
+                    out.append((u, v, rr))
+            return out
+
+        def dot(loc, rot, rr):
+            d = k.lathe(f"{name}_dot", [(0, 0), (rr, 0), (rr, 0.0008), (rr * 0.93, 0.0016), (0, 0.0018)], n=32)
+            d.location, d.rotation_euler = loc, rot
             k.assign_material(d, mats["accent"])
             parts.append(d)
-        for i in range(18):
-            x, y = (r() * 2 - 1) * e * 0.8, (r() * 2 - 1) * e * 0.8
-            if math.hypot(x, y) > e * 0.85:
-                continue
-            rr = 0.005 + r() * 0.01
-            bpy.ops.mesh.primitive_cylinder_add(radius=rr, depth=0.003, vertices=16)
-            d = bpy.context.active_object
-            d.location = (x, y, height + 0.0015)
-            bpy.ops.object.shade_smooth()
-            k.assign_material(d, mats["accent"])
-            parts.append(d)
+
+        for s in range(4):
+            a = s * math.pi / 2
+            for u, v, rr in scatter(9, half - 0.014, 0.014, height - 0.012):
+                dot((math.cos(a) * half - math.sin(a) * u, math.sin(a) * half + math.cos(a) * u, v),
+                    (math.pi / 2, 0, a + math.pi / 2), rr)
+        for u, v, rr in scatter(16, half - 0.02, -half + 0.02, half - 0.02):
+            dot((u, v, height), (0, 0, 0), rr)
     elif decor == "sprinkles":
         pal = [k.mat_glossy(f"{name}_spr{i}", c, 0.3) for i, c in
                enumerate(["#e94f6a", "#f4c542", "#4fb0e4", "#7ccf73", "#b07be0"])]
@@ -304,7 +286,7 @@ def build_display_cake(name, shape="round", dia_in=6, frosting="#fbf6ec", accent
     return cake
 
 
-def build_catalog(catalog, dia_in=6):
+def build_catalog(catalog, dia_in=8):
     """Builds every (opts, label) entry in catalog. Returns [(obj, label), ...], each obj at
     local origin (not yet positioned) with obj["label"] and obj["height"] set."""
     out = []

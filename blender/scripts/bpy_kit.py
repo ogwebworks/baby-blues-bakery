@@ -129,7 +129,7 @@ def mat_checker_floor(name, tile_size=0.3, color_a="#161615", color_b="#e9e5d8",
     wear = nt.nodes.new("ShaderNodeMapRange")
     wear.inputs["From Min"].default_value = 0.45
     wear.inputs["From Max"].default_value = 0.8
-    wear.inputs["To Max"].default_value = 0.22
+    wear.inputs["To Max"].default_value = 0.06
     mixc = nt.nodes.new("ShaderNodeMix")
     mixc.data_type = "RGBA"
     nt.links.new(mapping.outputs["Vector"], grime.inputs["Vector"])
@@ -552,6 +552,7 @@ def lathe(name, profile, n=64, half=None, power=2.0, rib=0.0, rib_n=0, ribbed=()
                 bm.faces.new((a[i], a[i2], b[0]))
             else:
                 bm.faces.new((a[i], a[i2], b[i2], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)  # light bakes start from the outside face
     for f in bm.faces:
         f.smooth = True
     me = bpy.data.meshes.new(name)

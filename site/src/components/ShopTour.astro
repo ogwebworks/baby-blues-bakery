@@ -8,15 +8,15 @@ import { orderHref } from "../config";
 
 const tour = [
   { id: "room", eyebrow: "Step inside", title: "The kind of bakery case Palatka grew up on",
-    body: "Pies in clear clamshells, cupcakes lined up on sheet pans, decorated cakes behind the glass. This is an illustration, but it’s what local bakers make every week." },
-  { id: "pies", eyebrow: "In the fridge", title: "Pies and cheesecakes, whole",
-    body: "Cherry and strawberry cheesecake, cream pies, key lime. Most bakers take whole-pie orders for holidays and family dinners, so ask early in November and December." },
-  { id: "cups", eyebrow: "Lower shelves", title: "Cup desserts and pound cakes",
+    body: "Pies in clear clamshells, cupcakes on a tiered stand, decorated cakes behind the glass. This is an illustration, but it’s what local bakers make every week." },
+  { id: "cups", eyebrow: "In the fridge", title: "Cup desserts and pound cakes",
     body: "Layered pudding cups and glazed pound cakes travel well and feed a crowd. Good for church events, office parties and repasts." },
-  { id: "case", eyebrow: "The main cabinet", title: "A couple dozen cakes, click any one",
-    body: "Rosettes, shell borders, piped writing, chocolate-dipped strawberries. Click a cake in the case to see it up close, still behind the glass." },
+  { id: "pies", eyebrow: "Lower shelves", title: "Pies and cheesecakes, whole",
+    body: "Cherry and strawberry cheesecake, cream pies, key lime. Most bakers take whole-pie orders for holidays and family dinners, so ask early in November and December." },
+  { id: "case", eyebrow: "The main cabinet", title: "Twenty-one cakes, pick any one",
+    body: "Rosettes, shell borders, piped writing, chocolate-dipped strawberries. Pick a cake in the case to see it up close, still behind the glass." },
   { id: "counter", eyebrow: "On the counter", title: "Cookies, rolls and pastries",
-    body: "Cookies by the dozen, cinnamon rolls, turnovers, cannoli and cream puffs. Mixed boxes are a common request." },
+    body: "Cookies by the dozen, cinnamon rolls, cannoli and éclairs. Mixed boxes are a common request." },
 ];
 
 const swatch = (name: string, colors: [string, string][], checked: string) => ({ name, colors, checked });
@@ -49,7 +49,7 @@ const kinds = [
       <div class="shop__canvas" data-shop-canvas></div>
       <p class="shop__note">Illustration. What you can order depends on the baker who takes your request.</p>
       <p class="shop__hint" data-shop-hint hidden>Drag to turn it</p>
-      <p class="shop__hint shop__hint--case" data-shop-case-hint hidden>Click a cake to look closer</p>
+      <p class="shop__hint shop__hint--case" data-shop-case-hint hidden>Pick a cake to look closer</p>
       <div class="shop__focus" data-shop-focus hidden>
         <p class="shop__focus-label" data-shop-focus-label></p>
         <button type="button" class="shop__focus-back" data-shop-focus-back>&larr; Back to the case</button>
@@ -315,6 +315,11 @@ const kinds = [
     .shop__step--design { min-height: auto; }
   }
   @media (max-width: 899px) {
+    /* the picture is short here: name on top, way back at the bottom, cake clear in between */
+    .shop__focus { inset: 0; transform: none; max-width: none; padding: var(--space-xs, 0.6rem); justify-content: space-between; pointer-events: none; }
+    .shop__focus-label { font-size: 0.8rem; padding: 0.3em 0.8em; }
+    .shop__focus-back { pointer-events: auto; min-height: 44px; }
+    .shop__stage:has(.shop__focus:not([hidden])) .shop__note { display: none; }
     .shop__card { background: rgb(255 250 242 / 0.94); }
   }
 </style>

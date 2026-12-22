@@ -124,32 +124,30 @@ function strawberryGeo() {
   g.scale(0.012, 0.012, 0.012);
   return g;
 }
-/** A strawberry lying on its side: tip toward +x, green calyx at the shoulder */
-function berry(m: THREE.Material) {
+/** A strawberry standing on its cut end, dipped in chocolate from the tip down to a wavy line */
+function dippedBerries() {
+  const S = 0.0245, lathe = (pts: number[][], wave: number) => {
+    const g = new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r * S, h * S)), 32);
+    const p = g.attributes.position as THREE.BufferAttribute;
+    if (wave) for (let i = 0; i < p.count; i++) {
+      const low = Math.max(0, 1 - (p.getY(i) / S - 0.36) / 0.14);
+      p.setY(i, p.getY(i) + low * wave * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 5));
+    }
+    g.computeVertexNormals();
+    return g;
+  };
   const g = new THREE.Group();
-  const b = mesh(strawberryGeo(), m);
-  b.rotation.z = Math.PI / 2; // tip (y=0) → origin, shoulder → -x
-  b.position.x = 0.008;
-  const calyx: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 6; k++) {
-    const l = new THREE.ConeGeometry(0.003, 0.011, 4);
-    l.rotateZ(-Math.PI / 2 + 0.5); l.translate(0.004, 0, 0); l.rotateX((k / 6) * TAU);
-    calyx.push(l);
-  }
-  const c = mesh(mergeGeometries(calyx), mat("#3f7a2c", 0.6));
-  c.position.x = -0.0085;
-  g.add(b, c);
+  g.add(
+    mesh(lathe([[0.33, 0], [0.44, 0.1], [0.47, 0.25], [0.44, 0.42], [0.36, 0.6]], 0), strawberryMat()),
+    mesh(lathe([[0.45, 0.36], [0.488, 0.4], [0.458, 0.47], [0.388, 0.62], [0.27, 0.8], [0.135, 0.95], [0.05, 1.0], [0, 1.01]], 0.0016), new THREE.MeshPhysicalMaterial({ color: "#3a1c10", roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.2, side: THREE.DoubleSide })),
+  );
   return g;
 }
-function strawberryMat(dipped: boolean) {
+function strawberryMat() {
   const t = canvasTex(256, 256, (g) => {
     g.fillStyle = "#c7192e"; g.fillRect(0, 0, 256, 256);
     const r = rng(5);
     for (let i = 0; i < 90; i++) { g.fillStyle = "#f3d36b"; g.fillRect(r() * 256, r() * 256, 3, 4); }
-    if (dipped) {
-      g.strokeStyle = "#2a150d"; g.lineWidth = 9;
-      for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(0, 30 + i * 36); for (let x = 0; x <= 256; x += 32) g.lineTo(x, 30 + i * 36 + (x / 32) % 2 * 14); g.stroke(); }
-    }
   });
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.28 });
 }
@@ -327,7 +325,7 @@ export function buildCake(o: CakeOpts) {
     }
 
     topShape = shape;
-    topY = top;
+    topY = o.finish === "drip" ? top + 0.003 : top; // on the glaze, not under it
     y = top;
   }
 
@@ -359,16 +357,20 @@ export function buildCake(o: CakeOpts) {
     const mid = ring[(from + step * 2) % ring.length];
     msgOffset = { x: -mid.x * 0.45, z: -mid.z * 0.45 };
   } else if (o.decor === "berries") {
-    const ring = topPts(e * 0.16, Math.max(6, Math.round(topShape.getLength() / 0.055)));
-    const sm = strawberryMat(true);
-    ring.forEach((p, i) => {
-      const b = berry(sm);
-      b.position.set(p.x, topY + 0.008, p.z);
-      b.rotation.order = "YZX";
-      b.rotation.set(0, Math.atan2(p.nz, -p.nx), -0.35 + (i % 2) * 0.1);
+    // standing just inside the border; the front is left open when there is writing to read
+    const inset = e * 0.14 + (o.border === "rosette" ? 0.024 : 0.012);
+    const line = topPts(inset, 160), berries = dippedBerries();
+    const placed: EdgePt[] = [];
+    for (const p of line) {
+      if (o.message.trim() && p.z > e * 0.12) continue;
+      if (placed.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.029)) continue;
+      placed.push(p);
+      const b = berries.clone();
+      b.position.set(p.x, topY, p.z); b.rotation.y = placed.length * 2.4; b.scale.setScalar(0.94 + (placed.length % 3) * 0.05);
       root.add(b);
-      occupied.push({ x: p.x, z: p.z, r: 0.02 });
-    });
+      occupied.push({ x: p.x, z: p.z, r: 0.014 });
+    }
+    if (o.message.trim()) msgOffset = { x: 0, z: o.shape === "heart" ? 0 : e * 0.12 };
   } else if (o.decor === "stars") {
     const gold = mat("#d4af37", 0.28, 1);
     const moon = mesh(new THREE.ExtrudeGeometry(moonShape(e * 0.32), { depth: 0.003, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelSegments: 2 }), gold);
@@ -471,8 +473,19 @@ export function buildCake(o: CakeOpts) {
     const pl = mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.012, 64), mat("#ffffff", 0.18), false);
     pl.position.y = 0.006;
     plate.add(pl, sl);
-    const fork = mesh(new THREE.BoxGeometry(0.15, 0.002, 0.012), mat("#cfd2d6", 0.25, 1));
-    fork.position.set(0.02, 0.014, 0.065); fork.rotation.y = 0.3;
+    const fs = new THREE.Shape();
+    fs.moveTo(-0.062, -0.0045); fs.quadraticCurveTo(-0.066, 0, -0.062, 0.0045);
+    fs.lineTo(0.02, 0.002); fs.quadraticCurveTo(0.028, 0.0095, 0.036, 0.0095);
+    for (let i = 0; i < 4; i++) { // four tines
+      const y = 0.0095 - i * 0.0053;
+      fs.lineTo(0.064, y - 0.0004); fs.lineTo(0.064, y - 0.0024); fs.lineTo(0.04, y - 0.0031);
+      if (i < 3) fs.lineTo(0.04, y - 0.0053);
+    }
+    fs.lineTo(0.036, -0.0095); fs.quadraticCurveTo(0.028, -0.0095, 0.02, -0.002); fs.closePath();
+    const forkGeo = new THREE.ExtrudeGeometry(fs, { depth: 0.0012, bevelThickness: 0.0004, bevelSize: 0.0003, bevelSegments: 2 });
+    forkGeo.rotateX(-Math.PI / 2);
+    const fork = mesh(forkGeo, mat("#cfd2d6", 0.25, 1));
+    fork.position.set(0.002, 0.0126, 0.066); fork.rotation.y = 0.12;
     plate.add(fork);
     plate.name = "slice-plate"; // the scene may move this off the stand onto the counter
     plate.position.set(extent + 0.13, 0, extent * 0.35);
@@ -518,13 +531,24 @@ export function buildCupcake(o: Omit<CupcakeOpts, "count">, seed = 1) {
     g.add(mesh(starDrop(0, 0.058, 0, 0.007), fm));
   }
   if (o.topping === "sprinkles" || o.topping === "pearls" || o.topping === "crumbs") {
+    // rest each piece on the highest bit of frosting beneath it
+    const piped = g.children.filter((c) => (c as THREE.Mesh).material === fm) as THREE.Mesh[];
+    const surface = (x: number, z: number) => {
+      let y = 0;
+      for (const m of piped) {
+        const v = m.geometry.attributes.position;
+        for (let i = 0; i < v.count; i++) if (Math.hypot(v.getX(i) - x, v.getZ(i) - z) < 0.0026) y = Math.max(y, v.getY(i) + m.position.y);
+      }
+      return y;
+    };
     const geo = o.topping === "sprinkles" ? new THREE.CapsuleGeometry(0.0012, 0.004, 2, 5) : o.topping === "pearls" ? new THREE.SphereGeometry(0.0022, 10, 8) : new THREE.DodecahedronGeometry(0.002);
     const pal = o.topping === "sprinkles" ? ["#e94f6a", "#f4c542", "#4fb0e4", "#7ccf73", "#b07be0"] : o.topping === "pearls" ? ["#f6efe2", "#e6c56a"] : ["#c98b4b", "#b5793c"];
     const ms: THREE.Matrix4[] = [], cs: THREE.Color[] = [];
     for (let i = 0; i < (o.topping === "sprinkles" ? 60 : 30); i++) {
       const a = rand() * TAU, r = Math.sqrt(rand()) * 0.028;
-      const h = o.style === "swirl" ? 0.036 + 0.033 * (1.25 - r / 0.028 * 0.9) : o.style === "rose" ? 0.05 + (0.028 - r) * 0.35 : 0.038 + Math.sqrt(Math.max(0, 0.03 * 0.03 - r * r)) * 0.75;
-      ms.push(M(Math.cos(a) * r, h + 0.002, Math.sin(a) * r, rand() * 3, rand() * 3, rand() * 3));
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, h = surface(x, z);
+      if (!h) continue;
+      ms.push(M(x, h + 0.0004, z, Math.PI / 2 + (rand() - 0.5) * 0.7, 0, rand() * TAU));
       cs.push(new THREE.Color(pal[i % pal.length]));
     }
     g.add(scatter(geo, mat("#ffffff", o.topping === "pearls" ? 0.25 : 0.5, o.topping === "pearls" ? 0.3 : 0), ms, cs));
@@ -536,7 +560,7 @@ export function buildCupcake(o: Omit<CupcakeOpts, "count">, seed = 1) {
       g.add(pc);
     }
   } else if (o.topping === "berry") {
-    const b = mesh(strawberryGeo(), strawberryMat(false));
+    const b = mesh(strawberryGeo(), strawberryMat());
     b.scale.setScalar(0.9); b.rotation.set(Math.PI + 0.25, 0, 0); b.position.y = peak + 0.013;
     g.add(b);
   }
@@ -558,7 +582,7 @@ export function bakeryBox(w: number, d: number, open = true) {
     const top = mesh(new THREE.BoxGeometry(w, t, d * 0.98), card); top.position.set(0, 0, -d / 2 * 0.98);
     lid.add(top);
     lid.position.set(0, h, -d / 2);
-    lid.rotation.x = -1.95;
+    lid.rotation.x = 1.25; // stands up behind the box, leaning back a little
     g.add(lid);
   }
   return g;
