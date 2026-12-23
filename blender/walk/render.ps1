@@ -2,7 +2,8 @@
 #   .\render.ps1 -Preview  ten quick pictures of the shop, to check the layout
 #   .\render.ps1 -Test    three pictures only, to check the look and see how long the rest will take
 #   .\render.ps1          everything
-param([switch]$Preview, [switch]$Test, [string]$Blender)
+#   .\render.ps1 -Best    everything, larger and cleaner: about six times the work
+param([switch]$Preview, [switch]$Best, [switch]$Test, [string]$Blender)
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot; $assets = Join-Path $here "..\assets"; $work = Join-Path $here "out"
 if (-not $Blender) {
@@ -31,7 +32,7 @@ $stamp = (Get-ChildItem (Join-Path $here "*.py"), (Join-Path $here "kit\signs\*.
 $stampFile = Join-Path $work "version.txt"
 if (-not (Test-Path $stampFile) -or (Get-Content $stampFile -Raw).Trim() -ne $stamp) {
   if (Test-Path $scene) { Remove-Item $scene }
-  foreach ($d in "final", "preview", "send") { $old = Join-Path $work $d; if (Test-Path $old) { Rename-Item $old ("old-" + $d + "-" + (Get-Date -Format "yyyyMMdd-HHmmss")) } }
+  foreach ($d in "final", "best", "preview", "send") { $old = Join-Path $work $d; if (Test-Path $old) { Rename-Item $old ("old-" + $d + "-" + (Get-Date -Format "yyyyMMdd-HHmmss")) } }
 }
 if (-not (Test-Path $scene)) {
   Write-Host "Building the shop..."
@@ -45,8 +46,9 @@ if ($Preview) {
   Invoke-Item $quick -ErrorAction SilentlyContinue
   return
 }
-$frames = Join-Path $work "final"
-$job = @("-b", $scene, "--python-exit-code", "1", "-P", (Join-Path $here "tour.py"), "--", $frames, "final")
+$quality = if ($Best) { "best" } else { "final" }
+$frames = Join-Path $work $quality
+$job = @("-b", $scene, "--python-exit-code", "1", "-P", (Join-Path $here "tour.py"), "--", $frames, $quality)
 if ($Test) {
   Run ($job + "try")
   Write-Host "`nTest pictures are in $frames" -ForegroundColor Green

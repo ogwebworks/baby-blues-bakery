@@ -18,7 +18,7 @@ LEGS = dict(street_door=("street", "door", 3.0, [(-.75, -4.4, 1.55)]), open=("do
 # extra angles for the quick look only
 VIEWS = dict(bread_shelf=((-1.55, 1.70, 1.45), (-3.20, 2.28, 1.08)), door_side=((.90, 2.30, 1.52), (-.70, .10, 1.30)))
 # final: pano width, stretch size, close-up size, samples for each, frames a second
-QUALITY = dict(final=(8192, (1920, 1080), (1600, 1200), 192, 96, 256, 30), preview=(3072, (640, 360), (800, 600), 14, 8, 20, 12), look=(1024, (1280, 720), (1000, 750), 32, 64, 64, 4), test=(1024, (640, 360), (400, 300), 6, 6, 6, 4))
+QUALITY = dict(best=(8192, (1920, 1080), (1600, 1200), 192, 96, 256, 30), final=(6144, (1280, 720), (1200, 900), 64, 40, 96, 24), preview=(3072, (640, 360), (800, 600), 14, 8, 20, 12), look=(1024, (1280, 720), (1000, 750), 32, 64, 64, 4), test=(1024, (640, 360), (400, 300), 6, 6, 6, 4))
 CAKES = dict(ruffled_chocolate=(.24, .10, .10), rose_tiers=(.27, .30, 0), drip_slice=(.24, .19, .11), berry_heart=(.25, .10, 0), teal_garden=(.24, .15, .11), moon=(.28, .10, 0))   # width, height, stand
 PIECES = {**{n: 1 for n in ("napoleon", "cream_puff", "eclair", "cannoli", "danish", "cinnamon_roll", "muffin", "cupcakes")}, **{f"cookie{i}": 1 for i in range(5)}, "square": 1, "croissant": 1, **{f"pie{i}": 2 for i in range(6)}, **{f"cup{i}": 3 for i in range(3)}, **{f"loaf{i}": 4 for i in range(3)}, **{f"pound{i}": 5 for i in range(3)}}
 
@@ -115,13 +115,22 @@ def manifest(out, fps):
     json.dump(dict(fov=round(math.degrees(2 * math.atan(36 * 9 / 16 / 2 / LENS)), 3), fps=fps, stops={n: dict(at=list(v[0]), look=d(v[0], v[1])) for n, v in STOPS.items()}, legs={n: dict(a=v[0], b=v[1], sec=v[2]) for n, v in LEGS.items()}, items={n: [round(x, 3) for x in v] for n, v in B.items()}), open(os.path.join(out, "tour.json"), "w"))
 
 
+CLOCK = dict(name="", start=0.0, said=0.0)
+
+
+def progress(*a):
+    """Says every 20 seconds how far the current picture is"""
+    now = time.time(); text = next((x for x in a if isinstance(x, str)), "")
+    if CLOCK["name"] and now - CLOCK["said"] >= 20: CLOCK["said"] = now; print(f"   working on {CLOCK['name']}, {now - CLOCK['start']:.0f}s so far   {text.split('|')[-1].strip()}", flush=True)
+
+
 def main():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     if a[0].endswith(".blend"): bpy.ops.wm.open_mainfile(filepath=os.path.abspath(a.pop(0)))
     out, q = os.path.abspath(a[0]), a[1]; rest = a[2:]; part, parts = (int(rest.pop(-3)), int(rest.pop(-1))) if "of" in rest else (0, 1); rest = [r for r in rest if r != "of"]; trial = "try" in rest; rest = [r for r in rest if r != "try"]; what = rest or ["pano", "leg", "close"]
     PW, LEG, CL, sp, sl, sc, fps = QUALITY[q]; s = bpy.context.scene; c = s.cycles; r = s.render; cam = s.camera; os.makedirs(out, exist_ok=True); g = gpu(); manifest(out, fps)
     if os.environ.get("WALK_THREADS"): r.threads_mode = "FIXED"; r.threads = int(os.environ["WALK_THREADS"])
-    c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.use_adaptive_sampling = True; c.adaptive_threshold = .012 if q == "final" else .05; c.max_bounces = 9; c.transparent_max_bounces = 24; c.sample_clamp_indirect = 5; r.use_persistent_data = True; r.image_settings.file_format = "PNG"; r.resolution_percentage = 100
+    c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.use_adaptive_sampling = True; c.adaptive_threshold = dict(best=.012, final=.03).get(q, .05); c.max_bounces = 9; c.transparent_max_bounces = 24; c.sample_clamp_indirect = 5; r.use_persistent_data = True; r.image_settings.file_format = "PNG"; r.resolution_percentage = 100
     if g:
         try: c.denoising_use_gpu = True
         except Exception: pass
@@ -136,6 +145,7 @@ def main():
     closes = list(close_jobs(cam)) if "close" in what else []; jobs += [(f"close/{n}" if q != "look" else f"close_{n}", "close", (f, u), 0) for n, f, u in closes]
     cost = {"view": LEG[0] * LEG[1] * sl, "pano": PW * PW / 2 * sp, "leg": LEG[0] * LEG[1] * sl, "close": CL[0] * CL[1] * sc}; whole = sum(cost[j[1]] for j in jobs)
     if trial: jobs = [j for j in jobs if j[0] in ("leg/shop_case/0000", "leg/case_counter/0000", "close/eclair")]
+    jobs.sort(key=lambda j: cost[j[1]]); bpy.app.handlers.render_stats.append(progress)  # small pictures first
     jobs = jobs[part::parts]; todo = [j for j in jobs if not os.path.exists(os.path.join(out, j[0] + ".png"))]; print(f"{len(jobs) - len(todo)} done already, {len(todo)} to render", flush=True); T = time.time(); did = 0
     for i, (path, kind, n, u) in enumerate(todo):
         p = os.path.join(out, *path.split("/")); os.makedirs(os.path.dirname(p), exist_ok=True); cam.data.dof.use_dof = False; undo = None
@@ -147,7 +157,7 @@ def main():
         elif kind == "view": pos, at, ex, dr = n; cam.data.type = "PERSP"; cam.data.lens = LENS; look(cam, pos, at); door(dr); s.view_settings.exposure = ex; size = LEG; c.samples = sl
         elif kind == "leg": cam.data.type = "PERSP"; cam.data.lens = LENS; pose_leg(cam, n, u); size = LEG; c.samples = sl
         else: cam.data.type = "PERSP"; door(0); s.view_settings.exposure = .40; n[0](); undo = n[1]; size = CL; c.samples = sc
-        r.resolution_x, r.resolution_y = size; r.filepath = p + ".part.png"; t = time.time()
+        r.resolution_x, r.resolution_y = size; r.filepath = p + ".part.png"; t = time.time(); CLOCK.update(name=path, start=t, said=t)
         try: bpy.ops.render.render(write_still=True)
         except RuntimeError as e:
             if c.device != "GPU": raise
