@@ -35,3 +35,7 @@ All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat) ar
 - [Comfy Café](https://polyhaven.com/a/comfy_cafe): Sergej Majboroda
 - [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky): Jarod Guest, Sergej Majboroda
 - [Suburban Garden](https://polyhaven.com/a/suburban_garden): Dimitrios Savva, Jarod Guest
+
+## Preview page
+
+`preview/` holds the interactive page and the on-screen positions of the door and cakes (`walk.json`). The pictures and sounds are not in the repo: frames go in `sheets/`, eight to a sheet (two across, four down), the walk first and then the in-between door frames from `walk.py ... door`; cake close-ups go in `c/`; sounds go in `s/`.

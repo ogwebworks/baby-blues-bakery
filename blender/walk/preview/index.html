@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bakery walk preview</title>
+<meta name="claude:search" content="Interactive full-screen walk into a small-town bakery. Scroll, swipe or use the arrow keys to walk from the street to the door, open and close the door with a ringing shop bell, step inside and open decorated cakes up close. A photoreal rendered walkthrough, like a virtual tour.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff8ec;--deep:#12262c;--teal:#1f7f95;--berry:#b02d56}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overscroll-behavior:none}
+#stage{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{width:100%;height:100%;display:block}
+button{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid #ffd98a;outline-offset:3px}
+.pill{background:var(--ink);color:var(--deep);border-radius:999px;padding:13px 24px;box-shadow:0 6px 24px #0006}
+.pill:hover{background:#fff}
+.pill[disabled]{opacity:.75;cursor:default}
+header{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:14px 20px;pointer-events:none;background:linear-gradient(#0b1a1ea8,#0b1a1e00)}
+header b{font:400 21px/1 "Young Serif",Georgia,serif}
+header button{pointer-events:auto;padding:0 14px;border-radius:999px;background:#0b1a1e8c}
+#act{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:0 16px;pointer-events:none}
+#act button{pointer-events:auto}
+.ghost{background:#0b1a1eb8;border-radius:999px;padding:13px 22px}
+.ghost:hover{background:#0b1a1ee6}
+#door{position:fixed;padding:0;cursor:pointer}
+#marks button{position:fixed;transform:translate(-50%,-100%);padding:9px 14px;min-height:44px;border-radius:999px;background:#0b1a1ec7;font-size:15px;white-space:nowrap}
+#marks button:hover{background:var(--berry)}
+#marks button::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:#fff8ecb0}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--deep);color:var(--ink)}
+dialog img{width:100%;height:100%;object-fit:cover;display:block}
+dialog div{position:absolute;left:0;right:0;bottom:0;padding:90px 24px 28px;background:linear-gradient(#0b1a1e00,#0b1a1ee0 60%)}
+dialog h2{font:400 clamp(28px,5vw,44px)/1.05 "Young Serif",Georgia,serif;margin:0 0 8px}
+dialog p{margin:0;max-width:52ch}
+dialog .pill{position:absolute;right:20px;top:16px}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center;padding:24px;background:linear-gradient(#0b1a1e59,#0b1a1ea6);transition:opacity .5s}
+#load h1{font:400 clamp(34px,7vw,64px)/1.05 "Young Serif",Georgia,serif;margin:0;text-wrap:balance}
+#load p{margin:0;max-width:44ch}
+#load.off{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){#load{transition:none}}
+</style></head><body>
+<main id="stage"><canvas id="c" role="img" aria-label="A turquoise bakery front on a sunny street"></canvas><button id="door" hidden><span class="sr">Open the door</span></button><nav id="marks" aria-label="Cakes on the counter"></nav></main>
+<header><b>Palatka Custom Cakes</b><button id="mute" aria-pressed="false">Sound on</button></header>
+<div id="act"></div>
+<div id="load"><h1>Come on in, the door’s open</h1><p>Scroll, swipe or use the arrow keys to walk. Turn your sound on.</p><button class="pill" id="go" disabled>Loading 0%</button></div>
+<dialog id="near"><img id="pic" alt=""><div><h2 id="name"></h2><p id="desc"></p></div><button class="pill" id="shut">Back to the shop</button></dialog>
+<p class="sr" id="say" aria-live="polite"></p>
+<script>
+{
+const $=i=>document.getElementById(i), cv=$('c'), g=cv.getContext('2d'), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CAKES={ruffled_chocolate:['Ruffled chocolate','Two layers of dark sponge, chocolate mousse, and piped chocolate buttercream across the top.'],rose_tiers:['Three tiers with roses','Ivory buttercream, a run of pink sugar roses and silver pearl bands.'],drip_slice:['Strawberry layer drip','Vanilla sponge with cream and jam, chocolate ganache, and dipped strawberries.'],berry_heart:['Strawberry heart','White buttercream with a red sugar heart, chocolate piping and drizzled strawberries.'],teal_garden:['Teal garden','Teal buttercream with yellow rosettes, white flowers and gold sprinkles.'],moon:['Moon and stars','Deep blue buttercream with a gold moon, cut-out stars and a piped border.'],cupcakes:['Cupcakes','Swirled buttercream with pecans, sprinkles or a fresh strawberry.']};
+let W, img=[], swing=[], cur=0, aim=0, doorOpen=false, busy=null, seen=false, muted=false, started=false, drawn=-1, last=0;
+
+// ---- sound
+let ac, bufs={}, loops={}, master;
+const raw={}; for(const n of ['bell_open','bell_close','door_open','door_close','street','shop','step']) raw[n]=fetch('s/'+n+'.mp3').then(r=>r.arrayBuffer()).catch(()=>null);
+async function sound(){
+  ac=new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); master=ac.createGain(); master.connect(ac.destination);
+  for(const n in raw){const b=await raw[n]; if(b) try{bufs[n]=await ac.decodeAudioData(b)}catch(e){}}
+  for(const n of ['street','shop']) if(bufs[n]){const s=ac.createBufferSource(),v=ac.createGain(),lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=18000; s.buffer=bufs[n]; s.loop=true; s.loopStart=.06; s.loopEnd=s.buffer.duration-.08; v.gain.value=0; s.connect(lp).connect(v).connect(master); s.start(); loops[n]={v,lp}}
+}
+function play(n,vol=1,delay=0){ if(!ac||!bufs[n]) return; const s=ac.createBufferSource(),v=ac.createGain(); s.buffer=bufs[n]; v.gain.value=vol; s.connect(v).connect(master); s.start(ac.currentTime+delay) }
+function mix(){ if(!loops.street||!loops.shop) return; const t=ac.currentTime, k=Math.min(1,Math.max(0,(cur-W.open)/(W.inside-W.open))), shut=cur>W.inside+6?1:0; // the street dulls once the door shuts
+  loops.street.v.gain.setTargetAtTime((1-k*.55)*(shut?.35:1),t,.15); loops.street.lp.frequency.setTargetAtTime(shut?650:18000-k*13000,t,.15); loops.shop.v.gain.setTargetAtTime(k,t,.2) }
+
+// ---- picture
+function fit(){ const d=Math.min(devicePixelRatio||1,2); cv.width=innerWidth*d; cv.height=innerHeight*d; drawn=-1 }
+function box(){ const s=Math.max(innerWidth/960,innerHeight/540), w=960*s, h=540*s; return {x:(innerWidth-w)*view(),y:(innerHeight-h)/2,w,h} }
+function view(){ const m=W&&W.inside, b=W?(W.doorbox[0]+W.doorbox[2])/2:.5; if(!W) return .5; // on a tall phone, keep the door in the crop
+  const s=Math.max(innerWidth/960,innerHeight/540), w=960*s; if(w<=innerWidth+1) return .5; const at=cur<=m?b*Math.min(1,cur/W.door)+(1-Math.min(1,cur/W.door))*.40:follow(); const x=Math.min(0,Math.max(innerWidth-w,innerWidth/2-at*w)); return x/(innerWidth-w) }
+function follow(){ // on a narrow screen: glide from the roses at the start of the counter to the moon cake at its end
+  const a=W.inside+11, z=W.total-1, x0=W.marks[a].rose_tiers[0], x1=W.marks[z].moon[0], b=(W.doorbox[0]+W.doorbox[2])/2; return cur<a?b+(x0-b)*(cur-W.inside)/11:x0+(x1-x0)*(cur-a)/(z-a) }
+function near(i){ for(let k=0;k<W.total;k++){ for(const j of [i-k,i+k]) if(img[j]&&img[j].ok) return img[j] } }
+function put(t,b,d){ g.drawImage(t.m,t.x+.5,t.y+.5,959,539,b.x*d,b.y*d,b.w*d,b.h*d) }
+function draw(){
+  let i=Math.floor(cur), f=cur-i, a=near(i); if(!a) return;
+  if(cur>W.door&&cur<W.open){ const h=Math.round((cur-W.door)*2), q=h%2?swing[(h-1)/2]:img[W.door+h/2]; if(q&&q.ok){ a=q; f=0 } } // a moving door is never blended, only stepped
+  const d=cv.width/innerWidth, b=box(); g.globalAlpha=1; g.imageSmoothingQuality='high';
+  put(a,b,d); const n=img[i+1]; if(f>.02&&n&&n.ok){ g.globalAlpha=f; put(n,b,d); g.globalAlpha=1 }
+  const k=W.doorbox, D=$('door'); D.hidden=!(started&&!busy&&(Math.abs(cur-W.door)<.6||Math.abs(cur-W.open)<.6)); D.style.cssText=`left:${b.x+k[0]*b.w}px;top:${b.y+k[1]*b.h}px;width:${(k[2]-k[0])*b.w}px;height:${(k[3]-k[1])*b.h}px`;
+  const m=W.marks[Math.round(cur)]||{}, still=Math.abs(aim-cur)<1.2&&!busy;
+  for(const e of $('marks').children){ const p=m[e.dataset.n], x=p&&b.x+p[0]*b.w, w=e.offsetWidth/2+6; e.style.visibility=p&&still&&cur>W.inside+7&&x>w*.55&&x<innerWidth-w*.55?'visible':'hidden'; if(p){ e.style.left=Math.min(innerWidth-w,Math.max(w,x))+'px'; e.style.top=Math.max(110,b.y+p[1]*b.h-14)+'px' } }
+}
+
+// ---- walking
+const ease=x=>x*x*(3-2*x);
+function run(to,sec,done){ aim=to; if(calm){cur=to;busy=null;done&&done();acts();return} busy={from:cur,to,t0:performance.now(),ms:sec*1000,done}; acts() }
+function openDoor(){ if(busy||doorOpen) return; doorOpen=true; play('door_open',.9); play('bell_open',.8,.62); $('say').textContent='The door opens and the bell rings'; run(W.open,2.4) }
+function closeDoor(then){ if(busy||!doorOpen) return; doorOpen=false; play('bell_close',.6,.75); play('door_close',.95,.55); $('say').textContent='The door closes'; run(W.door,1.6,then) }
+function enter(){ if(busy) return; [.25,.85,1.45,2.05,2.65].forEach(t=>play('step',.45,t)); run(W.inside+11,4.2) }
+function toDoor(){ if(busy) return; [.3,1,1.7,2.4,3.1].forEach(t=>play('step',.5,t)); run(W.door,4.2) }
+function move(d){ if(!started||busy||$('near').open) return;
+  let a=aim+d; if(!doorOpen){ a=Math.max(0,a); if(a>=W.door){ aim=W.door; if(cur>W.door-.7&&d>0) openDoor(); return } }
+  else { if(a<W.open){ aim=W.open; if(cur<W.open+.7&&d<0) closeDoor(); return } a=Math.min(W.total-1,a) }
+  aim=a }
+function acts(){ const z=busy?'':!started?'':!doorOpen?(cur>W.door-.7?'door':'street'):cur<W.open+.7?'open':cur<W.inside+7?'in':cur>W.total-1.7?'end':'cakes';
+  if(acts.z===z) return; acts.z=z; const L={street:[['Walk to the door',toDoor,1]],door:[['Open the door',openDoor,1]],open:[['Step inside',enter,1],['Close the door',()=>closeDoor()]],in:[['Go to the cakes',enter,1]],cakes:[['Walk along the counter',()=>run(W.total-1,4.5),1],['Back outside',back]],end:[['Back outside',back,1]]}[z]||[];
+  $('act').replaceChildren(...L.map(([t,f,p])=>{const b=document.createElement('button'); b.textContent=t; b.className=p?'pill':'ghost'; b.onclick=f; return b})) }
+function back(){ if(!busy) run(W.open,3.6,()=>setTimeout(()=>{busy=null;closeDoor()},150)) }
+function tick(t){
+  const was=cur, dt=Math.min(.05,(t-last)/1000||0); last=t;
+  if(busy){ const b=busy, k=Math.min(1,(t-b.t0)/b.ms); cur=b.from+(b.to-b.from)*((b.to===W.open&&b.from===W.door)||b.to===W.door&&b.from===W.open?k:ease(k)); if(k>=1){ cur=b.to; busy=null; b.done&&b.done() } }
+  else { cur+=(aim-cur)*(1-Math.exp(-dt*7)); if(Math.abs(aim-cur)<.01) cur=aim }
+  const s=W.inside+2; if(was<s&&cur>=s&&!seen){ seen=true; play('door_close',.6); play('bell_close',.38,.2) } if(cur<W.inside-6) seen=false; // the door swings shut behind you
+  if(cur!==drawn||was!==cur){ draw(); drawn=cur } acts(); mix(); requestAnimationFrame(tick) }
+
+// ---- input
+addEventListener('wheel',e=>{ if(!$('near').open){ e.preventDefault(); move(Math.max(-3,Math.min(3,e.deltaY*(e.deltaMode?16:1)*.022))) } },{passive:false});
+let py=null; const st=$('stage');
+st.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse') py=e.clientY }); st.addEventListener('pointermove',e=>{ if(py!==null){ move((py-e.clientY)*.075); py=e.clientY } }); for(const n of ['pointerup','pointercancel']) st.addEventListener(n,()=>py=null);
+addEventListener('keydown',e=>{ const d={ArrowDown:2,ArrowRight:2,ArrowUp:-2,ArrowLeft:-2,PageDown:6,PageUp:-6}[e.key]; if(d){ e.preventDefault(); move(d) } });
+$('door').onclick=()=>doorOpen?closeDoor():openDoor();
+$('mute').onclick=()=>{ muted=!muted; $('mute').textContent=muted?'Sound off':'Sound on'; $('mute').setAttribute('aria-pressed',muted); if(master) master.gain.setTargetAtTime(muted?0:1,ac.currentTime,.03) };
+$('go').onclick=()=>{ if(started) return; started=true; $('load').className='off'; sound(); toDoor() };
+$('shut').onclick=()=>$('near').close();
+for(const n in CAKES){ const b=document.createElement('button'); b.dataset.n=n; b.textContent=CAKES[n][0]; b.style.visibility='hidden'; b.onclick=()=>{ $('pic').src='c/'+n+'.webp'; $('pic').alt=CAKES[n][0]+' cake up close'; $('name').textContent=CAKES[n][0]; $('desc').textContent=CAKES[n][1]; $('near').showModal() }; $('marks').append(b) }
+
+// ---- loading
+(async()=>{ W=await (await fetch('walk.json')).json(); fit(); addEventListener('resize',()=>{fit();draw()});
+  // frames come 8 to a sheet, two across; the sheets after the walk hold the in-between door frames
+  const all=W.total+W.open-W.door, order=[...Array(Math.ceil(all/8)).keys()]; let n=0;
+  const one=q=>new Promise(r=>{ const m=new Image(); m.onload=()=>{ for(let j=0;j<8&&q*8+j<all;j++){ const i=q*8+j, t={m,x:j%2*960,y:(j>>1)*540,ok:true}; if(i<W.total) img[i]=t; else swing[i-W.total]=t } if(q===0) draw(); r() }; m.onerror=r; m.src='sheets/'+String(q).padStart(2,'0')+'.webp' }).then(()=>{ n++; if(!$('go').dataset.r) $('go').textContent='Loading '+Math.round(n/order.length*100)+'%' });
+  let k=0; await Promise.all(Array.from({length:5},async()=>{ while(k<order.length) await one(order[k++]) })); $('go').dataset.r=1; $('go').disabled=false; $('go').textContent='Start walking'; requestAnimationFrame(tick) })().catch(()=>{ $('go').textContent='Could not load. Please refresh.' });
+}
+</script></body></html>
