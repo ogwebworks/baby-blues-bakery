@@ -82,6 +82,35 @@ def tag(name, text):
     im.save(f"{out}/tag_{name}.png")
 
 
+def white(name, text):
+    """Printed card, black on white, as on the trays"""
+    im = Image.new("RGB", (640, 300), (250, 249, 245)); d = ImageDraw.Draw(im); L = text.upper().split("|"); s = 100
+    while max(d.textlength(t, font=F(SANS, s)) for t in L) > 570: s -= 3
+    for i, t in enumerate(L): d.text((320, 150 + (i - (len(L) - 1) / 2) * s * 1.12), t, font=F(SANS, s), fill=(18, 18, 20), anchor="mm")
+    im.save(f"{out}/white_{name}.png")
+
+
+for n, t in dict(cakes="Custom|cakes", napoleon="Napoleon", cream_puff="Cream puffs", eclair="Eclair", cupcakes="Pecan|cupcakes", muffin="Strawberry|cupcakes", cannoli="Cannoli", square="Fudge|and bars", cookie0="Chocolate chip|cookies", cookie1="Oatmeal raisin|cookies", cookie2="Snickerdoodle|cookies", cookie3="Peanut butter|cookies", cookie4="Raspberry|thumbprints", pie0="Chocolate|drizzle pie", pie1="Coconut|cream pie", pie2="Blueberry|crumb pie", pie3="Apple|crumb pie", pie4="Cherry pie", pie5="Key lime pie", loaf0="White bread", loaf1="Dark rye|bread", loaf2="Honey wheat|bread", pound0="Lemon blueberry|pound cake", pound1="Cinnamon|bread", pound2="Orange cranberry|pound cake").items(): white(n, t)
+
+
+def lace():
+    """Crocheted runner: scalloped edge, mesh and flower medallions"""
+    W, H = 2400, 700; im = Image.new("L", (W, H), 0); d = ImageDraw.Draw(im); r = 50
+    for x in range(r, W, r * 2): d.ellipse((x - r, 0, x + r, 2 * r), fill=255); d.ellipse((x - r, H - 2 * r, x + r, H), fill=255); [d.ellipse((x - 12 + q, yy - 12, x + 12 + q, yy + 12), fill=0) for q in (-24, 24, 0) for yy in ((r - (22 if q == 0 else 2)), H - r + (22 if q == 0 else 2))]
+    d.rectangle((0, r, W, H - r), fill=255)
+    for x in range(14, W, 26):
+        for y in range(r + 24, H - r - 10, 26): d.rectangle((x - 9, y - 9, x + 9, y + 9), fill=0)
+    for i, x in enumerate(range(150, W, 300)):
+        y = H // 2; d.ellipse((x - 118, y - 118, x + 118, y + 118), fill=255)
+        for k in range(12): a = math.tau * k / 12; d.ellipse((x + 84 * math.cos(a) - 15, y + 84 * math.sin(a) - 15, x + 84 * math.cos(a) + 15, y + 84 * math.sin(a) + 15), fill=0)
+        for k in range(8): a = math.tau * k / 8; d.ellipse((x + 44 * math.cos(a) - 11, y + 44 * math.sin(a) - 11, x + 44 * math.cos(a) + 11, y + 44 * math.sin(a) + 11), fill=0)
+    o = Image.new("RGBA", (W, H), (246, 243, 235, 255)); o.putalpha(im); o.save(f"{out}/lace.png")
+
+
+lace(); card("love", (("Baked with", 175, 130, SERIF), ("love", 330, 170, SCRIPT)), (1100, 480), (247, 236, 212), (196, 72, 98))
+card("welcome", (("Welcome", 200, 150, SCRIPT), ("please order", 390, 74, SERIF), ("your cake here", 490, 74, SERIF)), (700, 640), (28, 30, 29), (240, 237, 228))
+
+
 def tag_dark(name, text):
     im = Image.new("RGBA", (640, 400), (0, 0, 0, 0)); ImageDraw.Draw(im).text((320, 200), text, font=F(SERIF, 190), fill=INK + (255,), anchor="mm"); im.save(f"{out}/tag_{name}.png")
 

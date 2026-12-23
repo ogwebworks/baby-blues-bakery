@@ -18,10 +18,13 @@ The scene fills the screen. Only a small logo, a menu and an order button sit on
 | 1 Street | Turquoise board front, cedar door frame, two windows, table and stools, morning sun |
 | 2 Door | Opens; the walk goes through it |
 | 3 Shop | Checkered floor, pale blue walls, chalkboard menus on shutters |
-| 4 Lit pastry case | Wire shelves, sheet pans with paper, cream puffs, napoleons, cupcakes, éclairs |
-| 5 Pie fridge and bread rack | Pies in ribbed clamshells, dessert cups, bagged loaves |
-| 6 Counter stand | Acrylic trays of cookies and pastries with chalk tags, steel counter, lace, ivy |
-| 7 Cake counter | Decorated cakes; the order starts here |
+| 4 Lit black case | Flat glass, warm light, steel top. Pastries and cupcakes on the wire shelf, decorated cakes on trays below. Clear cookie case and loaves on top |
+| 5 Steel counter | Clear case of croissants, danishes and cinnamon rolls with chalk tags. The order starts here |
+| 6 Curved black case | Bagged loaves and boxed pound cakes. Lace, boxed pies, fudge and ivy on top |
+| 7 Glass-door fridge | Boxed pies, dessert cups, cannoli, in line with the cases |
+| Left wall | Dark wood and black metal shelf: bagged loaves, cake boxes |
+
+All food is behind glass or wrapped, as in the reference photos. No photo shows the whole room, so the order of the cases is a best guess.
 
 ## How it is made
 - One Blender scene built by scripts in `blender/walk/`, path-traced in Cycles.

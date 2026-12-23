@@ -231,4 +231,16 @@ def loaf(kind=0, seed=0, bag=True):
     return group("loaf", b)
 
 
-ITEMS = dict(cream_puff=cream_puff, napoleon=napoleon, eclair=eclair, cannoli=cannoli, cinnamon_roll=cinnamon_roll, danish=danish, danish_apple=lambda s=0: danish(s, 1), danish_blue=lambda s=0: danish(s, 2), **{f"cookie{k}": (lambda s=0, k=k: cookie(k, s)) for k in range(5)}, **{f"square{k}": (lambda s=0, k=k: square(k, s)) for k in range(3)}, **{f"pie{k}": (lambda s=0, k=k: pie(k, s)) for k in range(6)}, **{f"cup{k}": (lambda s=0, k=k: dessert_cup(k, s)) for k in range(3)}, **{f"loaf{k}": (lambda s=0, k=k: loaf(k, s)) for k in range(3)})
+def pound(kind=0, seed=0):
+    """Loaf cake in a ribbed clear box: 0 lemon blueberry, 1 cinnamon bread, 2 orange cranberry"""
+    b = set(bpy.data.objects); m = baked(*(("Lemon loaf", "#f0cf86", "#c98a35", "#7f4518"), ("Cinnamon loaf", "#c48a4c", "#8a5020", "#4a260e"), ("Orange loaf", "#e6a95a", "#b36a22", "#6c3510"))[kind % 3], .6, .7, .1); rnd = np.random.default_rng(seed + kind)
+    o = dough("cake", .047, .098, .062, m, seed, .09, 60, 5, .10, (.2, .85), .10, 260, 150, z0=.004, shape=lambda P, a, rr, zz: P * vec(1 + .10 * zz, 1 + .03 * zz, 1 + 0 * zz)); V = np.array([tuple(v.co) for v in o.data.vertices]); T = V[V[:, 2] > .054]
+    if kind == 1: sugar([o], 1, 1, 2600, seed, _solid("Cinnamon sugar", "#b6733a", .6, 0, 300, .35), .0008)
+    else:
+        i = rnd.integers(0, len(T), 26); many("fruit", [place(ck.p_ball(.0052 * rnd.uniform(.7, 1.2), 14), T[j] - (0, 0, .002)) for j in i], jam("Blueberry pie", "#2c1030") if kind == 0 else jam("Cranberry", "#8d1020"))
+        s = np.linspace(0, 1, 420); y = .084 * (s * 2 - 1); x = .036 * np.sin(s * TAU * 9); z = over([o], x, y); many("glaze", [sweep(vec(x, y, z + .0006), .0024 * (1 + .5 * noise(vec(s * 40, seed, 0), seed)), rag=0, sides=12)], glaze())
+    nu = 520; a = np.linspace(0, TAU, nu, endpoint=False)[:, None]; e = (np.abs(np.cos(a)) ** 7 + np.abs(np.sin(a)) ** 7) ** (-1 / 7); rib = np.cos(a * 70); pr = np.array([(0, .0), (.90, .0), (.93, .004), (1.0, .036), (1.10, .038), (1.10, .042), (1.0, .044), (.94, .084), (.88, .088), (.60, .088), (.57, .0855), (0, .0855)]); s = np.linspace(0, 11, 90); r = np.interp(s, range(12), pr[:, 0])[None]; z = np.interp(s, range(12), pr[:, 1])[None]; k = np.clip(1 - np.abs(r - .96) / .05, 0, 1) * .014 * rib
+    mesh("clamshell", vec(np.cos(a) * e * .060 * r * (1 + k), np.sin(a) * e * .112 * r * (1 + k * .5), z + 0 * a).reshape(-1, 3), grid_faces(nu, 90, True), plastic()); return group("pound", b)
+
+
+ITEMS = dict(cream_puff=cream_puff, napoleon=napoleon, eclair=eclair, cannoli=cannoli, cinnamon_roll=cinnamon_roll, danish=danish, danish_apple=lambda s=0: danish(s, 1), danish_blue=lambda s=0: danish(s, 2), **{f"cookie{k}": (lambda s=0, k=k: cookie(k, s)) for k in range(5)}, **{f"square{k}": (lambda s=0, k=k: square(k, s)) for k in range(3)}, **{f"pie{k}": (lambda s=0, k=k: pie(k, s)) for k in range(6)}, **{f"cup{k}": (lambda s=0, k=k: dessert_cup(k, s)) for k in range(3)}, **{f"pound{k}": (lambda s=0, k=k: pound(k, s)) for k in range(3)}, **{f"loaf{k}": (lambda s=0, k=k: loaf(k, s)) for k in range(3)})

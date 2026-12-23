@@ -11,7 +11,7 @@ The photoreal bakery for the homepage walk. Design: `docs/superpowers/specs/2026
 
 6. `python pack.py out <page folder>` makes the page's files (needs `ffmpeg` and Pillow).
 
-On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed Blender and packs the result. `kit/` holds the finished signs and the lettering font it needs.
+On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed Blender and packs the result; `-Preview` renders ten quick pictures to check the layout. `kit/` holds the finished signs and the lettering font it needs.
 
 `surfaces.py` holds the materials, `cakes.py` the cakes, `pastries.py` the pastries, cookies, pies and bread, and `fixtures.py` the case, fridge, stand and racks. They need `numpy`.
 

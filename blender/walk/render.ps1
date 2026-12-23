@@ -1,7 +1,8 @@
 # Renders the whole bakery walk on this PC. Stop it any time with Ctrl+C and run it again to carry on.
+#   .\render.ps1 -Preview  ten quick pictures of the shop, to check the layout
 #   .\render.ps1 -Test    three pictures only, to check the look and see how long the rest will take
 #   .\render.ps1          everything
-param([switch]$Test, [string]$Blender)
+param([switch]$Preview, [switch]$Test, [string]$Blender)
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot; $assets = Join-Path $here "..\assets"; $work = Join-Path $here "out"
 if (-not $Blender) {
@@ -25,9 +26,24 @@ if (-not (Test-Path (Join-Path $assets "polyhaven\credits.json"))) {
   Run @("-b", "--factory-startup", "--python-exit-code", "1", "-P", (Join-Path $here "..\scripts\fetch_polyhaven.py"))
 }
 Copy-Item (Join-Path $here "kit\*") $assets -Recurse -Force
+# When the scripts have changed, the old shop is rebuilt and its pictures are set aside
+$stamp = (Get-ChildItem (Join-Path $here "*.py"), (Join-Path $here "kit\signs\*.png") | Sort-Object Name | ForEach-Object { (Get-FileHash $_.FullName).Hash }) -join ""
+$stampFile = Join-Path $work "version.txt"
+if (-not (Test-Path $stampFile) -or (Get-Content $stampFile -Raw).Trim() -ne $stamp) {
+  if (Test-Path $scene) { Remove-Item $scene }
+  foreach ($d in "final", "preview", "send") { $old = Join-Path $work $d; if (Test-Path $old) { Rename-Item $old ("old-" + $d + "-" + (Get-Date -Format "yyyyMMdd-HHmmss")) } }
+}
 if (-not (Test-Path $scene)) {
   Write-Host "Building the shop..."
   Run @("-b", "--factory-startup", "--python-exit-code", "1", "-P", (Join-Path $here "storefront.py"), "--", $scene)
+}
+Set-Content $stampFile $stamp
+if ($Preview) {
+  $quick = Join-Path $work "preview"
+  Run @("-b", $scene, "--python-exit-code", "1", "-P", (Join-Path $here "tour.py"), "--", $quick, "look")
+  Write-Host "`nPreview pictures are in $quick" -ForegroundColor Green
+  Invoke-Item $quick -ErrorAction SilentlyContinue
+  return
 }
 $frames = Join-Path $work "final"
 $job = @("-b", $scene, "--python-exit-code", "1", "-P", (Join-Path $here "tour.py"), "--", $frames, "final")
