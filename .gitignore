@@ -4,3 +4,6 @@ reference-private/*
 site/node_modules/
 site/dist/
 site/.astro/
+blender/assets/
+__pycache__/
+*.blend*

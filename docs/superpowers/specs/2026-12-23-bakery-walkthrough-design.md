@@ -1,0 +1,48 @@
+# Bakery walkthrough: design
+
+**Intent.** The homepage is a full-screen walk through a small-town bakery that looks like real life. It starts on the street, goes in at the door, and ends at the cake counter, where a visitor starts a custom cake order. It exists to bring in cake enquiries.
+
+**Failure would be** anything that looks like a video game or a plastic model, or a picture sitting beside text.
+
+## Approaches
+| | Trade-off |
+|---|---|
+| **A. Blender-rendered walk (chosen by the client)** | Closest to real life and light on phones. Fixed path, long renders, scene changes need re-rendering. |
+| B. Live 3D, free roam | Walk anywhere, quick to change. Looks like a game; heavy on phones. |
+
+## What the visitor gets
+The scene fills the screen. Only a small logo, a menu and an order button sit on top. Scrolling walks the path. At each stop, dragging looks around and items can be opened up close.
+
+| Stop | What is there |
+|---|---|
+| 1 Street | Turquoise board front, cedar door frame, two windows, table and stools, morning sun |
+| 2 Door | Opens; the walk goes through it |
+| 3 Shop | Checkered floor, pale blue walls, chalkboard menus on shutters |
+| 4 Lit pastry case | Wire shelves, sheet pans with paper, cream puffs, napoleons, cupcakes, éclairs |
+| 5 Pie fridge and bread rack | Pies in ribbed clamshells, dessert cups, bagged loaves |
+| 6 Counter stand | Acrylic trays of cookies and pastries with chalk tags, steel counter, lace, ivy |
+| 7 Cake counter | Decorated cakes; the order starts here |
+
+## How it is made
+- One Blender scene built by scripts in `blender/walk/`, path-traced in Cycles.
+- **Between stops:** frames rendered along the path, scrubbed by scroll.
+- **At stops:** a 360° render to look around in, with hotspots on items.
+- **Items up close:** their own high-detail renders.
+- **Phones:** the same walk in a portrait crop at a lower size. **Reduced motion, or no video:** still pictures of each stop with ordinary links.
+- Order choices use a normal form, so it works with a keyboard and a screen reader.
+
+## Rules
+- Reference photos stay private. No real bakery's name, logo, phone number, address or artwork appears.
+- Signs carry the site's own brand. No invented opening hours, prices or reviews.
+- Models and scans are free for commercial use, and credited.
+- Food must show variation: torn edges, crumbs, uneven piping. No smooth stand-ins and no flat cut-outs.
+
+## Order of work
+1. Storefront still, for approval.
+2. Interior, one stop at a time, each with a still.
+3. Rough low-size moving preview, to settle the path and pace.
+4. Speed test, then the final render, in a script that can stop and resume.
+5. The website around it, tested on desktop and phone.
+
+## My calls, open to change
+Morning light; about 600 path frames; the current shop tour stays live until this replaces it.

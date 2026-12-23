@@ -1,0 +1,75 @@
+"""Draws the printed pieces: window poster, chalkboard, door decal. Invented brand only.
+    python signs.py <assets folder> <serif.ttf> <script.ttf> <sans.ttf>"""
+import math, os, random, sys
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+out, SERIF, SCRIPT, SANS = sys.argv[1], *sys.argv[2:5]
+os.makedirs(out, exist_ok=True)
+F = lambda p, s: ImageFont.truetype(p, s)
+INK, BERRY, CREAM = (62, 38, 28), (176, 45, 86), (250, 243, 229)
+
+
+def cake(d, x, y, s, c=INK, w=7):
+    """Line drawing of a two-tier cake, centred on x with its board at y"""
+    r = random.Random(3)
+    for hw, top, bot in ((1.0, -0.75, 0.0), (0.62, -1.4, -0.75)):
+        d.line([(x - hw * s, y + bot * s), (x - hw * s, y + top * s), (x + hw * s, y + top * s), (x + hw * s, y + bot * s)], fill=c, width=w, joint="curve")
+        n = int(9 * hw) + 1
+        for i in range(n):
+            a = x - hw * s + 2 * hw * s * i / n; b = a + 2 * hw * s / n
+            d.arc([a, y + top * s - s * 0.02, b, y + top * s + s * 0.28], 0, 180, fill=c, width=w - 2)
+    d.line([(x - 1.35 * s, y), (x + 1.35 * s, y)], fill=c, width=w + 3)
+    d.ellipse([x - 0.13 * s, y - 1.68 * s, x + 0.13 * s, y - 1.42 * s], fill=BERRY)
+    d.arc([x - 0.02 * s, y - 1.95 * s, x + 0.3 * s, y - 1.55 * s], 180, 260, fill=c, width=w - 2)
+
+
+def poster():
+    W, H = 1600, 1200
+    im = Image.new("RGB", (W, H), CREAM); d = ImageDraw.Draw(im); r = random.Random(8)
+    placed = []
+    for i in range(4000):  # doodle border: cookies, cupcakes and sprinkles, none touching
+        side = r.choice("tblr"); t = r.random()
+        x, y = {"t": (t * W, r.uniform(20, 150)), "b": (t * W, H - r.uniform(20, 150)), "l": (r.uniform(20, 170), t * H), "r": (W - r.uniform(20, 170), t * H)}[side]
+        k, s, c = r.random(), r.uniform(26, 46), r.choice([(196, 158, 120), (214, 178, 140), (188, 140, 108)])
+        s = 14 if k >= 0.7 else s
+        if any(math.hypot(x - a, y - b) < s * 1.05 + q + 9 for a, b, q in placed) or not (s < x < W - s and s < y < H - s): continue
+        placed.append((x, y, s * 1.05))
+        if k < 0.4:
+            d.ellipse([x - s, y - s, x + s, y + s], outline=c, width=4)
+            for _ in range(6): a, q = r.random() * 6.28, r.random() * s * .7; d.ellipse([x + math.cos(a) * q - 4, y + math.sin(a) * q - 4, x + math.cos(a) * q + 4, y + math.sin(a) * q + 4], fill=c)
+        elif k < 0.7:
+            d.polygon([(x - s * .6, y), (x + s * .6, y), (x + s * .4, y + s), (x - s * .4, y + s)], outline=c, width=4); d.arc([x - s * .8, y - s, x + s * .8, y + s * .4], 180, 360, fill=c, width=4)
+        else:
+            a = r.random() * 3.14; d.line([x - math.cos(a) * 12, y - math.sin(a) * 12, x + math.cos(a) * 12, y + math.sin(a) * 12], fill=c, width=7)
+    d.rounded_rectangle([215, 190, W - 215, H - 190], 60, fill=CREAM)
+    cake(d, W / 2, 545, 130)
+    d.text((W / 2, 700), "Palatka", font=F(SERIF, 200), fill=INK, anchor="mm")
+    d.text((W / 2, 845), "CUSTOM CAKES", font=F(SANS, 78), fill=BERRY, anchor="mm")
+    d.text((W / 2, 945), "made to order", font=F(SCRIPT, 88), fill=INK, anchor="mm")
+    im.save(f"{out}/poster.png")
+
+
+def chalk():
+    W, H = 900, 1400
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    w = (240, 238, 230, 255); p = (244, 168, 190, 255); y = (247, 220, 140, 255)
+    for t, yy, s, c in (("Today's", 170, 150, w), ("Bakes", 310, 190, p), ("cream puffs", 540, 112, w), ("cinnamon rolls", 670, 112, w), ("key lime pie", 800, 112, w), ("custom cakes", 985, 130, y), ("come on in!", 1230, 120, p)):
+        d.text((W / 2, yy), t, font=F(SCRIPT, s), fill=c, anchor="mm")
+    d.line([(170, 425), (730, 418)], fill=w, width=7); d.line([(200, 1090), (700, 1096)], fill=w, width=6)
+    r = random.Random(4); px = im.load()  # chalk skips over the board's grain
+    a = im.getchannel("A").filter(ImageFilter.GaussianBlur(1.2)); n = Image.effect_noise((W, H), 120).filter(ImageFilter.GaussianBlur(0.8))
+    a = Image.composite(a, a.point(lambda v: int(v * 0.35)), n.point(lambda v: 255 if v > 112 else 0)); im.putalpha(a)
+    im.save(f"{out}/chalk.png")
+
+
+def card(name, lines, size, bg, fg):
+    im = Image.new("RGB", size, bg); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([18, 18, size[0] - 18, size[1] - 18], 26, outline=fg, width=8)
+    for t, y, s, f in lines: d.text((size[0] / 2, y), t, font=F(f, s), fill=fg, anchor="mm")
+    im.save(f"{out}/{name}.png")
+
+
+poster(); chalk()
+card("comein", [("Come in", 130, 150, SCRIPT), ("WE'RE OPEN", 270, 84, SANS)], (700, 380), (34, 30, 30), (246, 240, 228))
+card("pull", [("PULL", 75, 84, SANS)], (300, 150), (246, 244, 238), (30, 30, 30))
+card("order", [("Custom cakes", 150, 96, SCRIPT), ("BIRTHDAYS", 300, 50, SANS), ("WEDDINGS", 380, 50, SANS), ("CUPCAKES", 460, 50, SANS), ("PIES", 540, 50, SANS), ("Ask inside", 690, 92, SCRIPT)], (560, 820), (243, 196, 208), (96, 32, 54))

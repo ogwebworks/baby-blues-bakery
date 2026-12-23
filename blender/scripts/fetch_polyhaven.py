@@ -7,9 +7,10 @@ import time
 import urllib.request
 
 ASSET_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "polyhaven"))
-MODELS = ["croissant", "carrot_cake", "hamburger_buns", "strawberry_chocolate_cake", "potted_plant_02"]
-TEXTURES = ["oak_veneer_01"]
-HDRIS = [("comfy_cafe", "4k"), ("overcast_soil_puresky", "2k")]
+MODELS = ["croissant", "carrot_cake", "hamburger_buns", "strawberry_chocolate_cake", "potted_plant_02",
+          "potted_plant_04", "planter_box_01", "shrub_02", "grass_medium_01", "security_camera_01", "standing_chalkboard_01"]
+TEXTURES = ["oak_veneer_01", "rough_wood", "fine_grained_wood", "concrete_floor_02", "asphalt_02", "gravel_concrete_03", "painted_plaster_wall"]
+HDRIS = [("comfy_cafe", "4k"), ("overcast_soil_puresky", "2k"), ("suburban_garden", "4k")]
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) asset-fetch/1.0"
 
 
