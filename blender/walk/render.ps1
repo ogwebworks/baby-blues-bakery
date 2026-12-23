@@ -5,7 +5,7 @@ param([switch]$Test, [string]$Blender)
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot; $assets = Join-Path $here "..\assets"; $work = Join-Path $here "out"
 if (-not $Blender) {
-  $places = "$env:ProgramFiles\Blender Foundation\*\blender.exe", "D:\Program Files\Blender Foundation\*\blender.exe", "D:\Blender Foundation\*\blender.exe", "D:\Blender*\blender.exe", "D:\Blender*\*\blender.exe", "${env:ProgramFiles(x86)}\Steam\steamapps\common\Blender\blender.exe", "D:\SteamLibrary\steamapps\common\Blender\blender.exe"
+  $places = "$env:ProgramFiles\Blender Foundation\*\blender.exe", "D:\Program Files\Blender Foundation\*\blender.exe", "D:\Blender Foundation\*\blender.exe", "D:\*\blender.exe", "D:\*\*\blender.exe", "${env:ProgramFiles(x86)}\Steam\steamapps\common\Blender\blender.exe", "D:\SteamLibrary\steamapps\common\Blender\blender.exe"
   $found = @(Get-ChildItem $places -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
   $onPath = Get-Command blender.exe -ErrorAction SilentlyContinue; if ($onPath) { $found += $onPath.Source }
   $Blender = $found | Sort-Object { if ((Get-Item $_).VersionInfo.ProductVersion -match '\d+\.\d+') { [version]$Matches[0] } else { [version]"0.0" } } | Select-Object -Last 1
