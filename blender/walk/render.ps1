@@ -5,11 +5,17 @@ param([switch]$Test, [string]$Blender)
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot; $assets = Join-Path $here "..\assets"; $work = Join-Path $here "out"
 if (-not $Blender) {
-  $Blender = Get-ChildItem "$env:ProgramFiles\Blender Foundation\*\blender.exe" -ErrorAction SilentlyContinue | Sort-Object { [version]($_.VersionInfo.ProductVersion -replace '[^\d.].*$','') } | Select-Object -Last 1 -ExpandProperty FullName
+  $places = "$env:ProgramFiles\Blender Foundation\*\blender.exe", "D:\Program Files\Blender Foundation\*\blender.exe", "D:\Blender Foundation\*\blender.exe", "D:\Blender*\blender.exe", "D:\Blender*\*\blender.exe", "${env:ProgramFiles(x86)}\Steam\steamapps\common\Blender\blender.exe", "D:\SteamLibrary\steamapps\common\Blender\blender.exe"
+  $found = @(Get-ChildItem $places -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+  $onPath = Get-Command blender.exe -ErrorAction SilentlyContinue; if ($onPath) { $found += $onPath.Source }
+  $Blender = $found | Sort-Object { if ((Get-Item $_).VersionInfo.ProductVersion -match '\d+\.\d+') { [version]$Matches[0] } else { [version]"0.0" } } | Select-Object -Last 1
 }
 if (-not $Blender -or -not (Test-Path $Blender)) { throw "Blender was not found. Run again with -Blender 'C:\path\to\blender.exe'" }
 Write-Host "Using $Blender"
 New-Item -ItemType Directory -Force $assets, $work | Out-Null
+# Blender's temporary files, settings and graphics-card caches stay beside the renders, not on C:
+$temp = Join-Path $work "temp"; New-Item -ItemType Directory -Force $temp, "$temp\blender" | Out-Null
+$env:TEMP = $temp; $env:TMP = $temp; $env:BLENDER_USER_RESOURCES = "$temp\blender"; $env:OPTIX_CACHE_PATH = "$temp\optix"
 $env:WALK_ASSETS = (Resolve-Path $assets).Path
 $scene = Join-Path $work "store.blend"
 function Run([string[]]$a) { & $Blender @a; if ($LASTEXITCODE -ne 0) { throw "Blender stopped with an error. The lines above say why." } }
@@ -28,7 +34,7 @@ $job = @("-b", $scene, "--python-exit-code", "1", "-P", (Join-Path $here "tour.p
 if ($Test) {
   Run ($job + "try")
   Write-Host "`nTest pictures are in $frames" -ForegroundColor Green
-  Invoke-Item $frames
+  Invoke-Item $frames -ErrorAction SilentlyContinue
   return
 }
 Run $job
