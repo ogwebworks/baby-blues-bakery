@@ -6,7 +6,10 @@ The photoreal bakery for the homepage walk. Design: `docs/superpowers/specs/2026
 2. `python signs.py <assets>/signs <serif.ttf> <script.ttf> <sans.ttf>` draws the signs. The scene also needs `Caveat-Bold.ttf` in the assets folder.
 3. `python storefront.py store.blend` builds the street side (needs the `bpy` module; set `WALK_ASSETS` if the assets are elsewhere).
 
-`surfaces.py` holds the materials.
+4. `python walk.py store.blend frames 960 540 14` renders the walk (124 frames). It skips finished frames, so it can be stopped and restarted. `python walk.py store.blend close 1280 800 40 close` renders each cake up close.
+5. `python sounds.py <out>` makes the bell, door and background sounds from scratch (needs `numpy` and `ffmpeg`).
+
+`surfaces.py` holds the materials and `cakes.py` the cakes (needs `numpy` and `matplotlib`).
 
 ## Credits
 All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat) are under the SIL Open Font License.

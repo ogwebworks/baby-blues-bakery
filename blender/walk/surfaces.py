@@ -177,6 +177,14 @@ def simple(name, color, rough=0.5, metal=0.0, **kw):
     return n.done(srgb(color), r, b, metal, **kw)
 
 
+def brushed_steel():
+    """Worktop steel: fine lengthwise brushing, faint wipe marks and small scratches"""
+    n = Nodes("Brushed steel"); g = n.noise(n.coords(1, (3, 900, 900), False), 1.0, 3); w = n.noise(n.coords(1, per_piece=False), 3.0, 4, .5, .4)
+    scr = n.math("MULTIPLY", n.ramp(n.noise(n.coords(1, (9, 260, 1), False), 1.0, 2), .70, .74), .5, True)
+    r = n.math("ADD", n.ramp(g, .3, .7, .24, .36), n.ramp(w, .35, .65, 0, .05))
+    return n.done(n.mix(scr, srgb("#c2c2c0"), srgb("#8f8f8d")), r, n.bump(g, .10, .0002), 1.0)
+
+
 def emitter(name, color, strength):
     n = Nodes(name)
     n.bsdf.inputs["Base Color"].default_value = srgb(color)

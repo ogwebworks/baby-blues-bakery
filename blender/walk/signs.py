@@ -49,17 +49,17 @@ def poster():
     im.save(f"{out}/poster.png")
 
 
-def chalk():
+def chalk(name, rows):
     W, H = 900, 1400
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     w = (240, 238, 230, 255); p = (244, 168, 190, 255); y = (247, 220, 140, 255)
-    for t, yy, s, c in (("Today's", 170, 150, w), ("Bakes", 310, 190, p), ("cream puffs", 540, 112, w), ("cinnamon rolls", 670, 112, w), ("key lime pie", 800, 112, w), ("custom cakes", 985, 130, y), ("come on in!", 1230, 120, p)):
+    for t, yy, s, c in ((t, yy, s, dict(w=w, p=p, y=y)[c]) for t, yy, s, c in rows):
         d.text((W / 2, yy), t, font=F(SCRIPT, s), fill=c, anchor="mm")
     d.line([(170, 425), (730, 418)], fill=w, width=7); d.line([(200, 1090), (700, 1096)], fill=w, width=6)
     r = random.Random(4); px = im.load()  # chalk skips over the board's grain
     a = im.getchannel("A").filter(ImageFilter.GaussianBlur(1.2)); n = Image.effect_noise((W, H), 120).filter(ImageFilter.GaussianBlur(0.8))
     a = Image.composite(a, a.point(lambda v: int(v * 0.35)), n.point(lambda v: 255 if v > 112 else 0)); im.putalpha(a)
-    im.save(f"{out}/chalk.png")
+    im.save(f"{out}/{name}.png")
 
 
 def card(name, lines, size, bg, fg):
@@ -69,7 +69,10 @@ def card(name, lines, size, bg, fg):
     im.save(f"{out}/{name}.png")
 
 
-poster(); chalk()
+poster()
+chalk("chalk", (("Today's", 170, 150, "w"), ("Bakes", 310, 190, "p"), ("cream puffs", 540, 112, "w"), ("cinnamon rolls", 670, 112, "w"), ("key lime pie", 800, 112, "w"), ("custom cakes", 985, 130, "y"), ("come on in!", 1230, 120, "p")))
+chalk("chalk_cakes", (("Cakes", 180, 190, "y"), ("made to order", 325, 110, "w"), ("birthdays", 530, 118, "w"), ("weddings", 665, 118, "p"), ("baby showers", 800, 112, "w"), ("just because", 955, 118, "y"), ("tell us your idea", 1230, 104, "w")))
+chalk("chalk_pies", (("Pies", 180, 200, "p"), ("& breads", 325, 130, "w"), ("dutch apple", 530, 116, "w"), ("coconut cream", 665, 110, "w"), ("blueberry crumb", 800, 104, "w"), ("fresh loaves", 955, 124, "y"), ("ask for a slice", 1230, 112, "p")))
 card("comein", [("Come in", 130, 150, SCRIPT), ("WE'RE OPEN", 270, 84, SANS)], (700, 380), (34, 30, 30), (246, 240, 228))
 card("pull", [("PULL", 75, 84, SANS)], (300, 150), (246, 244, 238), (30, 30, 30))
 card("order", [("Custom cakes", 150, 96, SCRIPT), ("BIRTHDAYS", 300, 50, SANS), ("WEDDINGS", 380, 50, SANS), ("CUPCAKES", 460, 50, SANS), ("PIES", 540, 50, SANS), ("Ask inside", 690, 92, SCRIPT)], (560, 820), (243, 196, 208), (96, 32, 54))

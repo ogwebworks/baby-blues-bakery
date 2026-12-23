@@ -154,6 +154,18 @@ def windows(M):
         q.rotation_euler = (math.radians(R.uniform(50, 130)), 0, R.uniform(-.8, .8)); q.data.materials.append(M["bulb"])
 
 
+def shop_bell(M):
+    """A brass bell on a sprung strap over the door; the top of the door knocks it on the way past"""
+    x, y = DOOR[1] - .26, -.135; cu = tube("bell_spring", bent([(x, -.056, 2.235), (x, -.075, 2.30), (x, -.12, 2.325), (x, y, 2.30), (x, y, 2.235)], .03), .0035, M["brass"])
+    for z in (2.185, 2.235): box("bell_plate", x - .014, x + .014, -.060, -.054, z - .022, z + .022, M["brass"], .002)
+    g = bpy.data.objects.new("BELL", None); bpy.context.collection.objects.link(g); g.location = (x, y, 2.235)
+    b = k.lathe("bell", [(0, -.012), (.009, -.013), (.017, -.020), (.0215, -.034), (.0235, -.055), (.029, -.070), (.037, -.080), (.0385, -.084), (.0365, -.085), (.027, -.072), (.0215, -.055), (.019, -.034), (.012, -.021), (0, -.018)], n=96); b.data.materials.append(M["brass"]); b.parent = g
+    c = bpy.data.objects.new("CLAPPER", None); bpy.context.collection.objects.link(c); c.parent = g; c.location = (0, 0, -.02)
+    for o in (tube("clap_rod", [(0, 0, 0), (0, 0, -.055)], .0016, M["steel"]), k.bead_mesh("clap", .0085, 1)): o.parent = c
+    c.children[-1].location = (0, 0, -.060); bpy.data.objects["clap"].data.materials.append(M["steel"])
+    q = tube("bell_loop", [(.006 * math.cos(a), 0, -.006 + .007 * math.sin(a)) for a in (i / 16 * math.tau for i in range(16))], .0017, M["brass"], 4, True); q.parent = g
+
+
 def door(M):
     x0, x1, z0, z1 = DOOR; t = 0.15
     for a, b in ((x0 - t, x0 - .006), (x1 + .006, x1 + t)):
@@ -176,7 +188,9 @@ def door(M):
     hx = x1 - .075  # lever, rose and deadbolt
     for z, r in ((1.0, .031), (1.145, .029)):
         q = k.lathe("rose", [(0, 0), (r, 0), (r, .004), (r * .86, .011), (r * .4, .013), (0, .013)], n=48); q.rotation_euler = (math.pi / 2, 0, 0); q.location = (hx, y0, z); q.data.materials.append(M["steel"]); parts.append(q)
-    parts.append(tube("lever", bent([(hx, y0, 1.0), (hx, y0 - .052, 1.0), (hx - .115, y0 - .056, .996)], .014), .0085, M["steel"]))
+    lever = bpy.data.objects.new("LEVER", None); bpy.context.collection.objects.link(lever); lever.location = (hx, y0, 1.0); parts.append(lever)
+    for s in (1, -1):
+        yy = y0 if s > 0 else y1; q = tube("lever", bent([(0, yy - y0, 0), (0, yy - y0 - .052 * s, 0), (-.115, yy - y0 - .056 * s, -.004)], .014), .0085, M["steel"]); q.parent = lever
     q = k.lathe("key", [(0, 0), (.0125, 0), (.0125, .004), (0, .005)], n=32); q.rotation_euler = (math.pi / 2, 0, 0); q.location = (hx, y0 - .013, 1.145); q.data.materials.append(M["brass"]); parts.append(q)
     for z in (.32, 1.08, 1.84): tube("hinge", [(x0 + .002, .004, z - .045), (x0 + .002, .004, z + .045)], .0065, M["steel"])
     pivot = bpy.data.objects.new("DOOR_PIVOT", None); bpy.context.collection.objects.link(pivot); pivot.location = (x0, .012, 0)
@@ -307,33 +321,75 @@ def tree_shade(M):
     o.visible_camera = False; o.visible_glossy = False
 
 
+def copy_tree(o, loc, rot=0.0, s=1.0):
+    """Another of the same cake, sharing its mesh"""
+    def dup(q, parent):
+        n = q.copy(); bpy.context.collection.objects.link(n); n.parent = parent
+        for c in q.children: dup(c, n)
+        return n
+    n = dup(o, None); n.location = loc; n.rotation_euler = (0, 0, rot); n.scale = (s,) * 3
+    return n
+
+
+def cakestand(M, x, y, z, r=.15, h=.11):
+    st = k.lathe("cakestand", [(0, 0), (.070, 0), (.073, .005), (.066, .012), (.034, .020), (.017, .038), (.0145, h * .55), (.018, h * .72), (.036, h - .022), (r * .75, h - .012), (r - .004, h - .010), (r, h - .004), (r - .002, h + .001), (r - .010, h - .003), (0, h - .003)], n=144)
+    st.location = (x, y, z); st.data.materials.append(M["china"]); return z + h - .003
+
+
 def interior(M):
-    """What shows through the glass for now; the full shop replaces this."""
-    box("in_floor", LEFT, RIGHT, .14, 5.2, -.05, .0, M["check"], .001, 1); box("in_back", LEFT, RIGHT, 5.2, 5.3, 0, 2.75, M["bluewall"], .001, 1)
-    box("in_ceil", LEFT, RIGHT, .14, 5.2, 2.72, 2.75, M["white"], .001, 1)
-    for x in (LEFT, RIGHT): box("in_side", x - .05, x + .05, .14, 5.3, 0, 2.75, M["bluewall"], .001, 1)
-    box("in_case", .2, 2.3, 2.6, 3.3, 0, .42, M["black"], .01); box("in_case_top", .2, 2.3, 2.6, 3.3, 1.2, 1.26, M["steel"], .006)
-    box("in_case_back", .2, 2.3, 3.26, 3.3, .42, 1.2, M["cream"], .004); box("in_shelf", .24, 2.26, 2.72, 3.26, .80, .812, M["steel"], .002)
-    for x, w, h in ((.55, .62, .96), (1.35, .62, .96), (3.1, .8, 1.1)):  # menu boards on the back wall
-        box("board_frame", x - w / 2 - .05, x + w / 2 + .05, 5.15, 5.2, 1.95 - h / 2 - .05, 1.95 + h / 2 + .05, M["timber"], .006); box("board_slate", x - w / 2, x + w / 2, 5.14, 5.16, 1.95 - h / 2, 1.95 + h / 2, M["black"], .002)
-        plane("board_chalk", x, 5.135, 1.95, h * .9 * 900 / 1400, h * .9, M["chalk"])
-    for z in (.45, .85, 1.25, 1.65):  # bread rack
-        box("rack", 2.55, 3.65, 4.6, 5.0, z, z + .03, M["timber_x"], .004)
+    """The shop: checkered floor, pale blue walls, the cake counter facing the door, boards and bread behind."""
+    import cakes
+    L, Rr, back = -3.4, 4.6, 4.7
+    box("in_floor", L, Rr, .14, back, -.05, .0, M["check"], .001, 1); box("in_back", L, Rr, back, back + .1, 0, 2.75, M["bluewall"], .001, 1); box("in_ceil", L, Rr, .14, back, 2.70, 2.75, M["white"], .001, 1)
+    for x in (L, Rr): box("in_side", x - .05, x + .05, .14, back + .1, 0, 2.75, M["bluewall"], .001, 1)
+    box("in_skirt", L, Rr, back - .018, back, 0, .13, M["white"], .004, 3); box("in_cornice", L, Rr, back - .05, back, 2.63, 2.70, M["white"], .012, 4); box("in_rail", L, Rr, back - .025, back, 1.02, 1.07, M["white"], .006, 3)
+    x = L
+    while x < Rr: box("in_bead", x + .002, x + .088, back - .010, back, .13, 1.02, M["cream"], .004, 2); x += .09
+    # cake counter: beadboard front, stainless top with a folded edge
+    c0, c1, y0, y1 = -2.45, 1.75, 2.75, 3.42; box("counter", c0 + .03, c1 - .03, y0 + .035, y1, .10, .86, M["cream"], .003, 1); box("kick", c0 + .06, c1 - .06, y0 + .09, y1, 0, .10, M["black"], .002, 1)
+    x = c0 + .03
+    while x < c1 - .05: w = min(.092, c1 - .03 - x); box("counter_board", x + .0015, x + w - .0015, y0 + .022, y0 + .036, .20, .80, M["counter"], .004, 2); x += .092
+    for z0, z1 in ((.10, .20), (.80, .862)): box("counter_rail", c0 + .02, c1 - .02, y0 + .012, y0 + .036, z0, z1, M["counter_x"], .004, 3)
+    for x in (c0 + .02, (c0 + c1) / 2 - .05, c1 - .12): box("counter_stile", x, x + .10, y0 + .010, y0 + .036, .20, .80, M["counter"], .004, 3)
+    top = .902; box("counter_top", c0, c1, y0 - .015, y1 + .01, .862, top, M["brushed"], .006, 4)
+    made = {n: f() for n, f in cakes.CAKES.items()}
+    for g in made.values(): g.location = (0, 0, -30)
+    def put(n, x, y, z, stand=None, rot=0.0, s=1.0):
+        if stand: z = cakestand(M, x, y, z, *stand)
+        copy_tree(made[n], (x, y, z), rot + ((-math.pi / 2 - .3) if n == "drip_slice" else 0), s)
+    put("ruffled_chocolate", -2.05, 3.05, top, (.145, .10)); put("rose_tiers", -1.55, 3.10, top, None, .10); put("drip_slice", -1.08, 3.02, top, (.145, .13)); put("berry_heart", -.62, 3.00, top + .0, None, -.05)
+    put("teal_garden", -.18, 3.07, top, (.15, .14), .1); put("moon", .30, 3.0, top); cup = [cakes.cupcake(i, i) for i in range(3)]
+    for g in cup: g.location = (0, 0, -30)
+    for px, kinds in ((.90, (0, 1)), (1.42, (2, 0))):  # sheet pans lined with paper
+        box("pan", px - .22, px + .22, 2.86, 3.24, top, top + .003, M["brushed"], .001); [box("pan_rim", a, b, c, d, top, top + .022, M["brushed"], .002) for a, b, c, d in ((px - .22, px + .22, 2.857, 2.861), (px - .22, px + .22, 3.239, 3.243), (px - .223, px - .219, 2.857, 3.243), (px + .219, px + .223, 2.857, 3.243))]
+        box("paper", px - .205, px + .205, 2.872, 3.228, top + .003, top + .0036, M["paper"], .0001, 1, .004)
         for i in range(4):
-            if z < 1.6: q = k.lathe("loaf", [(0, 0), (.9, .0), (1, .03), (1, .09), (.8, .15), (0, .17)], n=40, half=(.09, .13), power=3.5, jitter=.004, seed=i); q.location = (2.7 + i * .26, 4.8, z + .03); q.data.materials.append(M["crust"])
-    for x in (2.55, 3.65):
-        for y in (4.6, 5.0): box("rack_post", x - .015, x + .015, y - .015, y + .015, 0, 1.95, M["black"], .002)
-    import bpy_products as bp, bpy_catalog as bc
-    spots = [(.62, .27, .938), (1.02, .30, .938), (1.36, .24, .938), (2.45, .28, .938)] + [(.5 + i * .4, 2.95, .43) for i in range(5)] + [(.5 + i * .4, 3.0, .815) for i in range(5)]
-    order = [4, 15, 8, 5, 0, 2, 6, 10, 13, 7, 9, 3, 18, 20]
-    for s, (p, c) in enumerate(zip(spots, order)):
-        o = bp.build_display_cake(f"cake{s}", seed=s, **bc.CAKE_CATALOG[c][0]); o = o[0] if isinstance(o, (list, tuple)) else o
-        lift = 0
-        if s < 4:
-            st = k.lathe("cakestand", [(0, 0), (.062, 0), (.064, .006), (.03, .016), (.014, .04), (.014, .075), (.03, .092), (.128, .098), (.134, .1035), (.128, .107), (0, .107)], n=96); st.location = p; st.data.materials.append(M["china"]); lift = .108
-        o.location = (p[0], p[1], p[2] + lift); o.rotation_euler = (0, 0, R.uniform(-.4, .4))
-    for i, (x, y, z, e, s) in enumerate(((1.25, 2.95, 1.17, 26, (1.9, .1)), (1.25, 2.95, .78, 14, (1.9, .1)), (-1.2, 2.4, 2.66, 130, (.9, .9)), (2.6, 1.9, 2.66, 130, (.9, .9)), (.9, 1.2, 2.66, 100, (.9, .9)))):
-        l = bpy.data.lights.new(f"in{i}", "AREA"); l.energy = e; l.shape = "RECTANGLE"; l.size, l.size_y = s; l.color = (1, .80, .58); o = bpy.data.objects.new(l.name, l); o.location = (x, y, z); bpy.context.collection.objects.link(o)
+            for j in range(4): copy_tree(cup[kinds[(i // 2) % 2]], (px - .155 + i * .103 + R.uniform(-.006, .006), 2.905 + j * .092 + R.uniform(-.005, .005), top + .0036), R.uniform(0, 6), R.uniform(.96, 1.04))
+    # window display
+    sill = WIN[0][2] + .004
+    for n, x, rot in (("moon", .64, .2), ("teal_garden", 1.24, 0), ("berry_heart", 1.98, 0), ("ruffled_chocolate", 2.50, 0)): put(n, x, .30, sill, (.13, .075), rot, .92)
+    # back wall: shutters, menu boards, shelf of boxes, bread rack
+    def shutter(x0, x1, z0, z1):
+        for a, b, c, d in ((x0, x0 + .05, z0, z1), (x1 - .05, x1, z0, z1), (x0 + .05, x1 - .05, z0 + .001, z0 + .06), (x0 + .05, x1 - .05, z1 - .06, z1 - .001), (x0 + .05, x1 - .05, (z0 + z1) / 2 - .025, (z0 + z1) / 2 + .025)): box("shutter", a, b, back - .045, back - .012, c, d, M["shutter"], .004, 2)
+        z = z0 + .075
+        while z < z1 - .07:
+            if abs(z - (z0 + z1) / 2) > .035: q = box("louvre", x0 + .048, x1 - .048, back - .046, back - .012, z, z + .006, M["shutter_x"], .002, 2); q.rotation_euler = (math.radians(38), 0, 0)
+            z += .032
+    for x in (-2.75, -1.15, .45): shutter(x - .42, x - .01, 1.22, 2.35); shutter(x + .01, x + .42, 1.22, 2.35)
+    for x, art in ((-1.95, "chalk"), (-.35, "chalk_cakes"), (1.32, "chalk_pies")):
+        w, h = .56, .87; box("board_frame", x - w / 2 - .045, x + w / 2 + .045, back - .05, back, 1.78 - h / 2 - .045, 1.78 + h / 2 + .045, M["timber"], .006); box("board_slate", x - w / 2, x + w / 2, back - .055, back - .02, 1.78 - h / 2, 1.78 + h / 2, M["slate"], .002); plane("board_chalk", x, back - .0565, 1.78, w * .96, h * .96, M[art])
+    for z in (.35, .80, 1.25, 1.70):
+        box("rack", 2.15, 3.25, 4.2, 4.6, z, z + .03, M["timber_x"], .004)
+        for i in range(4):
+            if z < 1.6: q = k.lathe("loaf", [(0, 0), (.88, .0), (.97, .012), (1, .05), (.96, .075), (1.04, .10), (.98, .135), (.78, .158), (.4, .168), (0, .17)], n=72, half=(.085, .145), power=4, jitter=.007, seed=i + int(z * 10)); q.location = (2.31 + i * .26, 4.4, z + .03); q.rotation_euler = (0, 0, R.uniform(-.12, .12)); q.data.materials.append(M["crust"])
+    for x in (2.15, 3.25):
+        for y in (4.2, 4.6): box("rack_post", x - .015, x + .015, y - .015, y + .015, 0, 1.95, M["black"], .002)
+    for x in (-1.75, -.35, 1.05):  # pendants over the counter
+        tube("flex", [(x, 3.05, 2.70), (x, 3.05, 2.12)], .003, M["black"]); q = k.lathe("shade", [(.012, .13), (.03, .125), (.055, .10), (.125, .02), (.135, 0), (.130, 0), (.120, .02), (.05, .096), (.012, .12)], n=96); q.location = (x, 3.05, 2.0); q.data.materials.append(M["shade"])
+        q = k.lathe("lampbulb", [(0, -.012), (.018, -.006), (.028, .018), (.022, .045), (.012, .07), (0, .07)], n=32); q.location = (x, 3.05, 2.02); q.data.materials.append(M["pendant"])
+        l = bpy.data.lights.new("pend", "SPOT"); l.energy = 34; l.spot_size = math.radians(125); l.spot_blend = .8; l.shadow_soft_size = .05; l.color = (1, .80, .58); o = bpy.data.objects.new("pend", l); o.location = (x, 3.05, 1.995); bpy.context.collection.objects.link(o)
+    for i, (x, y, e) in enumerate(((-2.0, 1.4, 42), (.9, 1.4, 42), (3.2, 2.6, 34), (-.4, 4.1, 26))):
+        l = bpy.data.lights.new(f"in{i}", "AREA"); l.energy = e; l.shape = "RECTANGLE"; l.size, l.size_y = 1.1, .5; l.color = (1, .88, .74); o = bpy.data.objects.new(l.name, l); o.location = (x, y, 2.68); o.visible_camera = False; o.visible_glossy = False; bpy.context.collection.objects.link(o)
 
 
 def light():
@@ -361,16 +417,19 @@ def materials():
     M["bluewall"] = n("Pale blue wall", "#b9cfe6", .7); M["cream"] = n("Case back", "#efe2c8", .5)
     M["leaf"] = n("Leaf", "#48602c", .6)
     M["crust"] = n("Crust", "#8f5f35", .5)
+    M["counter"] = sf.painted_wood("Counter boards", "#dfe7ea", .3, .4, .5); M["counter_x"] = sf.painted_wood("Counter rails", "#dfe7ea", .3, .4, .5, "x"); M["brushed"] = sf.brushed_steel(); M["paper"] = n("Baking paper", "#f3eee2", .6); M["slate"] = n("Slate", "#1c1e1d", .85)
+    M["shutter"] = sf.raw_timber("Pine shutter", "z", "#c79a62"); M["shutter_x"] = sf.raw_timber("Pine louvre", "x", "#c79a62"); M["shade"] = n("Enamel shade", "#f0ece2", .2, Coat_Weight=.5); M["pendant"] = sf.emitter("Pendant bulb", "#ffd7a0", 14)
     M["check"] = k.mat_checker_floor("Checker")
     for s, r in (("poster", .3), ("comein", .4), ("pull", .4), ("order", .35)): M[s] = sf.printed(s, os.path.join(SIGNS, s + ".png"), r)
     M["chalk"] = sf.printed("chalk", os.path.join(SIGNS, "chalk.png"), .95, True)
+    for s in ("chalk_cakes", "chalk_pies"): M[s] = sf.printed(s, os.path.join(SIGNS, s + ".png"), .95, True)
     return M
 
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     M = materials()
-    for f in (walls, windows, door, overhang, ground, props, interior): f(M); print(f.__name__, len(bpy.data.objects), flush=True)
+    for f in (walls, windows, door, shop_bell, overhang, ground, props, interior): f(M); print(f.__name__, len(bpy.data.objects), flush=True)
     light()
     s = bpy.context.scene; c = bpy.data.cameras.new("street"); c.lens = 30; o = bpy.data.objects.new("street", c); bpy.context.collection.objects.link(o); s.camera = o
     o.location = (-.1, -7.9, 1.55); o.rotation_euler = (Vector((.25, 0, 1.62)) - o.location).to_track_quat("-Z", "Y").to_euler()
