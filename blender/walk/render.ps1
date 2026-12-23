@@ -32,7 +32,7 @@ $stamp = (Get-ChildItem (Join-Path $here "*.py"), (Join-Path $here "kit\signs\*.
 $stampFile = Join-Path $work "version.txt"
 if (-not (Test-Path $stampFile) -or (Get-Content $stampFile -Raw).Trim() -ne $stamp) {
   if (Test-Path $scene) { Remove-Item $scene }
-  foreach ($d in "final", "best", "preview", "send") { $old = Join-Path $work $d; if (Test-Path $old) { Rename-Item $old ("old-" + $d + "-" + (Get-Date -Format "yyyyMMdd-HHmmss")) } }
+  foreach ($d in "final", "best", "send") { $old = Join-Path $work $d; if (Test-Path $old) { Rename-Item $old ("old-" + $d + "-" + (Get-Date -Format "yyyyMMdd-HHmmss")) } }
 }
 if (-not (Test-Path $scene)) {
   Write-Host "Building the shop..."
@@ -41,6 +41,7 @@ if (-not (Test-Path $scene)) {
 Set-Content $stampFile $stamp
 if ($Preview) {
   $quick = Join-Path $work "preview"
+  if (@(Get-ChildItem $quick -Filter "*.png" -ErrorAction SilentlyContinue | Where-Object Name -notlike "*.part.png").Count -ge 10) { Rename-Item $quick ("old-preview-" + (Get-Date -Format "yyyyMMdd-HHmmss")) }
   Run @("-b", $scene, "--python-exit-code", "1", "-P", (Join-Path $here "tour.py"), "--", $quick, "look")
   Write-Host "`nPreview pictures are in $quick" -ForegroundColor Green
   Invoke-Item $quick -ErrorAction SilentlyContinue

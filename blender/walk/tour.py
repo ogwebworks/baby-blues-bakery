@@ -145,7 +145,8 @@ def main():
     closes = list(close_jobs(cam)) if "close" in what else []; jobs += [(f"close/{n}" if q != "look" else f"close_{n}", "close", (f, u), 0) for n, f, u in closes]
     cost = {"view": LEG[0] * LEG[1] * sl, "pano": PW * PW / 2 * sp, "leg": LEG[0] * LEG[1] * sl, "close": CL[0] * CL[1] * sc}; whole = sum(cost[j[1]] for j in jobs)
     if trial: jobs = [j for j in jobs if j[0] in ("leg/shop_case/0000", "leg/case_counter/0000", "close/eclair")]
-    jobs.sort(key=lambda j: cost[j[1]]); bpy.app.handlers.render_stats.append(progress)  # small pictures first
+    if q != "look": jobs.sort(key=lambda j: ("close", "leg", "pano").index(j[1]))  # quick pictures first
+    bpy.app.handlers.render_stats.append(progress)
     jobs = jobs[part::parts]; todo = [j for j in jobs if not os.path.exists(os.path.join(out, j[0] + ".png"))]; print(f"{len(jobs) - len(todo)} done already, {len(todo)} to render", flush=True); T = time.time(); did = 0
     for i, (path, kind, n, u) in enumerate(todo):
         p = os.path.join(out, *path.split("/")); os.makedirs(os.path.dirname(p), exist_ok=True); cam.data.dof.use_dof = False; undo = None
