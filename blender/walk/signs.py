@@ -74,5 +74,19 @@ chalk("chalk", (("Today's", 170, 150, "w"), ("Bakes", 310, 190, "p"), ("cream pu
 chalk("chalk_cakes", (("Cakes", 180, 190, "y"), ("made to order", 325, 110, "w"), ("birthdays", 530, 118, "w"), ("weddings", 665, 118, "p"), ("baby showers", 800, 112, "w"), ("just because", 955, 118, "y"), ("tell us your idea", 1230, 104, "w")))
 chalk("chalk_pies", (("Pies", 180, 200, "p"), ("& breads", 325, 130, "w"), ("dutch apple", 530, 116, "w"), ("coconut cream", 665, 110, "w"), ("blueberry crumb", 800, 104, "w"), ("fresh loaves", 955, 124, "y"), ("ask for a slice", 1230, 112, "p")))
 card("comein", [("Come in", 130, 150, SCRIPT), ("WE'RE OPEN", 270, 84, SANS)], (700, 380), (34, 30, 30), (246, 240, 228))
+def tag(name, text):
+    """Chalk lettering for the little scalloped boards"""
+    im = Image.new("RGBA", (640, 400), (0, 0, 0, 0)); d = ImageDraw.Draw(im); L = text.split("|"); s = 190
+    while max(d.textlength(t, font=F(SCRIPT, s)) for t in L) > 610 or (len(L) > 1 and s > 168): s -= 4
+    for i, t in enumerate(L): d.text((320, 200 + (i - (len(L) - 1) / 2) * 150), t, font=F(SCRIPT, s), fill=(243, 240, 232, 255), anchor="mm")
+    im.save(f"{out}/tag_{name}.png")
+
+
+def tag_dark(name, text):
+    im = Image.new("RGBA", (640, 400), (0, 0, 0, 0)); ImageDraw.Draw(im).text((320, 200), text, font=F(SERIF, 190), fill=INK + (255,), anchor="mm"); im.save(f"{out}/tag_{name}.png")
+
+
+tag_dark("pies", "Pies")
+for n, t in dict(cream_puff="Cream|puffs", napoleon="Napoleons", eclair="Eclairs", cannoli="Cannoli", cinnamon_roll="Cinnamon|rolls", danish="Fruit|danishes", square="Fudge &|bars", croissant="Croissants", muffin="Strawberry|cupcakes", cookie0="Chocolate|chip", cookie1="Oatmeal|raisin", cookie2="Snicker-|doodle", cookie3="Peanut|butter", cookie4="Raspberry|thumbprint", loaf0="White|bread", loaf1="Dark rye", loaf2="Honey|oat").items(): tag(n, t)
 card("pull", [("PULL", 75, 84, SANS)], (300, 150), (246, 244, 238), (30, 30, 30))
 card("order", [("Custom cakes", 150, 96, SCRIPT), ("BIRTHDAYS", 300, 50, SANS), ("WEDDINGS", 380, 50, SANS), ("CUPCAKES", 460, 50, SANS), ("PIES", 540, 50, SANS), ("Ask inside", 690, 92, SCRIPT)], (560, 820), (243, 196, 208), (96, 32, 54))

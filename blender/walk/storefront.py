@@ -68,6 +68,16 @@ def bent(corners, rad, n=7):
     return [tuple(x) for x in out + [v[-1]]]
 
 
+def street_sky(path):
+    """The garden sky with its thatched hut and pool covered by the fence and trees from the other side"""
+    import numpy as np; src = bpy.data.images.load(path); w, h = src.size; a = np.empty(w * h * 4, np.float32); src.pixels.foreach_get(a); a = a.reshape(h, w, 4)[::-1].copy(); q = w / 4096
+    n, x0, s0, r0, r1 = int(850 * q), int(3470 * q), int(1020 * q), int(560 * q), int(1500 * q); cols = (x0 + np.arange(n)) % w; new = a[r0:r1, s0:s0 + n][:, ::-1].copy(); old = a[r0:r1][:, cols]
+    k = int(50 * q); gain = old[:k, :, :3].mean((0, 1)) / new[:k, :, :3].mean((0, 1)); new[..., :3] *= gain; f = lambda i, m, e: np.clip(np.minimum(i, m - 1 - i) / e, 0, 1)
+    m = f(np.arange(n), n, 36 * q)[None] * np.clip(np.arange(r1 - r0) / (90 * q), 0, 1)[:, None]; m = (m * m * (3 - 2 * m))[..., None]; a[r0:r1][:, cols] = 0; block = old * (1 - m) + new * m
+    for i, c in enumerate(cols): a[r0:r1, c] = block[:, i]
+    im = bpy.data.images.new("street_sky", w, h, float_buffer=True, alpha=False); im.colorspace_settings.name = src.colorspace_settings.name; im.pixels.foreach_set(a[::-1].ravel()); im.update(); im.file_format = "HDR"; im.pack(); return im
+
+
 def model(folder, loc, scale=1.0, rot=0.0, pick=None):
     """Places a scanned model with its base on loc. `pick` keeps one variant out of a set."""
     before = set(bpy.data.objects)
@@ -131,7 +141,7 @@ def windows(M):
         g.rotation_euler = (0.0016, 0, R.uniform(-.002, .002))
         for q in ((x0, x0 + 0.02), (x1 - 0.02, x1)): box("reveal", q[0] - 0.002, q[1], 0.06, 0.16, z0, z1, M["white"], 0.002)
         box("inner_sill", x0 - 0.03, x1 + 0.03, 0.06, 0.52, z0 - 0.03, z0 + 0.004, M["white"], 0.005, 3)
-    plane("poster", 0.97, 0.048, 1.56, 0.80, 0.60, M["poster"])
+    plane("poster", 0.97, 0.048, 1.56, 0.80, 0.60, M["poster"]); box("poster_back", .57, 1.37, .0484, .0490, 1.26, 1.86, M["paper"], .0001, 1)  # plain paper from inside
     for sx in (-1, 1):
         for sz in (-1, 1): box("tape", 0.97 + sx * .385 - .02, 0.97 + sx * .385 + .02, 0.0445, 0.0452, 1.56 + sz * .29 - .012, 1.56 + sz * .29 + .012, M["tape"], 0.0002, 1)
     # neon: glass tube lettering on a clear panel, hung by two wires
@@ -360,7 +370,7 @@ def interior(M):
     put("ruffled_chocolate", -2.05, 3.05, top, (.145, .10)); put("rose_tiers", -1.55, 3.10, top, None, .10); put("drip_slice", -1.08, 3.02, top, (.145, .13)); put("berry_heart", -.62, 3.00, top + .0, None, -.05)
     put("teal_garden", -.18, 3.07, top, (.15, .14), .1); put("moon", .30, 3.0, top); cup = [cakes.cupcake(i, i) for i in range(3)]
     for g in cup: g.location = (0, 0, -30)
-    for px, kinds in ((.90, (0, 1)), (1.42, (2, 0))):  # sheet pans lined with paper
+    for px, kinds in ((.77, (0, 1)),):  # sheet pans lined with paper
         box("pan", px - .22, px + .22, 2.86, 3.24, top, top + .003, M["brushed"], .001); [box("pan_rim", a, b, c, d, top, top + .022, M["brushed"], .002) for a, b, c, d in ((px - .22, px + .22, 2.857, 2.861), (px - .22, px + .22, 3.239, 3.243), (px - .223, px - .219, 2.857, 3.243), (px + .219, px + .223, 2.857, 3.243))]
         box("paper", px - .205, px + .205, 2.872, 3.228, top + .003, top + .0036, M["paper"], .0001, 1, .004)
         for i in range(4):
@@ -378,12 +388,7 @@ def interior(M):
     for x in (-2.75, -1.15, .45): shutter(x - .42, x - .01, 1.22, 2.35); shutter(x + .01, x + .42, 1.22, 2.35)
     for x, art in ((-1.95, "chalk"), (-.35, "chalk_cakes"), (1.32, "chalk_pies")):
         w, h = .56, .87; box("board_frame", x - w / 2 - .045, x + w / 2 + .045, back - .05, back, 1.78 - h / 2 - .045, 1.78 + h / 2 + .045, M["timber"], .006); box("board_slate", x - w / 2, x + w / 2, back - .055, back - .02, 1.78 - h / 2, 1.78 + h / 2, M["slate"], .002); plane("board_chalk", x, back - .0565, 1.78, w * .96, h * .96, M[art])
-    for z in (.35, .80, 1.25, 1.70):
-        box("rack", 2.15, 3.25, 4.2, 4.6, z, z + .03, M["timber_x"], .004)
-        for i in range(4):
-            if z < 1.6: q = k.lathe("loaf", [(0, 0), (.88, .0), (.97, .012), (1, .05), (.96, .075), (1.04, .10), (.98, .135), (.78, .158), (.4, .168), (0, .17)], n=72, half=(.085, .145), power=4, jitter=.007, seed=i + int(z * 10)); q.location = (2.31 + i * .26, 4.4, z + .03); q.rotation_euler = (0, 0, R.uniform(-.12, .12)); q.data.materials.append(M["crust"])
-    for x in (2.15, 3.25):
-        for y in (4.2, 4.6): box("rack_post", x - .015, x + .015, y - .015, y + .015, 0, 1.95, M["black"], .002)
+    import fixtures; fixtures.build(M, cup)
     for x in (-1.75, -.35, 1.05):  # pendants over the counter
         tube("flex", [(x, 3.05, 2.70), (x, 3.05, 2.12)], .003, M["black"]); q = k.lathe("shade", [(.012, .13), (.03, .125), (.055, .10), (.125, .02), (.135, 0), (.130, 0), (.120, .02), (.05, .096), (.012, .12)], n=96); q.location = (x, 3.05, 2.0); q.data.materials.append(M["shade"])
         q = k.lathe("lampbulb", [(0, -.012), (.018, -.006), (.028, .018), (.022, .045), (.012, .07), (0, .07)], n=32); q.location = (x, 3.05, 2.02); q.data.materials.append(M["pendant"])
@@ -394,7 +399,7 @@ def interior(M):
 
 def light():
     w = bpy.data.worlds.new("sky"); bpy.context.scene.world = w; w.use_nodes = True; t = w.node_tree; bg = next(n for n in t.nodes if n.type == "BACKGROUND")
-    e = t.nodes.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(os.path.join(sf.POLY, "suburban_garden", "suburban_garden_4k.hdr"))
+    e = t.nodes.new("ShaderNodeTexEnvironment"); e.image = street_sky(os.path.join(sf.POLY, "suburban_garden", "suburban_garden_4k.hdr"))
     m = t.nodes.new("ShaderNodeMapping"); c = t.nodes.new("ShaderNodeTexCoord"); m.inputs["Rotation"].default_value = (0, 0, math.radians(float(os.environ.get("SKY", 200))))
     t.links.new(c.outputs["Generated"], m.inputs[0]); t.links.new(m.outputs[0], e.inputs[0])
     # clip the photographed sun: the lamp below is the sun, with a clean soft edge
@@ -419,6 +424,7 @@ def materials():
     M["crust"] = n("Crust", "#8f5f35", .5)
     M["counter"] = sf.painted_wood("Counter boards", "#dfe7ea", .3, .4, .5); M["counter_x"] = sf.painted_wood("Counter rails", "#dfe7ea", .3, .4, .5, "x"); M["brushed"] = sf.brushed_steel(); M["paper"] = n("Baking paper", "#f3eee2", .6); M["slate"] = n("Slate", "#1c1e1d", .85)
     M["shutter"] = sf.raw_timber("Pine shutter", "z", "#c79a62"); M["shutter_x"] = sf.raw_timber("Pine louvre", "x", "#c79a62"); M["shade"] = n("Enamel shade", "#f0ece2", .2, Coat_Weight=.5); M["pendant"] = sf.emitter("Pendant bulb", "#ffd7a0", 14)
+    M["wire_white"] = n("Coated wire", "#e9e8e2", .35); M["acrylic"] = k.mat_glass("Acrylic", .01, .015); M["caselight"] = sf.emitter("Case light", "#ffd9a6", 3.2); M["coollight"] = sf.emitter("Fridge light", "#f2f6ff", 3); M["mat"] = n("Door mat", "#3a2f27", .95); M["clockface"] = n("Clock face", "#f7f3e8", .4)
     M["check"] = k.mat_checker_floor("Checker")
     for s, r in (("poster", .3), ("comein", .4), ("pull", .4), ("order", .35)): M[s] = sf.printed(s, os.path.join(SIGNS, s + ".png"), r)
     M["chalk"] = sf.printed("chalk", os.path.join(SIGNS, "chalk.png"), .95, True)

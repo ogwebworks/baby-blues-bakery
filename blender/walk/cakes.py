@@ -291,6 +291,9 @@ def base(R, mat=None, shape=None):
 
 def group(name, before, lift=.0034):
     g = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(g)
+    for o in set(bpy.data.objects) - before - {g}:  # finished shapes, so every copy shares one mesh in memory
+        if o.type == "MESH" and o.modifiers:
+            dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me
     for o in set(bpy.data.objects) - before - {g}:
         if o.parent is None:
             o.parent = g
@@ -351,8 +354,8 @@ def berry_heart():
         for d in np.arange(0, s[-1], st):
             i = int(np.searchsorted(s, d)) % len(o); t = np.roll(o, -4, 0)[i] - np.roll(o, 4, 0)[i]; p = o[i] - nn[i] * inset; sh.append(place(p_shell(r, k % 9), (p[0], p[1], zz), (0, 0, math.atan2(t[1], t[0])))); k += 1
     many("border", sh, cream("#3a1c10", .34, .08)); rnd = np.random.default_rng(2); pts = []
-    from matplotlib.path import Path
-    P = Path(heart(300) * .044 + (0, .004)); q = rnd.uniform(-.05, .05, (15000, 2)); q = q[P.contains_points(q)]; scatter("sugar", [(x, y, H + .0008 + rnd.uniform(0, .0011)) for x, y in q], .00095, _solid("Red sugar", "#c3101b", .18, 0, 300, .3, Coat_Weight=.4), 1, 1.0, .8)
+    P = heart(300) * .044 + (0, .004); q = rnd.uniform(-.05, .05, (15000, 2)); A, B = P[None], np.roll(P, -1, 0)[None]; X, Y = q[:, :1], q[:, 1:]; up = (A[..., 1] > Y) != (B[..., 1] > Y)
+    q = q[(up & (X < (B[..., 0] - A[..., 0]) * (Y - A[..., 1]) / np.where(up, B[..., 1] - A[..., 1], 1) + A[..., 0])).sum(1) % 2 == 1]; scatter("sugar", [(x, y, H + .0008 + rnd.uniform(0, .0011)) for x, y in q], .00095, _solid("Red sugar", "#c3101b", .18, 0, 300, .3, Coat_Weight=.4), 1, 1.0, .8)
     for i, (x, y, a) in enumerate(((0, -.080, FRONT), (-.052, -.032, FRONT - .55), (.052, -.032, FRONT + .55), (-.073, .020, FRONT - 1.0), (.073, .020, FRONT + 1.0), (-.048, .064, 2.3), (.048, .064, .8))):
         g = strawberry(f"berry{i}", .036, i, drizzle=True); g.location = (x - math.cos(a) * .018, y - math.sin(a) * .018, H + .0135); g.rotation_euler = (rnd.uniform(-.3, .3), .06, a)
     return group("berry_heart", b)
@@ -413,7 +416,7 @@ def cupcake(kind=0, seed=0):
     if kind % 3 == 0:
         q = vec(np.linspace(-1, 1, 40)[:, None] * .0, 0, 0); m = np.linspace(0, 1, 40)[None]; w = .0062 * np.sin(m * math.pi) ** .6 * (1 + .10 * np.sin(a * 9 + m * 14)); p = many("pecan", [place((vec((m - .5) * .021, w * np.cos(a), w * .55 * np.sin(a)).reshape(-1, 3), grid_faces(n, 40, True)), (.004, 0, .0705), (.2, -.5, seed))], _solid("Pecan", "#7a4420", .4, .5, 500, .25))
     elif kind % 3 == 1: rnd = np.random.default_rng(seed); u = rnd.uniform(0, 1, 60); v = rnd.uniform(0, 6.3, 60); scatter("sprinkles", [((.026 * (1 - x) + .003) * math.cos(y), (.026 * (1 - x) + .003) * math.sin(y), .046 + .027 * x) for x, y in zip(u, v)], .0010, _solid("Berry sugar", "#b02d56", .3), seed, 3.6, 1.2)
-    else: g = strawberry("cupberry", .022, seed); g.location = (0, 0, .092); g.rotation_euler = (0, math.pi / 2, 0); 
+    else: g = strawberry("cupberry", .022, seed); g.location = (.003, 0, .0835); g.rotation_euler = (0, math.pi / 2 + .38, .7); 
     return group("cupcake", b, 0)
 
 

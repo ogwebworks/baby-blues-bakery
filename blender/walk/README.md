@@ -6,10 +6,14 @@ The photoreal bakery for the homepage walk. Design: `docs/superpowers/specs/2026
 2. `python signs.py <assets>/signs <serif.ttf> <script.ttf> <sans.ttf>` draws the signs. The scene also needs `Caveat-Bold.ttf` in the assets folder.
 3. `python storefront.py store.blend` builds the street side (needs the `bpy` module; set `WALK_ASSETS` if the assets are elsewhere).
 
-4. `python walk.py store.blend frames 960 540 14` renders the walk (124 frames). It skips finished frames, so it can be stopped and restarted. `python walk.py store.blend close 1280 800 40 close` renders each cake up close.
+4. `python tour.py store.blend out preview` renders the 360 pictures, the walking stretches and a close-up of every item (`final` for full quality, `test` for a quick look). It skips finished files, so it can be stopped and restarted.
 5. `python sounds.py <out>` makes the bell, door and background sounds from scratch (needs `numpy` and `ffmpeg`).
 
-`surfaces.py` holds the materials and `cakes.py` the cakes (needs `numpy` and `matplotlib`).
+6. `python pack.py out <page folder>` makes the page's files (needs `ffmpeg` and Pillow).
+
+On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed Blender and packs the result. `kit/` holds the finished signs and the lettering font it needs.
+
+`surfaces.py` holds the materials, `cakes.py` the cakes, `pastries.py` the pastries, cookies, pies and bread, and `fixtures.py` the case, fridge, stand and racks. They need `numpy`.
 
 ## Credits
 All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat) are under the SIL Open Font License.
@@ -38,4 +42,4 @@ All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat) ar
 
 ## Preview page
 
-`preview/` holds the interactive page and the on-screen positions of the door and cakes (`walk.json`). The pictures and sounds are not in the repo: frames go in `sheets/`, eight to a sheet (two across, four down), the walk first and then the in-between door frames from `walk.py ... door`; cake close-ups go in `c/`; sounds go in `s/`.
+`preview/index.html` is the interactive page. `pack.py` puts the pictures beside it: `p/` for the 360 pictures, `m/` for the walking videos (forwards and backwards), `c/` for close-ups, and `tour.json` with where everything stands. The sounds go in `s/`.
