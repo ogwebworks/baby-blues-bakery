@@ -58,6 +58,11 @@ def main():
     c.max_bounces = 7; c.transparent_max_bounces = 16; c.sample_clamp_indirect = 5; s.render.use_persistent_data = True; s.render.image_settings.file_format = "PNG"
     if os.environ.get("WALK_THREADS"): s.render.threads_mode = "FIXED"; s.render.threads = int(os.environ["WALK_THREADS"])
     if a[5:6] == ["close"]: return closeups(out)
+    if a[5:6] == ["door"]:  # the frames in between while the door swings, so it moves smoothly
+        for i in range(int(a[6]), OPEN, int(a[7])):
+            p = os.path.join(out, f"{i:02d}.png")
+            if not os.path.exists(p): pose(A + i + .5); s.render.filepath = p[:-4] + ".part.png"; bpy.ops.render.render(write_still=True); os.replace(p[:-4] + ".part.png", p); print("DOOR", i, flush=True)
+        return
     first, last, step = map(int, a[5:8]) if len(a) > 5 else (0, TOTAL - 1, 1)
     for f in range(first, last + 1, step):
         p = os.path.join(out, f"{f:04d}.png")
