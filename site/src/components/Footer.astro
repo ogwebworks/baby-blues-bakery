@@ -20,7 +20,7 @@ const year = new Date().getFullYear();
       </p>
       <div class="site-footer__actions">
         <a class="btn" href={orderHref}>Order a custom cake</a>
-        <a class="site-footer__phone" href={phone.href}><Icon name="phone" /> {phone.display}</a>
+        {phone.ready && <a class="site-footer__phone" href={phone.href}><Icon name="phone" /> {phone.display}</a>}
       </div>
     </div>
 

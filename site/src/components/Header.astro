@@ -2,9 +2,11 @@
 import Logo from "./Logo.astro";
 import Icon from "./Icon.astro";
 import { nav, phone, orderHref } from "../config";
+interface Props { overlay?: boolean } // overlay: see-through on top of a full-screen opening
+const { overlay = false } = Astro.props;
 const path = Astro.url.pathname;
 ---
-<header class="site-header" data-header>
+<header class:list={["site-header", overlay && "site-header--overlay"]} data-header>
   <div class="site-header__inner wrap">
     <Logo />
 
@@ -17,10 +19,10 @@ const path = Astro.url.pathname;
     </nav>
 
     <div class="site-header__actions">
-      <a class="call-link" href={phone.href}>
+      {phone.ready && <a class="call-link" href={phone.href}>
         <Icon name="phone" />
         <span class="call-link__text"><span class="call-link__label">Call or text</span> {phone.display}</span>
-      </a>
+      </a>}
       <a class="btn site-header__cta" href={orderHref}>Order a custom cake</a>
 
       <!-- Mobile menu: a native disclosure, so it works without JavaScript -->
@@ -38,7 +40,7 @@ const path = Astro.url.pathname;
             </ul>
           </nav>
           <a class="btn mobile-menu__cta" href={orderHref}>Order a custom cake</a>
-          <a class="btn btn--ghost mobile-menu__cta" href={phone.href}><Icon name="phone" /> Call {phone.display}</a>
+          {phone.ready && <a class="btn btn--ghost mobile-menu__cta" href={phone.href}><Icon name="phone" /> Call {phone.display}</a>}
         </div>
       </details>
     </div>
@@ -82,6 +84,19 @@ const path = Astro.url.pathname;
   .call-link__label { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); line-height: 1.1; }
   .call-link__text { line-height: 1.2; }
   .call-link:hover .call-link__text { text-decoration: underline; text-underline-offset: 0.2em; }
+
+  /* Over the full-screen walk: light text on a soft shade, solid once it is scrolled past */
+  .site-header--overlay { position: fixed; inset: 0 0 auto; border-bottom-width: 0; }
+  .site-header--overlay:not([data-scrolled]):not(:has(.mobile-menu[open])) {
+    background: linear-gradient(rgb(11 26 30 / 0.78), rgb(11 26 30 / 0.42) 62%, rgb(11 26 30 / 0));
+    backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none;
+    & a, & summary { pointer-events: auto; }
+    & :global(.logo) { color: var(--cream-50); --logo-accent: var(--berry-300); }
+    & .primary-nav a, & .call-link, & .call-link__label { color: var(--cream-50); }
+    & .primary-nav a { background-image: linear-gradient(var(--berry-300), var(--berry-300)); }
+    & .mobile-menu summary { color: var(--cream-50); border-color: rgb(255 250 242 / 0.55); background: rgb(11 26 30 / 0.45); }
+    & :focus-visible { outline-color: #ffcf70; }
+  }
 
   /* Mobile menu */
   .mobile-menu { display: none; position: relative; }
@@ -131,7 +146,7 @@ const path = Astro.url.pathname;
   const header = document.querySelector<HTMLElement>("[data-header]");
   const menu = document.querySelector<HTMLDetailsElement>("[data-mobile-menu]");
   if (header) {
-    const onScroll = () => header.toggleAttribute("data-scrolled", window.scrollY > 8);
+    const onScroll = () => header.toggleAttribute("data-scrolled", window.scrollY > (header.classList.contains("site-header--overlay") ? window.innerHeight - header.offsetHeight - 1 : 8));
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
   }

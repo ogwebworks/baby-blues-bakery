@@ -10,8 +10,9 @@ interface Props {
   description: string;
   ogImage?: string;
   schema?: object[];
+  overlayHeader?: boolean;
 }
-const { title, description, ogImage = "/og/default.png", schema = [] } = Astro.props;
+const { title, description, ogImage = "/og/default.png", schema = [], overlayHeader = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const og = new URL(ogImage, Astro.site);
 ---
@@ -39,7 +40,7 @@ const og = new URL(ogImage, Astro.site);
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <Header />
+    <Header overlay={overlayHeader} />
     <main id="main" tabindex="-1">
       <slot />
     </main>

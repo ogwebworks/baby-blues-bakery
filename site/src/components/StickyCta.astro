@@ -5,7 +5,7 @@ import { phone, orderHref } from "../config";
 <!-- Phones only: keeps the two lead actions within thumb reach on every screen -->
 <div class="sticky-cta" aria-label="Quick actions" role="region">
   <a class="btn sticky-cta__order" href={orderHref}>Order a custom cake</a>
-  <a class="btn btn--ghost sticky-cta__call" href={phone.href} aria-label={`Call ${phone.display}`}><Icon name="phone" /><span>Call</span></a>
+  {phone.ready && <a class="btn btn--ghost sticky-cta__call" href={phone.href} aria-label={`Call ${phone.display}`}><Icon name="phone" /><span>Call</span></a>}
 </div>
 
 <style>

@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
-import Hero from "../components/Hero.astro";
-import ShopTour from "../components/ShopTour.astro";
+import Walk from "../components/Walk.astro";
+import ShopMenu from "../components/ShopMenu.astro";
 import { brand, phone } from "../config";
 
 const site = Astro.site!.toString();
@@ -18,7 +18,7 @@ const schema = [
     "@type": "Service",
     name: "Custom cake order requests",
     serviceType: "Custom cake quotes from local bakers",
-    provider: { "@type": "Organization", name: brand.name, url: site, telephone: phone.display },
+    provider: { "@type": "Organization", name: brand.name, url: site, ...(phone.ready && { telephone: phone.display }) },
     areaServed: ["Palatka, FL", "East Palatka, FL", "Interlachen, FL", "Crescent City, FL", "Putnam County, FL"].map((name) => ({ "@type": "Place", name })),
   },
 ];
@@ -27,7 +27,8 @@ const schema = [
   title="Custom Cakes in Palatka, FL | Birthday & Wedding Cake Quotes"
   description="Request a custom cake in Palatka and Putnam County: birthday cakes, wedding cakes, cupcakes and cheesecakes. Describe your cake and a local baker replies with a quote."
   schema={schema}
+  overlayHeader
 >
-  <Hero />
-  <ShopTour />
+  <Walk />
+  <ShopMenu />
 </Base>
