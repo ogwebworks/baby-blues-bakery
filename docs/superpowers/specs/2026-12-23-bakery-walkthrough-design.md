@@ -47,5 +47,11 @@ All food is behind glass or wrapped, as in the reference photos. No photo shows 
 4. Speed test, then the final render, in a script that can stop and resume.
 5. The website around it, tested on desktop and phone.
 
+## The page around it (24 December 2026)
+One page, three full-width parts, coloured from the shop itself (painted teal, dark counter, strawberry red).
+1. **Walk**, opening on the clean storefront picture.
+2. **Cake studio**: shape, icing, piping, top, writing, flavour and filling, or cupcakes. The picture is stacked from white parts rendered with the same Blender kit (`blender/walk/designer.py`), coloured in the browser. The choices become a plain sentence in the order request. Chalkboards inside the shop lead here.
+3. **The case**: every item as one long counter of close-ups.
+
 ## My calls, open to change
 Morning light; about 600 path frames; the current shop tour stays live until this replaces it.

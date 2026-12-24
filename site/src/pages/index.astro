@@ -1,7 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import Walk from "../components/Walk.astro";
-import ShopMenu from "../components/ShopMenu.astro";
+import Studio from "../components/Studio.astro";
+import Case from "../components/Case.astro";
 import { brand, phone } from "../config";
 
 const site = Astro.site!.toString();
@@ -30,5 +31,6 @@ const schema = [
   overlayHeader
 >
   <Walk />
-  <ShopMenu />
+  <Studio />
+  <Case />
 </Base>

@@ -18,19 +18,9 @@ export const phone = {
 };
 
 export const nav = [
-  { href: "/custom-cakes/", label: "Custom cakes" },
-  { href: "/wedding-cakes/", label: "Wedding cakes" },
-  { href: "/cupcakes/", label: "Cupcakes" },
-  { href: "/cheesecakes-desserts/", label: "Cheesecakes & desserts" },
-  { href: "/faq/", label: "FAQ" },
-];
-
-export const towns = [
-  { href: "/palatka/", label: "Palatka" },
-  { href: "/east-palatka/", label: "East Palatka" },
-  { href: "/interlachen/", label: "Interlachen" },
-  { href: "/crescent-city/", label: "Crescent City" },
-  { href: "/putnam-county/", label: "All of Putnam County" },
+  { href: "/#shop", label: "Walk in" },
+  { href: "/#design", label: "Design a cake" },
+  { href: "/#case", label: "What’s in the case" },
 ];
 
 export const orderHref = "/order/";

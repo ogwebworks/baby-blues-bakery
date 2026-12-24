@@ -1,35 +1,24 @@
-@import "@fontsource/young-serif/latin-400.css";
+@import "@fontsource-variable/bricolage-grotesque/wdth.css";
 @import "@fontsource-variable/figtree/wght.css";
 
 /* ---------- Tokens ---------- */
 :root {
-  /* Palette: cream, pastel blue, berry pink, chocolate brown */
-  --cream-50: #fffaf2;
-  --cream-100: #fbf4e8;
-  --cream-200: #f3e6d0;
-  --cream-300: #e8d4b4;
-  --cocoa-900: #2e1c13;
-  --cocoa-800: #3d261a;
-  --cocoa-700: #5a3a28;
-  --cocoa-500: #8a6650; /* large text / decoration only on cream */
-  --blue-100: #e3eef5;
-  --blue-200: #c9dfec;
-  --blue-400: #8fb8d2;
-  --blue-700: #2f5b78; /* links on cream: 6.9:1 */
-  --berry-100: #fbe3ea;
-  --berry-300: #efa7bb;
-  --berry-600: #b02e57; /* button fill with cream text: 5.6:1 */
-  --berry-700: #8f2246;
+  /* Colours come from the shop itself: painted boards, dark counter, strawberry */
+  --ink: #10282d;
+  --ink-soft: #41575c;
+  --paper: #ffffff;
+  --mist: #e9f3f4;
+  --teal: #0b6673;
+  --teal-deep: #06474f;
+  --counter: #1b1715;
+  --accent: #c81f49;
+  --accent-deep: #a11338;
+  --bg: var(--paper);
+  --focus: var(--ink);
 
-  --ink: var(--cocoa-800);
-  --ink-soft: var(--cocoa-700); /* 8.6:1 on cream-100 */
-  --bg: var(--cream-100);
-  --surface: var(--cream-50);
-  --accent: var(--berry-600);
-  --focus: var(--blue-700);
-
-  --font-display: "Young Serif", "Iowan Old Style", Georgia, serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Arial Narrow", sans-serif;
   --font-body: "Figtree Variable", "Figtree", system-ui, sans-serif;
+  --step-display: clamp(2.6rem, 1.5rem + 3.6vw, 4.6rem);
 
   /* Fluid type scale (min 360px → max 1440px) */
   --step--1: clamp(0.84rem, 0.82rem + 0.1vw, 0.9rem);
@@ -51,8 +40,6 @@
   --radius-s: 6px;
   --radius-m: 14px;
   --radius-pill: 999px;
-  --shadow-soft: 0 1px 2px rgb(46 28 19 / 0.06), 0 8px 24px -8px rgb(46 28 19 / 0.18);
-  --shadow-lift: 0 2px 4px rgb(46 28 19 / 0.08), 0 18px 40px -14px rgb(46 28 19 / 0.32);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --header-h: 72px;
@@ -62,7 +49,7 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 1rem); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--bg);
@@ -76,14 +63,14 @@ body {
 }
 img, svg, canvas, video { display: block; max-width: 100%; }
 img { height: auto; }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 400; line-height: 1.05; letter-spacing: -0.015em; text-wrap: balance; margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 750; font-stretch: 82%; line-height: 0.95; letter-spacing: -0.025em; text-wrap: balance; margin: 0; }
 p { margin: 0; text-wrap: pretty; }
-a { color: var(--blue-700); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a { color: var(--teal); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
-::selection { background: var(--berry-300); color: var(--cocoa-900); }
+::selection { background: #ffc4d3; color: var(--ink); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
-html { scrollbar-color: var(--cocoa-500) var(--cream-200); }
-input, textarea { caret-color: var(--berry-600); }
+html { scrollbar-color: var(--ink-soft) var(--mist); }
+input, textarea { caret-color: var(--accent); accent-color: var(--ink); }
 
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -91,7 +78,7 @@ input, textarea { caret-color: var(--berry-600); }
 }
 .skip-link {
   position: absolute; left: var(--space-m); top: -100px; z-index: 100;
-  background: var(--cocoa-900); color: var(--cream-50); padding: var(--space-s) var(--space-m);
+  background: var(--ink); color: #fff; padding: var(--space-s) var(--space-m);
   border-radius: var(--radius-s); text-decoration: none; font-weight: 600;
 }
 .skip-link:focus { top: var(--space-m); }
@@ -100,26 +87,16 @@ input, textarea { caret-color: var(--berry-600); }
 
 /* ---------- Buttons ---------- */
 .btn {
-  --btn-bg: var(--accent);
-  --btn-fg: var(--cream-50);
   display: inline-flex; align-items: center; justify-content: center; gap: 0.55em;
-  min-height: 48px; padding: 0.7em 1.35em;
-  border-radius: var(--radius-pill); border: 1.5px solid transparent;
-  background: var(--btn-bg); color: var(--btn-fg);
-  font: 600 var(--step-0)/1.1 var(--font-body); letter-spacing: 0.005em;
+  min-height: 52px; padding: 0.7em 1.6em; border: 0; border-radius: 999px;
+  background: var(--accent); color: #fff; font: 650 1.05rem/1.1 var(--font-body);
   text-decoration: none; cursor: pointer; white-space: nowrap;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 16px -6px rgb(143 34 70 / 0.55);
-  transition: background-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out), translate 220ms var(--ease-out);
-  will-change: translate;
+  transition: background-color 180ms var(--ease-out), scale 180ms var(--ease-out);
 }
-.btn:hover { --btn-bg: var(--berry-700); box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, 0 10px 22px -8px rgb(143 34 70 / 0.6); }
-.btn:active { translate: 0 1px; }
-.btn--ghost {
-  --btn-bg: transparent; --btn-fg: var(--ink);
-  border-color: color-mix(in oklab, var(--cocoa-800) 35%, transparent);
-  box-shadow: none;
-}
-.btn--ghost:hover { --btn-bg: var(--cream-50); border-color: var(--cocoa-800); box-shadow: none; }
+.btn:hover { background: var(--accent-deep); }
+.btn:active { scale: 0.975; }
+.btn--light { background: #fff; color: var(--ink); }
+.btn--light:hover { background: #d9edf0; }
 .btn svg { width: 1.15em; height: 1.15em; flex: none; }
 
 @media (prefers-reduced-motion: reduce) {

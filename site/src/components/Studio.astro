@@ -1,0 +1,157 @@
+---
+// The cake studio: choose, and the cake changes. A plain form underneath, so choices still read without the picture.
+import "@fontsource/caveat/700.css";
+import { ICING, ACCENT, DRIP, LINER, SPONGE, FILLING, SHAPES, FINISH, BORDER, TOP, PIPING, CUPTOP, START } from "../data/designer.js";
+import { orderHref } from "../config";
+type Pairs = string[][];
+const tabs = [["shape", "Shape"], ["icing", "Icing"], ["piping", "Piping"], ["top", "On top"], ["words", "Writing"], ["inside", "Inside"]];
+const cupTabs = [["c-icing", "Frosting"], ["c-top", "On top"], ["c-inside", "Cake"], ["c-count", "How many"]];
+const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list, name, legend, pick });
+---
+<section class="studio" id="design" aria-labelledby="studio-title" data-studio>
+  <div class="studio__head">
+    <h2 id="studio-title">Design your cake</h2>
+    <div class="studio__kind" role="radiogroup" aria-label="What are you making?">
+      <label><input type="radio" name="kind" value="cake" form="studio-form" checked /><span>Cake</span></label>
+      <label><input type="radio" name="kind" value="cups" form="studio-form" /><span>Cupcakes</span></label>
+    </div>
+  </div>
+
+  <div class="studio__view">
+    <canvas class="studio__cake" width="832" height="832" role="img" aria-label="Your cake"></canvas>
+    <canvas class="studio__slice" width="420" height="420" role="img" aria-label="A slice, showing the flavor and filling"></canvas>
+    <p class="studio__wait" role="status">Putting your cake together</p>
+  </div>
+
+  <form class="studio__panel" id="studio-form" action={orderHref}>
+    <fieldset class="studio__starts" data-for="cake"><legend>Start from</legend>
+      {Object.keys(START).map((n) => <button type="button" data-start={n}>{n}</button>)}
+    </fieldset>
+
+    {[["cake", tabs], ["cups", cupTabs]].map(([kind, list]) => (
+      <div class="studio__tabs" role="tablist" aria-label="Choices" data-for={kind} hidden={kind !== "cake"}>
+        {(list as Pairs).map(([id, label], i) => <button type="button" role="tab" id={`t-${id}`} aria-controls={`p-${id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{label}</button>)}
+      </div>
+    ))}
+
+    <div class="studio__choices">
+      {([
+        ["shape", [on(SHAPES, "shape", "Shape", "round1")]],
+        ["icing", [on(ICING, "icing", "Color", "#f9c6d3"), on(FINISH, "finish", "Finish", "smooth"), on(DRIP, "drip", "Drip", "")]],
+        ["piping", [on(BORDER, "border", "Border", "shell"), on(ACCENT, "bcol", "Border color", "#fdf8ef")]],
+        ["top", [on(TOP, "top", "Decoration", "rosettes"), on(ACCENT, "tcol", "Flower color", "#f48aae")]],
+        ["words", []],
+        ["inside", [on(SPONGE, "sponge", "Cake", "#efcf92"), on(FILLING, "filling", "Filling", "#c42d4d")]],
+        ["c-icing", [on(ICING, "c_icing", "Color", "#f9c6d3"), on(PIPING, "pipe", "Style", "swirl")]],
+        ["c-top", [on(CUPTOP, "cuptop", "Topping", "sprinkles"), on(LINER, "liner", "Paper case", "#ffffff")]],
+        ["c-inside", [on(SPONGE, "c_sponge", "Flavor", "#efcf92")]],
+        ["c-count", [on([["6", "6"], ["12", "12"], ["24", "24"], ["36", "36"], ["48", "48"]], "count", "Cupcakes", "12")]],
+      ] as [string, { list: Pairs; name: string; legend: string; pick: string }[]][]).map(([id, sets], i) => (
+        <div role="tabpanel" id={`p-${id}`} aria-labelledby={`t-${id}`} hidden={i !== 0} tabindex="-1">
+          {sets.map((s) => (
+            <fieldset data-set={s.name}>
+              <legend>{s.legend}{s.list[1][0].startsWith("#") && <output data-name={s.name}>{s.list.find((x) => x[0] === s.pick)?.[1]}</output>}</legend>
+              {s.list.map(([v, n]) => s.list[1][0].startsWith("#")
+                ? <label class:list={["dab", !v && "dab--none"]} style={v ? `--c:${v}` : undefined} title={n}><input type="radio" name={s.name} value={v} checked={v === s.pick} data-label={n} /><span class="visually-hidden">{n}</span></label>
+                : <label class="pick"><input type="radio" name={s.name} value={v} checked={v === s.pick} data-label={n} /><span>{n}</span></label>)}
+            </fieldset>
+          ))}
+          {id === "words" && <>
+            <label class="studio__words">Piped on the cake<input type="text" name="msg" maxlength="28" value="Happy Birthday" autocomplete="off" /></label>
+            <fieldset data-set="mcol"><legend>Writing color<output data-name="mcol">Red</output></legend>
+              {ACCENT.map(([v, n]) => <label class="dab" style={`--c:${v}`} title={n}><input type="radio" name="mcol" value={v} checked={v === "#d92b45"} data-label={n} /><span class="visually-hidden">{n}</span></label>)}
+            </fieldset>
+            <label class="pick pick--check"><input type="checkbox" name="candles" /><span>Add candles</span></label>
+          </>}
+        </div>
+      ))}
+    </div>
+
+    <div class="studio__done">
+      <p data-summary aria-live="polite"></p>
+      <button type="submit" class="btn">Get a quote for this</button>
+    </div>
+  </form>
+</section>
+
+<style>
+  .studio {
+    --tint: #fbdfe7;
+    position: relative; min-height: 100svh; display: grid; align-items: stretch;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(380px, 33vw, 520px);
+    grid-template-areas: "view head" "view panel"; column-gap: clamp(0rem, 2vw, 3rem);
+    padding: calc(var(--header-h) + 1.25rem) var(--gutter) 1.5rem 0;
+    background: var(--tint); transition: background-color 600ms var(--ease-out); overflow: hidden;
+  }
+  .studio [hidden] { display: none; }
+  .studio__head { grid-area: head; }
+  h2 { font-size: clamp(2.3rem, 1.3rem + 2.5vw, 3.9rem); }
+  .studio__kind { display: inline-flex; margin-top: 1rem; padding: 4px; border-radius: 999px; background: rgb(16 40 45 / 0.1); }
+  .studio__kind label { position: relative; cursor: pointer; }
+  .studio__kind span { display: grid; place-items: center; min-height: 44px; padding: 0 1.4rem; border-radius: 999px; font-weight: 650; transition: background-color 200ms var(--ease-out); }
+  .studio__kind input, .dab input, .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .studio__kind input:checked + span { background: var(--ink); color: #fff; }
+
+  .studio__view { grid-area: view; position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; }
+  .studio__cake { width: min(100%, calc(100svh - var(--header-h) - 1rem), 1000px); aspect-ratio: 1; height: auto; transition: opacity 180ms var(--ease-out), scale 520ms var(--ease-out); }
+  .studio__cake.swap { opacity: 0; scale: 0.965; transition-duration: 130ms; }
+  .studio__slice { position: absolute; right: 0; bottom: 0; width: clamp(130px, 21vw, 330px); height: auto; aspect-ratio: 1; opacity: 0; translate: 24px 0; transition: opacity 260ms var(--ease-out), translate 520ms var(--ease-out); pointer-events: none; }
+  .studio__slice.on { opacity: 1; translate: 0; }
+  .studio__wait { position: absolute; font-weight: 600; }
+  .studio__wait:empty { display: none; }
+
+  .studio__panel { grid-area: panel; display: flex; flex-direction: column; min-width: 0; margin-top: 0.6rem; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  legend { float: left; width: 100%; display: flex; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0; font-weight: 650; }
+  legend + * { clear: both; }
+  legend output { font-weight: 450; }
+  .studio__starts { align-items: center; gap: 4px 14px; }
+  .studio__starts legend { width: auto; margin: 0; }
+  .studio__starts button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: 500 1rem/1 var(--font-body); text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: rgb(16 40 45 / 0.4); cursor: pointer; }
+  .studio__starts button:hover { text-decoration-color: currentColor; }
+
+  .studio__tabs { display: flex; flex: none; margin-top: 0.25rem; border-bottom: 1.5px solid rgb(16 40 45 / 0.2); overflow-x: auto; scrollbar-width: none; }
+  .studio__tabs button { flex: 1 0 auto; min-height: 48px; padding: 0 0.7rem; border: 0; background: none; color: var(--ink); font: 600 1rem/1 var(--font-body); cursor: pointer; box-shadow: inset 0 0 0 transparent; transition: box-shadow 200ms var(--ease-out); }
+  .studio__tabs button:hover { box-shadow: inset 0 -3px 0 rgb(16 40 45 / 0.25); }
+  .studio__tabs [aria-selected="true"] { box-shadow: inset 0 -3px 0 var(--ink); }
+  .studio__choices { flex: 1; padding-block: 1.25rem; min-height: 12.5rem; }
+  [role="tabpanel"] { display: grid; gap: 1.5rem; align-content: start; }
+  .dab, .pick { position: relative; display: block; border-radius: 999px; }
+  .dab { width: 46px; height: 46px; background: var(--c); box-shadow: inset 0 0 0 1.5px rgb(16 40 45 / 0.18); transition: box-shadow 160ms var(--ease-out); }
+  .dab--none { background: linear-gradient(135deg, #fff 47%, var(--accent) 47% 53%, #fff 53%); }
+  .dab:hover { box-shadow: inset 0 0 0 1.5px rgb(16 40 45 / 0.5); }
+  .dab:has(:checked) { box-shadow: 0 0 0 3px var(--tint), 0 0 0 6px var(--ink); margin-inline: 3px; }
+  .pick span { display: grid; place-items: center; min-height: 46px; padding: 0 1.1rem; border-radius: 999px; background: rgb(255 255 255 / 0.72); font-weight: 600; transition: background-color 160ms var(--ease-out); }
+  .pick:hover span { background: #fff; }
+  .pick :checked + span { background: var(--ink); color: #fff; }
+  .pick--check { justify-self: start; }
+  :is(.dab, .pick, .studio__kind label):has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 7px; }
+  .pick:has(:focus-visible), .studio__kind label:has(:focus-visible) { outline-offset: 2px; }
+  .studio__words { display: grid; gap: 0.5rem; font-weight: 650; }
+  .studio__words input { min-height: 56px; padding: 0 1rem; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: 500 1.25rem/1 var(--font-body); width: 100%; }
+  .is-off { opacity: 0.45; pointer-events: none; }
+
+  .studio__done { display: grid; gap: 1rem; padding-top: 1.1rem; border-top: 1.5px solid rgb(16 40 45 / 0.2); }
+  .studio__done p { min-height: 4.2em; line-height: 1.4; }
+  .studio__done .btn { min-height: 60px; font-size: 1.15rem; }
+
+  @media (max-width: 960px) {
+    .studio { grid-template: auto auto auto / minmax(0, 1fr); grid-template-areas: "head" "view" "panel"; padding: calc(var(--header-h) + 1rem) 0 1.5rem; }
+    .studio__head, .studio__panel { padding-inline: var(--gutter); }
+    .studio__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .studio__kind { margin: 0; }
+    .studio__view { position: sticky; top: var(--header-h); z-index: 1; margin-top: 0.5rem; background: var(--tint); transition: background-color 600ms var(--ease-out); }
+    .studio__cake { width: min(92vw, 44svh); }
+    .studio__slice { right: 2vw; width: min(34vw, 20svh); }
+    .studio__panel { margin-top: 0; }
+    .studio__choices { min-height: 15rem; }
+    .studio__done p { min-height: 0; }
+    .studio__starts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .studio__starts > * { flex: none; }
+  }
+  @media (max-width: 960px) and (max-height: 520px) { .studio__view { position: relative; top: 0; } .studio__cake { width: 80svh; } }
+</style>
+
+<script>
+  import "../scripts/studio.js";
+</script>
