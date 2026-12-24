@@ -80,8 +80,8 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
     position: relative; min-height: 100svh; display: grid; align-items: stretch;
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(380px, 33vw, 520px);
     grid-template-areas: "view head" "view panel"; column-gap: clamp(0rem, 2vw, 3rem);
-    padding: calc(var(--header-h) + 1.25rem) var(--gutter) 1.5rem 0;
-    background: var(--tint); transition: background-color 600ms var(--ease-out); overflow: hidden;
+    padding: calc(var(--header-h) + 1.25rem) var(--gutter) 0.5rem 0;
+    background: var(--tint); transition: background-color 600ms var(--ease-out); overflow: clip;
   }
   .studio [hidden] { display: none; }
   .studio__head { grid-area: head; }
@@ -93,6 +93,7 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
   .studio__kind input:checked + span { background: var(--ink); color: #fff; }
 
   .studio__view { grid-area: view; position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; }
+  .studio__cake, .studio__slice { clip-path: inset(1%); }
   .studio__cake { width: min(100%, calc(100svh - var(--header-h) - 1rem), 1000px); aspect-ratio: 1; height: auto; transition: opacity 180ms var(--ease-out), scale 520ms var(--ease-out); }
   .studio__cake.swap { opacity: 0; scale: 0.965; transition-duration: 130ms; }
   .studio__slice { position: absolute; right: 0; bottom: 0; width: clamp(130px, 21vw, 330px); height: auto; aspect-ratio: 1; opacity: 0; translate: 24px 0; transition: opacity 260ms var(--ease-out), translate 520ms var(--ease-out); pointer-events: none; }
@@ -104,6 +105,7 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   legend { float: left; width: 100%; display: flex; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0; font-weight: 650; }
   legend + * { clear: both; }
+  fieldset:has(.dab) { gap: 6px; }
   legend output { font-weight: 450; }
   .studio__starts { align-items: center; gap: 4px 14px; }
   .studio__starts legend { width: auto; margin: 0; }
@@ -117,7 +119,7 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
   .studio__choices { flex: 1; padding-block: 1.25rem; min-height: 12.5rem; }
   [role="tabpanel"] { display: grid; gap: 1.5rem; align-content: start; }
   .dab, .pick { position: relative; display: block; border-radius: 999px; }
-  .dab { width: 46px; height: 46px; background: var(--c); box-shadow: inset 0 0 0 1.5px rgb(16 40 45 / 0.18); transition: box-shadow 160ms var(--ease-out); }
+  .dab { width: 40px; height: 40px; background: var(--c); box-shadow: inset 0 0 0 1.5px rgb(16 40 45 / 0.18); transition: box-shadow 160ms var(--ease-out); }
   .dab--none { background: linear-gradient(135deg, #fff 47%, var(--accent) 47% 53%, #fff 53%); }
   .dab:hover { box-shadow: inset 0 0 0 1.5px rgb(16 40 45 / 0.5); }
   .dab:has(:checked) { box-shadow: 0 0 0 3px var(--tint), 0 0 0 6px var(--ink); margin-inline: 3px; }
@@ -131,7 +133,7 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
   .studio__words input { min-height: 56px; padding: 0 1rem; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: 500 1.25rem/1 var(--font-body); width: 100%; }
   .is-off { opacity: 0.45; pointer-events: none; }
 
-  .studio__done { display: grid; gap: 1rem; padding-top: 1.1rem; border-top: 1.5px solid rgb(16 40 45 / 0.2); }
+  .studio__done { position: sticky; bottom: 0; background: var(--tint); transition: background-color 600ms var(--ease-out); display: grid; gap: 1rem; padding-block: 1.1rem 1rem; border-top: 1.5px solid rgb(16 40 45 / 0.2); }
   .studio__done p { min-height: 4.2em; line-height: 1.4; }
   .studio__done .btn { min-height: 60px; font-size: 1.15rem; }
 
@@ -145,6 +147,9 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
     .studio__slice { right: 2vw; width: min(34vw, 20svh); }
     .studio__panel { margin-top: 0; }
     .studio__choices { min-height: 15rem; }
+    .dab { width: 46px; height: 46px; }
+    fieldset:has(.dab) { gap: 9px; }
+    .studio__done { position: static; }
     .studio__done p { min-height: 0; }
     .studio__starts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .studio__starts > * { flex: none; }

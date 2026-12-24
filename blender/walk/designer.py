@@ -193,7 +193,7 @@ def main():
             for k, L in P.items():
                 for o in L:
                     for q in [o, *o.children_recursive]: on = k in show or k in hold or k in unseen; q.hide_render = not on; q.is_holdout = k in hold; q.visible_camera = k not in unseen
-            floor.hide_render = False; floor.visible_camera = catch; s.render.filepath = p; bpy.ops.render.render(write_still=True); print("PART", shape, name, flush=True)
+            floor.hide_render = False; floor.visible_camera = catch; bpy.data.lights['rim'].energy = 1 if shape == 'sheet' and name == 'stage' else 9; s.render.filepath = p; bpy.ops.render.render(write_still=True); print("PART", shape, name, flush=True)
         if shape == "cups":
             F = ["f_swirl"]; shot("stage", ["stand"], ["liner", "crumb", *F], catch=True); shot("liner", ["liner"], ["crumb", *F], ["stand"]); shot("crumb", ["crumb"], ["liner", *F], ["stand"])
             for k in ("swirl", "rose"):
