@@ -10,7 +10,7 @@ import OrderForm from "./OrderForm.astro";
   <script is:inline>{ const w = document.getElementById("shop"); w.classList.add("walk--on"); addEventListener("load", () => { if (!("live" in w.dataset)) { w.classList.add("walk--still"); document.getElementById("walk-go").style.display = "none"; } }); }</script>
   <div class="walk__pin">
   <picture id="walk-still">
-    <source media="(max-aspect-ratio: 1/1)" srcset="/walk/poster-phone.webp" width="780" height="1688" />
+    <source media="(max-aspect-ratio: 1/1)" srcset="/walk/poster-phone.webp" width="1080" height="2338" />
     <img src="/walk/poster.webp" width="1920" height="1080" alt="Baby Blues Bakery from the sidewalk: turquoise wood siding, a white door, a chalkboard and the blue eye sign in the window." fetchpriority="high" />
   </picture>
   <div id="walk-stage" tabindex="0" role="application" data-order={orderHref} aria-label="The shop. Scroll to walk. Drag or use the left and right arrow keys to look around. Tab moves through what you can see.">

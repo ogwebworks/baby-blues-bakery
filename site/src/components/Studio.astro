@@ -164,7 +164,7 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
   fieldset:has(.dab) { gap: 4px; }
   legend output { font-weight: 450; }
   fieldset:first-child:last-child > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .studio__starts { align-items: center; gap: 2px 14px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .studio__starts { flex: none; align-items: center; gap: 2px 14px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } /* never squeezed: it would slide under the tabs */
   .studio__starts > * { flex: none; }
   .studio__starts legend { width: auto; margin: 0; }
   .studio__starts button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: 500 1rem/1 var(--font-body); text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: rgb(29 35 80 / 0.4); cursor: pointer; }
@@ -208,6 +208,17 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
   .studio__done { flex: none; display: grid; gap: 0.8rem; margin-inline: calc(-1 * clamp(1.1rem, 1.6vw, 1.75rem)); padding: 0.9rem clamp(1.1rem, 1.6vw, 1.75rem) clamp(1.1rem, 1.6vw, 1.5rem); border-radius: 0 0 34px 34px; background: var(--mist); }
   .studio__done p { min-height: 4.05em; line-height: 1.35; }
   .studio__done .btn { min-height: 60px; font-size: 1.15rem; }
+
+  @media (min-width: 961px) and (max-height: 700px) { /* a low window: tighter rows, so the order button always shows */
+    .studio__side { padding-top: 0.9rem; }
+    .studio__head { flex-wrap: nowrap; } .studio__head h2 { font-size: clamp(1.2rem, 1.85vw, 1.45rem); white-space: nowrap; }
+    .studio__kind span { min-height: 36px; padding: 0 0.85rem; }
+    .studio__panel { margin-top: 0.1rem; }
+    .studio__choices { min-height: 7rem; padding-block: 0.7rem; }
+    .studio__done { padding-block: 0.7rem 0.8rem; gap: 0.5rem; } .studio__done .btn { min-height: 48px; }
+    .studio__done p { min-height: 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  }
+  @media (min-width: 961px) and (max-height: 580px) { .studio__starts, .studio__done p { display: none; } }
 
   @media (max-width: 960px) {
     /* cake above, card below, both always in view */

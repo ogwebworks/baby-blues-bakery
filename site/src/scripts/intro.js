@@ -5,7 +5,7 @@ const root=document.documentElement, box=document.getElementById('intro');
 if(root.classList.contains('intro')) enter(); 
 function enter(){
   const $=s=>box.querySelector(s), eye=$('[data-eye]'), sign=$('.intro__sign'), lash=$('.intro__big'), word=$('.intro__word'), shop=$('.intro__shop'), rim=$('.intro__rim'), R=rig(eye), {min,max,exp,pow,hypot,sin,PI}=Math, clamp=(v,a=0,b=1)=>min(b,max(a,v));
-  const born=performance.now(), LEAST=1400, MOST=6000, BIG=2.6; let loaded=0, enough=false, level=0, open=0, vel=0, want=0, lx=0, ly=8, tx=0, ty=8, wide=27, twide=27, woke=0, hurry=false, last=born, geo=null, trip=0, gone=false;
+  const born=performance.now(), LEAST=1400, MOST=3200, BIG=2.6; let loaded=0, enough=false, level=0, open=0, vel=0, want=0, lx=0, ly=8, tx=0, ty=8, wide=27, twide=27, woke=0, hurry=false, last=born, geo=null, trip=0, gone=false;
   root.dataset.entering=''; scrollTo(0,0); R.lids(0); R.look(0,8);
   addEventListener('loading',e=>{ loaded=e.detail.share; enough=e.detail.enough });
   // scrolling or tapping means "let me in": go as soon as the first stretch is there

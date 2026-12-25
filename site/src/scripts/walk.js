@@ -29,23 +29,23 @@ let gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-
 cv.addEventListener('webglcontextlost',()=>{ gl=null; tex={}; dirty=true });
 function setup(){ const sh=(t,s)=>{const o=gl.createShader(t); gl.shaderSource(o,s); gl.compileShader(o); return o}, p=gl.createProgram();
   gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 q;void main(){q=a;gl_Position=vec4(a,0.,1.);}'));
-  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision highp float;varying vec2 q;uniform vec3 r,u,f;uniform vec2 k;uniform float m;uniform sampler2D a,b;vec3 s(sampler2D t,vec2 c){return texture2D(t,c).rgb;}void main(){vec3 d=normalize(f+r*q.x*k.x+u*q.y*k.y);vec2 c=vec2(.5+atan(d.x,d.y)*.15915494,.5-asin(clamp(d.z,-1.,1.))*.31830989);gl_FragColor=vec4(m<1.?mix(s(b,c),s(a,c),m):s(a,c),1.);}'));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision highp float;varying vec2 q;uniform vec3 r,u,f;uniform vec2 k;uniform float m,e;uniform sampler2D a,b;vec3 s(sampler2D t,vec2 c){vec3 o=texture2D(t,c).rgb,n=texture2D(t,c+vec2(e,0.)).rgb+texture2D(t,c-vec2(e,0.)).rgb+texture2D(t,c+vec2(0.,e+e)).rgb+texture2D(t,c-vec2(0.,e+e)).rgb;return clamp(o+(o-n*.25)*.9,0.,1.);}void main(){vec3 d=normalize(f+r*q.x*k.x+u*q.y*k.y);vec2 c=vec2(.5+atan(d.x,d.y)*.15915494,.5-asin(clamp(d.z,-1.,1.))*.31830989);gl_FragColor=vec4(m<1.?mix(s(b,c),s(a,c),m):s(a,c),1.);}'));
   gl.linkProgram(p); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p,0,'a'); gl.vertexAttribPointer(gl.getAttribLocation(p,'a'),2,gl.FLOAT,false,0,0);
-  U=Object.fromEntries(['r','u','f','k','m','a','b'].map(n=>[n,gl.getUniformLocation(p,n)])); gl.uniform1i(U.a,0); gl.uniform1i(U.b,1) }
+  U=Object.fromEntries(['r','u','f','k','m','e','a','b'].map(n=>[n,gl.getUniformLocation(p,n)])); gl.uniform1i(U.a,0); gl.uniform1i(U.b,1) }
 const small=()=>gl.getParameter(gl.MAX_TEXTURE_SIZE)<8192||(matchMedia('(pointer:coarse)').matches&&min(screen.width,screen.height)<900);
-// Downloads go two at a time, what you will walk through next first.
-const jobs=[]; let live=0, here=0, spared=false; const entering=()=>document.documentElement.classList.contains('intro');
+// Big files come one at a time, what you will walk through next first; the light copies three at a time. One that hangs for nine seconds stops holding up the rest.
+const jobs=[], light=/\/l[ah]?\/|json/; let live=0, late=0, here=0, spared=false; const entering=()=>document.documentElement.classList.contains('intro');
 function get(url,rank){ return new Promise((res,rej)=>{ jobs.push({url,rank,res,rej,k:0}); pump() }) }
-function pump(){ while(live<(entering()?3:2)&&jobs.length){ let b=0; jobs.forEach((j,i)=>{ if(j.rank()<jobs[b].rank()) b=i }); const [j]=jobs.splice(b,1); live++; (async()=>{ const r=await fetch(j.url); if(!r.ok) throw 0; return r.blob() })().then(j.res,()=>{ if(++j.k<3) setTimeout(()=>{ jobs.push(j); pump() },500*j.k); else j.rej(new Error(j.url)) }).finally(()=>{ live--; pump(); if(!live&&!jobs.length&&!spared&&!entering()&&started&&!navigator.connection?.saveData){ spared=true; dispatchEvent(new Event('spare')) } }) } }
+function pump(){ while(jobs.length){ let b=0; jobs.forEach((j,i)=>{ if(j.rank()<jobs[b].rank()) b=i }); if(live-late>=(light.test(jobs[b].url)?3:1)) return; const [j]=jobs.splice(b,1); let slow=0; live++; const tm=setTimeout(()=>{ slow=1; late++; pump() },9000); (async()=>{ const r=await fetch(j.url); if(!r.ok) throw 0; return r.blob() })().then(j.res,()=>{ if(++j.k<3) setTimeout(()=>{ jobs.push(j); pump() },500*j.k); else j.rej(new Error(j.url)) }).finally(()=>{ clearTimeout(tm); live--; late-=slow; pump(); if(!live&&!jobs.length&&!spared&&!entering()&&started&&!navigator.connection?.saveData){ spared=true; dispatchEvent(new Event('spare')) } }) } }
 const pics={}; // decoded pictures waiting to be shown
-function pano(n){ if(!gl||tex[n]||pics[n]) return Promise.resolve(); return wait[n]??=(async()=>{ const e=EDGE.indexOf(n), b=await get(`/walk/p/${n}${T.small&&small()?'-s':''}.webp`,()=>(entering()?9:1.6)+2*abs(e-here)); pics[n]=await createImageBitmap(b) })().finally(()=>{ delete wait[n] }) }
-function hang(n){ if(tex[n]) return true; if(!gl) return false; const im=pics[n]; if(!im) return false; const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im); for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v); im.close(); delete pics[n]; tex[n]=t; dirty=true;
+function pano(n){ if(!gl||tex[n]||pics[n]) return Promise.resolve(); return wait[n]??=(async()=>{ const e=EDGE.indexOf(n), b=await get(`/walk/p/${n}${T.small&&small()?'-s':''}.webp`,()=>entering()?99:e===here&&!OUT.includes(n)&&performance.now()-moved>900?4.5:20+2*abs(e-here)); pics[n]=await createImageBitmap(b); pics[n].texel=1/pics[n].width })().finally(()=>{ delete wait[n] }) }
+function hang(n){ if(tex[n]) return true; if(!gl) return false; const im=pics[n]; if(!im) return false; const t=gl.createTexture(); t.texel=im.texel; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im); for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v); im.close(); delete pics[n]; tex[n]=t; dirty=true;
   for(const o in tex) if(o!==n&&abs(EDGE.indexOf(o)-EDGE.indexOf(n))>1){ gl.deleteTexture(tex[o]); delete tex[o] } return true }
 function basis(){ const f=[sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),sin(pitch)], r=[cos(yaw),-sin(yaw),0], u=[-sin(yaw)*sin(pitch),-cos(yaw)*sin(pitch),cos(pitch)]; return {f,r,u} }
 function lens(){ const t=tan(T.fov*PI/360), a=W/H; return a>16/9?{x:t*16/9*zoom,y:t*16/9/a*zoom}:{x:t*a*zoom,y:t*zoom} } // same crop as the walking video, so they line up
 let shown='', lit=false;
 function draw(){ const {f,r,u}=basis(), k=lens(), t=gl&&tex[at]; if(!t) return cards(f,r,u,k); shown=at; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,t);
-  gl.uniform3fv(U.f,f); gl.uniform3fv(U.r,r); gl.uniform3fv(U.u,u); gl.uniform2f(U.k,k.x,k.y); gl.uniform1f(U.m,1); gl.drawArrays(gl.TRIANGLES,0,3); if(!lit){ lit=true; $('still').classList.add('off') } cards(f,r,u,k) }
+  gl.uniform3fv(U.f,f); gl.uniform3fv(U.r,r); gl.uniform3fv(U.u,u); gl.uniform2f(U.k,k.x,k.y); gl.uniform1f(U.m,1); gl.uniform1f(U.e,t.texel); gl.drawArrays(gl.TRIANGLES,0,3); if(!lit){ lit=true; $('still').classList.add('off') } cards(f,r,u,k) }
 function fit(){ W=stage.clientWidth; H=stage.clientHeight; if(!gl) return; const d=min(devicePixelRatio||1,2); cv.width=W*d; cv.height=H*d; gl.viewport(0,0,cv.width,cv.height); dirty=true }
 
 // ---- floating cards
@@ -74,9 +74,12 @@ let tipT; function tip(s,ms=2600){ $('tip').textContent=s; $('tip').className=''
 const turn=(a,b)=>{ let d=(b-a)%(2*PI); if(d>PI) d-=2*PI; if(d<-PI) d+=2*PI; return d }, aimAt=d=>[atan2(d[0],d[1]),asin(d[2])], ease=x=>x*x*(3-2*x);
 function swing(y,p,ms){ const y0=yaw,p0=pitch,z0=zoom,dy=turn(yaw,y),t0=performance.now(); vy=vp=0; if(calm||abs(dy)+abs(p-p0)+abs(z0-1)<.004){ yaw=y; pitch=p; zoom=1; dirty=true; return Promise.resolve() } ms=min(ms,260+abs(dy)*380); return new Promise(r=>{ (function s(t){ const k=ease(min(1,max(0,(t-t0)/ms))); yaw=y0+dy*k; pitch=p0+(p-p0)*k; zoom=z0+(1-z0)*k; dirty=true; k<1?requestAnimationFrame(s):r() })(t0) }) }
 function face(n){ const b=boxOf(n), e=T.stops[at].at, d=[b[0]-e[0],b[1]-e[1],b[2]-e[2]], l=hypot(...d); swing(atan2(d[0],d[1]),asin(d[2]/l),500) }
-// One small video per stretch, held on the frame the scrollbar points at. A light copy comes first so you can walk at once; the sharp one takes its place when it is in.
+// One small video per stretch, held on the frame the scrollbar points at. A light copy comes first so you can walk at once; the full HD one takes its place when it is in.
+// Newer formats carry full HD in fewer bytes: AV1 for most browsers, HEVC for iPhones, and plain H.264 for the rest or if a film won't play.
+const plays=c=>{ try{ return document.createElement('video').canPlayType(`video/mp4; codecs="${c}"`)==='probably' }catch(e){ return false } };
+let kind=plays('av01.0.08M.08')?'a':plays('hvc1.1.6.L120.90')?'h':'';
 const films={}, reel={}; // reel keeps the downloads, films the players near you
-const reach=i=>i<here?here-i+.5:i-here, fetchFilm=(i,d)=>reel[d+i]??=get(`/walk/${d}/${LEGS[i]}.mp4`,()=>d==='l'?reach(i)*(entering()?.25:1):2.2+2*reach(i)).then(b=>URL.createObjectURL(b));
+const reach=i=>i<here?here-i+.5:i-here, fetchFilm=(i,d)=>reel[d+i]??=get(`/walk/${d}${kind}/${LEGS[i]}.mp4`,()=>d==='l'?reach(i)*(entering()?.25:1):2.2+2*reach(i)).then(b=>URL.createObjectURL(b));
 // Phones hold a video back until it has been played once, so play it for a blink. Never wait for the answer: some browsers don't give one.
 const wake=v=>{ try{ v.play()?.then(()=>v.pause(),()=>{}) }catch(e){} };
 function player(F,u,sharp){ return new Promise((res,rej)=>{ const v=document.createElement('video'); let on=false; v.muted=v.playsInline=true; for(const a of ['muted','playsinline']) v.setAttribute(a,''); v.preload='auto'; v.setAttribute('aria-hidden','true'); v.tabIndex=-1; F.all.add(v); $('films').append(v);
@@ -85,14 +88,16 @@ function player(F,u,sharp){ return new Promise((res,rej)=>{ const v=document.cre
   for(const e of ['loadeddata','canplay','canplaythrough','playing','timeupdate']) v.addEventListener(e,up); v.onpause=()=>{ if(F.v===v) F.set=-1 }; v.onerror=()=>{ quit(F,v); rej(new Error('film')) }; v.src=u; v.load(); wake(v) }) }
 function quit(F,v){ F.all.delete(v); v.onerror=v.onseeked=v.onpause=null; v.pause(); v.remove(); v.removeAttribute('src'); v.load() }
 function film(i){ if(!LEGS[i]) return null; if(films[i]) return films[i]; const F=films[i]={i,v:null,all:new Set(),ready:false,sharp:false,at:-1,set:-1};
-  if(!reel['m'+i]?.done) fetchFilm(i,'l').then(u=>{ if(!F.gone&&!F.sharp) return player(F,u,false) }).catch(()=>{});
-  const full=fetchFilm(i,'m'); full.then(u=>{ full.done=true; if(!F.gone) return player(F,u,true) }).catch(()=>{}); return F }
+  if(!reel['m'+i]?.done) fetchFilm(i,'l').then(u=>{ if(!F.gone&&!F.sharp) return player(F,u,false) }).catch(e=>{ if(e?.message==='film') plain(i) });
+  const full=fetchFilm(i,'m'); full.then(u=>{ full.done=true; if(!F.gone) return player(F,u,true) }).catch(e=>{ if(e?.message==='film') plain(i) }); return F }
+function plain(i){ if(!kind) return; kind=''; for(const k in reel) delete reel[k]; for(const k in films) if(!films[k].ready) drop(k); film(i) } // this browser said it could play the newer format, and couldn't
 function drop(i){ const F=films[i]; if(!F) return; F.gone=true; for(const v of [...F.all]) quit(F,v); delete films[i] }
 for(const e of ['pointerup','touchend','keydown']) addEventListener(e,()=>{ for(const i in films) for(const v of films[i].all) if(v.readyState<2) wake(v) },{passive:true}); // a phone saving power only plays after a touch
 // the clips were filmed slowing to a halt at both ends; this evens the pace out so they join into one walk
 const PACE=[]; for(let k=0,u=0;k<=200;k++){ const q=k/200, want=.72*q+.28*ease(q), e=u=>.75*u*u*u*(u*(u*6-15)+10)+.25*u*u*(3-2*u); while(u<1&&e(u)<want) u+=.0005; PACE.push(min(1,u)) }
 const pace=(i,t)=>{ if(LEGS[i]==='open') return t; const x=min(1,max(0,t))*200, k=min(199,x|0); return PACE[k]+(PACE[k+1]-PACE[k])*(x-k) };
-function hold(F,i,t){ if(!F.v) return false; const len=(F.v.duration||0)-1/48, want=min(len,max(0,pace(i,t)*len))+.004; if(!F.v.seeking&&abs(want-F.set)>.009){ F.set=want; F.v.currentTime=want } return F.at>=0&&abs(F.at-want)<.15 }
+// Every other frame of a film is made up, to keep the motion smooth. Come to rest on one that was really rendered.
+function hold(F,i,t){ if(!F.v) return false; const len=(F.v.duration||0)-1/48, at=min(len,max(0,pace(i,t)*len)), want=(abs(target-pos)<.012?min(len,Math.round(at*24)/24):at)+.004; if(!F.v.seeking&&abs(want-F.set)>.009){ F.set=want; F.v.currentTime=want } return F.at>=0&&abs(F.at-want)<.15 }
 let front=-1; const show=i=>{ if(i===front) return; for(const k in films) if(films[k].v) films[k].v.style.opacity=+k===i?1:0; front=i; push(1); if(i>=0) $('still').classList.add('off') };
 // until the film for a stretch is in, the picture in front of you comes closer as you scroll, so the page always answers
 let near1=1; const push=z=>{ if(abs(z-near1)<.0005) return; near1=z; for(const e of ['still','films']) $(e).style.transform=z===1?'':`scale(${z})` };
@@ -156,7 +161,7 @@ $('mute').onclick=()=>noise(muted);
 $('go').onclick=()=>{ noise(true); walk('shop') };
 
 async function begin(){ if(gl) setup(); here=min(LEGS.length-1,where(scrollPos()).i); film(here); film(here+1); // the first steps before anything else
-  // while the way in plays: light copies of the whole walk, then the first stretch in full
-  if(entering()){ const want=LEGS.map((n,i)=>[fetchFilm(i,'l'),[.32,.12,.34,.21,.25,.26,.23][i]]); want.push([fetchFilm(0,'m'),.19]); const all=want.reduce((s,w)=>s+w[1],0); let got=0, near2=0; want.forEach(([p,w],i)=>p.catch(()=>{}).then(()=>{ got+=w; if(i<3) near2++; dispatchEvent(new CustomEvent('loading',{detail:{share:got/all,enough:near2===3}})) })) }
-  T=JSON.parse(await (await get('/walk/tour.json',()=>-1)).text()); addEventListener('resize',()=>{ fit(); draw() }); pos=target=last=scrollPos(); at=EDGE[where(pos).i]; started=true; wrap.dataset.walking=''; if(!calm) push(1+.4*pos); fit(); settle(EDGE.indexOf(at)); draw(); requestAnimationFrame(tick); $('go').disabled=false; $('go').textContent='Come in' }
+  // while the way in plays: light copies of the whole walk, then the first stretch in full HD. The numbers are megabytes
+  if(entering()){ const want=LEGS.map((n,i)=>[fetchFilm(i,'l'),[.41,.17,.36,.25,.26,.28,.27][i]]); want.push([fetchFilm(0,'m'),2.4]); const all=want.reduce((s,w)=>s+w[1],0); let got=0, near2=0; want.forEach(([p,w],i)=>p.catch(()=>{}).then(()=>{ got+=w; if(i<3) near2++; dispatchEvent(new CustomEvent('loading',{detail:{share:got/all,enough:near2===3}})) })) }
+  T=JSON.parse(await (await get('/walk/tour.json',()=>-1)).text()); addEventListener('resize',()=>{ fit(); draw() }); pos=target=last=scrollPos(); at=EDGE[where(pos).i]; started=true; wrap.dataset.walking=''; if(!navigator.connection?.saveData) LEGS.forEach((n,i)=>fetchFilm(i,'m').catch(()=>{})); if(!calm) push(1+.4*pos); fit(); settle(EDGE.indexOf(at)); draw(); requestAnimationFrame(tick); $('go').disabled=false; $('go').textContent='Come in' }
 begin().catch(()=>{ $('go').textContent='The walk could not load here'; wrap.classList.add('walk--still') });
