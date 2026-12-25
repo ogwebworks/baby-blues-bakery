@@ -27,7 +27,7 @@ if(make&&!calm){
     .to({},{duration:2},98);
   // the real designer takes over from the film once both show the same cake
   const over=()=>{ const p=tl.progress(); make.classList.toggle('make--building',p<.8); gsap.set(cv,{autoAlpha:p<.8?1:Math.max(0,1-(p-.8)/.025)}) }; tl.eventCallback('onUpdate',over);
-  new IntersectionObserver(([e],o)=>{ if(e.isIntersecting){ o.disconnect(); F.load(); step() } },{rootMargin:'250% 0px'}).observe(make);
+  new IntersectionObserver(([e],o)=>{ if(e.isIntersecting){ o.disconnect(); F.load(); step() } },{rootMargin:'250% 0px'}).observe(make); addEventListener('spare',()=>F.load(),{once:true}); // the walk is all in, so get this ready too
   side.addEventListener('focusin',()=>{ if(tl.progress()<.9) jump('design') });
   // the cake leans a little towards the pointer
   if(matchMedia('(hover:hover)').matches){ const cake=$('.studio__cake'), rx=gsap.quickTo(cake,'rotationX',{duration:.9,ease:'power3'}), ry=gsap.quickTo(cake,'rotationY',{duration:.9,ease:'power3'}); studio.addEventListener('pointermove',e=>{ ry((e.clientX/innerWidth-.4)*13); rx((.5-e.clientY/innerHeight)*7) }) }

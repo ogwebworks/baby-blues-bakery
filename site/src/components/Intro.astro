@@ -1,0 +1,66 @@
+---
+// The way in. The sign's eye sleeps while the walk loads and the name fills with icing (that is the real progress), then it wakes and you go in through the pupil.
+// Skipped for reduced motion, for links to a part of the page, and when you come back during the same visit.
+import Eye from "./Eye.astro";
+import { WORD, WORD_BOX } from "../data/mark.js";
+const wave = (y: number) => `M-700 ${y}${Array.from({ length: 10 }, () => "q350-150 700 0t700 0").join("")}V2400H-700Z`;
+---
+<script is:inline>
+  {
+    const root = document.documentElement, nav = performance.getEntriesByType("navigation")[0]; let been = null;
+    try { been = sessionStorage.getItem("been-in"); } catch {}
+    if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches && (!been || nav?.type === "reload")) {
+      root.classList.add("intro"); history.scrollRestoration = "manual";
+      setTimeout(() => { if (!root.dataset.entering) root.classList.remove("intro"); }, 11000); // never leave anyone at a closed door
+    }
+  }
+</script>
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro__sign">
+    <div class="intro__eye"><div class="intro__big"><Eye name="way" /></div></div>
+    <svg class="intro__word" viewBox={WORD_BOX}>
+      <defs><clipPath id="intro-word"><path d={WORD} /></clipPath></defs>
+      <g clip-path="url(#intro-word)">
+        <rect x="-30" y="-775" width="5336" height="1035" fill="#ead8ca" />
+        <g class="intro__level"><path class="intro__wave" d={wave(0)} fill="#a9d3f0" /><path class="intro__wave intro__wave--deep" d={wave(150)} fill="#1d2350" /></g>
+      </g>
+    </svg>
+  </div>
+  <div class="intro__shop"><picture><source media="(max-aspect-ratio: 1/1)" srcset="/walk/poster-phone.webp" /><img src="/walk/poster.webp" alt="" /></picture></div>
+  <div class="intro__rim"></div>
+</div>
+
+<style is:global>
+  .intro__sign, .intro__shop, .intro__rim { position: absolute; }
+  #intro { display: none; position: fixed; z-index: 100; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #f8efe6; touch-action: none; cursor: pointer; }
+  html.intro #intro { display: block; }
+  .intro__sign { left: 50%; top: calc(50% - (100lvh - 100svh) / 2); width: min(78vw, 82svh, 620px); translate: -50% -50%; }
+  .intro__eye { position: relative; width: 74%; aspect-ratio: 618 / 316; margin-inline: auto; }
+  /* drawn large and shown small, so it stays sharp as you go in */
+  .intro__big { position: absolute; left: 0; top: 0; width: 260%; transform-origin: 0 0; transform: scale(calc(1 / 2.6)); }
+  .intro__word { display: block; width: 100%; margin-top: 4%; overflow: visible; }
+  .intro__big, .intro__word { will-change: transform, opacity; }
+  .intro__level { transform: translateY(calc(260px - var(--full, 0) * 1300px)); }
+  .intro__wave { animation: intro-wave 1.5s linear infinite; }
+  .intro__wave--deep { animation-duration: 2.1s; animation-direction: reverse; }
+  .intro .eye__curls path { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: intro-curl 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) forwards; }
+  .intro .eye__curls path:nth-child(2) { animation-delay: 0.16s; } .intro .eye__curls path:nth-child(3) { animation-delay: 0.28s; } .intro .eye__curls path:nth-child(4) { animation-delay: 0.42s; } .intro .eye__curls path:nth-child(5) { animation-delay: 0.56s; }
+  .intro__shop { inset: 0; clip-path: circle(0); }
+  .intro__shop img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  .intro__rim { left: 0; top: 0; width: 200px; height: 200px; margin: -100px; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #0000 58%, #060b18cc 88%, #060b18 100%); }
+  .intro__shop, .intro__rim { will-change: transform; visibility: hidden; }
+  @keyframes intro-wave { to { transform: translateX(-700px); } }
+  @keyframes intro-curl { to { stroke-dashoffset: 0; } }
+
+  /* the page's own opening waits behind it, then comes in piece by piece */
+  .site-header--overlay, #walk-load h1 svg, #walk-load h1 span, #walk-load p, .walk__start > * { transition: opacity 0.7s, translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 1.1s cubic-bezier(0.6, 0, 0.2, 1), color 260ms, background-color 260ms, scale 160ms; }
+  #walk-load h1 svg { clip-path: inset(-30% -5% -40% -5%); }
+  #walk-load h1 span { transition-delay: 0.35s, 0.35s; } #walk-load p { transition-delay: 0.45s, 0.45s; }
+  html.intro .site-header--overlay { opacity: 0; translate: 0 -100%; }
+  html.intro #walk-load h1 svg { clip-path: inset(-30% 105% -40% -5%); }
+  html.intro :is(#walk-load h1 span, #walk-load p, .walk__start > *) { opacity: 0; translate: 0 36px; }
+</style>
+
+<script>
+  import "../scripts/intro.js";
+</script>

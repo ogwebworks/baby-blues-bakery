@@ -34,11 +34,11 @@ function setup(){ const sh=(t,s)=>{const o=gl.createShader(t); gl.shaderSource(o
   U=Object.fromEntries(['r','u','f','k','m','a','b'].map(n=>[n,gl.getUniformLocation(p,n)])); gl.uniform1i(U.a,0); gl.uniform1i(U.b,1) }
 const small=()=>gl.getParameter(gl.MAX_TEXTURE_SIZE)<8192||(matchMedia('(pointer:coarse)').matches&&min(screen.width,screen.height)<900);
 // Downloads go two at a time, what you will walk through next first.
-const jobs=[]; let live=0, here=0;
+const jobs=[]; let live=0, here=0, spared=false; const entering=()=>document.documentElement.classList.contains('intro');
 function get(url,rank){ return new Promise((res,rej)=>{ jobs.push({url,rank,res,rej,k:0}); pump() }) }
-function pump(){ while(live<2&&jobs.length){ let b=0; jobs.forEach((j,i)=>{ if(j.rank()<jobs[b].rank()) b=i }); const [j]=jobs.splice(b,1); live++; (async()=>{ const r=await fetch(j.url); if(!r.ok) throw 0; return r.blob() })().then(j.res,()=>{ if(++j.k<3) setTimeout(()=>{ jobs.push(j); pump() },500*j.k); else j.rej(new Error(j.url)) }).finally(()=>{ live--; pump() }) } }
+function pump(){ while(live<(entering()?3:2)&&jobs.length){ let b=0; jobs.forEach((j,i)=>{ if(j.rank()<jobs[b].rank()) b=i }); const [j]=jobs.splice(b,1); live++; (async()=>{ const r=await fetch(j.url); if(!r.ok) throw 0; return r.blob() })().then(j.res,()=>{ if(++j.k<3) setTimeout(()=>{ jobs.push(j); pump() },500*j.k); else j.rej(new Error(j.url)) }).finally(()=>{ live--; pump(); if(!live&&!jobs.length&&!spared&&!entering()&&started&&!navigator.connection?.saveData){ spared=true; dispatchEvent(new Event('spare')) } }) } }
 const pics={}; // decoded pictures waiting to be shown
-function pano(n){ if(!gl||tex[n]||pics[n]) return Promise.resolve(); return wait[n]??=(async()=>{ const e=EDGE.indexOf(n), b=await get(`/walk/p/${n}${T.small&&small()?'-s':''}.webp`,()=>1.6+2*abs(e-here)); pics[n]=await createImageBitmap(b) })().finally(()=>{ delete wait[n] }) }
+function pano(n){ if(!gl||tex[n]||pics[n]) return Promise.resolve(); return wait[n]??=(async()=>{ const e=EDGE.indexOf(n), b=await get(`/walk/p/${n}${T.small&&small()?'-s':''}.webp`,()=>(entering()?9:1.6)+2*abs(e-here)); pics[n]=await createImageBitmap(b) })().finally(()=>{ delete wait[n] }) }
 function hang(n){ if(tex[n]) return true; if(!gl) return false; const im=pics[n]; if(!im) return false; const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im); for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v); im.close(); delete pics[n]; tex[n]=t; dirty=true;
   for(const o in tex) if(o!==n&&abs(EDGE.indexOf(o)-EDGE.indexOf(n))>1){ gl.deleteTexture(tex[o]); delete tex[o] } return true }
 function basis(){ const f=[sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),sin(pitch)], r=[cos(yaw),-sin(yaw),0], u=[-sin(yaw)*sin(pitch),-cos(yaw)*sin(pitch),cos(pitch)]; return {f,r,u} }
@@ -76,7 +76,7 @@ function swing(y,p,ms){ const y0=yaw,p0=pitch,z0=zoom,dy=turn(yaw,y),t0=performa
 function face(n){ const b=boxOf(n), e=T.stops[at].at, d=[b[0]-e[0],b[1]-e[1],b[2]-e[2]], l=hypot(...d); swing(atan2(d[0],d[1]),asin(d[2]/l),500) }
 // One small video per stretch, held on the frame the scrollbar points at. A light copy comes first so you can walk at once; the sharp one takes its place when it is in.
 const films={}, reel={}; // reel keeps the downloads, films the players near you
-const reach=i=>i<here?here-i+.5:i-here, fetchFilm=(i,d)=>reel[d+i]??=get(`/walk/${d}/${LEGS[i]}.mp4`,()=>d==='l'?reach(i):2.2+2*reach(i)).then(b=>URL.createObjectURL(b));
+const reach=i=>i<here?here-i+.5:i-here, fetchFilm=(i,d)=>reel[d+i]??=get(`/walk/${d}/${LEGS[i]}.mp4`,()=>d==='l'?reach(i)*(entering()?.25:1):2.2+2*reach(i)).then(b=>URL.createObjectURL(b));
 // Phones hold a video back until it has been played once, so play it for a blink. Never wait for the answer: some browsers don't give one.
 const wake=v=>{ try{ v.play()?.then(()=>v.pause(),()=>{}) }catch(e){} };
 function player(F,u,sharp){ return new Promise((res,rej)=>{ const v=document.createElement('video'); let on=false; v.muted=v.playsInline=true; for(const a of ['muted','playsinline']) v.setAttribute(a,''); v.preload='auto'; v.setAttribute('aria-hidden','true'); v.tabIndex=-1; F.all.add(v); $('films').append(v);
@@ -156,5 +156,7 @@ $('mute').onclick=()=>noise(muted);
 $('go').onclick=()=>{ noise(true); walk('shop') };
 
 async function begin(){ if(gl) setup(); here=min(LEGS.length-1,where(scrollPos()).i); film(here); film(here+1); // the first steps before anything else
+  // while the way in plays: light copies of the whole walk, then the first stretch in full
+  if(entering()){ const want=LEGS.map((n,i)=>[fetchFilm(i,'l'),[.32,.12,.34,.21,.25,.26,.23][i]]); want.push([fetchFilm(0,'m'),.19]); const all=want.reduce((s,w)=>s+w[1],0); let got=0, near2=0; want.forEach(([p,w],i)=>p.catch(()=>{}).then(()=>{ got+=w; if(i<3) near2++; dispatchEvent(new CustomEvent('loading',{detail:{share:got/all,enough:near2===3}})) })) }
   T=JSON.parse(await (await get('/walk/tour.json',()=>-1)).text()); addEventListener('resize',()=>{ fit(); draw() }); pos=target=last=scrollPos(); at=EDGE[where(pos).i]; started=true; wrap.dataset.walking=''; if(!calm) push(1+.4*pos); fit(); settle(EDGE.indexOf(at)); draw(); requestAnimationFrame(tick); $('go').disabled=false; $('go').textContent='Come in' }
 begin().catch(()=>{ $('go').textContent='The walk could not load here'; wrap.classList.add('walk--still') });

@@ -2,8 +2,10 @@
 import { address, brand, orderHref } from "../config";
 import { TOTAL } from "../data/route.js";
 import { WORD, WORD_BOX } from "../data/mark.js";
+import Intro from "./Intro.astro";
 import OrderForm from "./OrderForm.astro";
 ---
+<Intro />
 <section class="walk" id="shop" aria-label="Walk through the shop" data-tone="photo" style={`--walk: ${TOTAL}`}>
   <script is:inline>{ const w = document.getElementById("shop"); w.classList.add("walk--on"); addEventListener("load", () => { if (!("live" in w.dataset)) { w.classList.add("walk--still"); document.getElementById("walk-go").style.display = "none"; } }); }</script>
   <div class="walk__pin">

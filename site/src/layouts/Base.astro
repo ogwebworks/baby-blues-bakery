@@ -12,9 +12,11 @@ interface Props {
   overlayHeader?: boolean;
 }
 const { title, description, ogImage = "/og/default.jpg", overlayHeader = false } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const og = new URL(ogImage, Astro.site);
-const schema = bakery(Astro.site!.toString(), new URL("/og/default.jpg", Astro.site).toString());
+// Until SITE_URL gives the real web address, say nothing about it: a wrong one would tell search engines the page lives elsewhere.
+const site = Astro.site?.host === "example.com" ? undefined : Astro.site;
+const canonical = site && new URL(Astro.url.pathname, site);
+const og = site ? new URL(ogImage, site) : ogImage;
+const schema = site ? bakery(site.toString(), new URL("/og/default.jpg", site).toString()) : bakery();
 ---
 <!doctype html>
 <html lang="en-US">
@@ -24,7 +26,7 @@ const schema = bakery(Astro.site!.toString(), new URL("/og/default.jpg", Astro.s
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {canonical && <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#1d2350" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -32,7 +34,7 @@ const schema = bakery(Astro.site!.toString(), new URL("/og/default.jpg", Astro.s
     <meta property="og:site_name" content={brand.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {canonical && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={og} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />

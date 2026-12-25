@@ -2,7 +2,7 @@
   // The Worker name Cloudflare deploys/updates. Must match the Workers project
   // name shown in the Cloudflare dashboard for this repo, or wrangler will try
   // to create a new Worker instead of updating the existing one.
-  "name": "palatka-custom-cakes",
+  "name": "baby-blues-bakery",
   "compatibility_date": "2026-12-20",
   // Static site: no server code, just the built output served as static assets.
   "assets": {
