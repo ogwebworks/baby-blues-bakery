@@ -5,7 +5,7 @@ import { nav, phone, orderHref } from "../config";
 interface Props { overlay?: boolean } // overlay: see-through on top of a full-screen opening
 const { overlay = false } = Astro.props;
 ---
-<header class:list={["site-header", overlay && "site-header--overlay"]} data-header>
+<header class:list={["site-header", overlay && "site-header--overlay"]} data-header data-on={overlay ? "photo" : "ink"}>
   <Logo />
   <nav aria-label="Main">
     <ul>{nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul>
@@ -15,24 +15,22 @@ const { overlay = false } = Astro.props;
 </header>
 
 <style>
-  .site-header { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: clamp(0.75rem, 2.4vw, 2.25rem); height: var(--header-h); padding-inline: var(--gutter); background: #fff; color: var(--ink); transition: background-color 260ms var(--ease-out), color 260ms var(--ease-out); }
+  .site-header { --on: var(--ink); position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: clamp(0.75rem, 2.4vw, 2.25rem); height: var(--header-h); padding-inline: var(--gutter); color: var(--on); transition: color 260ms var(--ease-out); }
+  /* a soft edge of blur where the page slides under, in place of a solid bar */
+  .site-header::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -18px; pointer-events: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-mask: linear-gradient(#000 45%, #0000); mask: linear-gradient(#000 45%, #0000); }
+  .site-header:is([data-on="light"], [data-on="photo"]) { --on: #fff; }
+  .site-header[data-on="light"] .site-header__cta { background: #fff; color: var(--ink); }
+  .site-header[data-on="light"] .site-header__cta:hover { color: #fff; }
+  .site-header[data-on="photo"]::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(rgb(6 24 28 / 0.66), rgb(6 24 28 / 0)); }
   nav { margin-left: auto; }
   ul { display: flex; gap: clamp(1rem, 2.4vw, 2.25rem); list-style: none; margin: 0; padding: 0; }
-  li a, .site-header__call { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: inherit; font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
-  li a:hover, .site-header__call:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
+  li a, .site-header__call { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: inherit; font-weight: 650; text-decoration: none; font-variant-numeric: tabular-nums; }
+  li a { background: linear-gradient(currentColor 0 0) 0 calc(50% + 0.85em) / 0 2.5px no-repeat; transition: background-size 420ms var(--ease-out); }
+  li a:hover { background-size: 100% 2.5px; }
   .site-header__call :global(svg) { width: 20px; height: 20px; }
   .site-header__cta { min-height: 44px; padding-inline: 1.4rem; }
-  .site-header--overlay { position: fixed; inset: 0 0 auto; }
-  .site-header--overlay:not([data-scrolled]) { background: linear-gradient(rgb(6 24 28 / 0.62), rgb(6 24 28 / 0)); color: #fff; pointer-events: none; & a { pointer-events: auto; } & :focus-visible { outline-color: #fff; } }
+  .site-header--overlay { position: fixed; inset: 0 0 auto; pointer-events: none; }
+  .site-header--overlay :global(a) { pointer-events: auto; }
+  .site-header :focus-visible { outline-color: currentColor; }
   @media (max-width: 760px) { nav { display: none; } .site-header__call { margin-left: auto; } .site-header__call span { display: none; } .site-header__call { width: 44px; justify-content: center; } .site-header__cta { margin-left: auto; } .site-header__call + .site-header__cta { margin-left: 0; } }
 </style>
-
-<script>
-  const header = document.querySelector<HTMLElement>("[data-header]");
-  if (header) {
-    const opening = header.classList.contains("site-header--overlay") ? document.getElementById("shop") : null; // the full-screen walk
-    const onScroll = () => header.toggleAttribute("data-scrolled", opening ? opening.getBoundingClientRect().bottom < header.offsetHeight + 1 : window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-  }
-</script>

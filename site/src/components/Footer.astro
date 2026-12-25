@@ -1,14 +1,8 @@
 ---
-import Icon from "./Icon.astro";
-import { nav, phone, orderHref, brand } from "../config";
+import { nav, brand } from "../config";
 const year = new Date().getFullYear();
 ---
-<footer>
-  <p class="big">Got a date in mind?</p>
-  <div class="go">
-    <a class="btn btn--light" href={orderHref}>Tell us about your order</a>
-    {phone.ready && <a class="call" href={phone.href}><Icon name="phone" />{phone.display}</a>}
-  </div>
+<footer data-tone="light">
   <div class="low">
     <p>{brand.name} takes order requests for Palatka, East Palatka, Interlachen, Crescent City and the rest of Putnam County. It is not a bakery. Cakes are made and sold by the independent baker who quotes your order, and prices, availability and allergen details come from them.</p>
     <nav aria-label="Footer"><ul>{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul></nav>
@@ -17,14 +11,9 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
-  footer { background: var(--teal); color: #fff; padding: clamp(4.5rem, 11vw, 9.5rem) var(--gutter) calc(2rem + env(safe-area-inset-bottom)); }
+  footer { position: relative; z-index: 2; background: var(--teal); color: #fff; padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) calc(2rem + env(safe-area-inset-bottom)); }
   footer :focus-visible { outline-color: #fff; }
-  .big { font: 750 clamp(3rem, 1rem + 9.4vw, 9.5rem)/0.88 var(--font-display); font-stretch: 78%; letter-spacing: -0.035em; text-wrap: balance; }
-  .go { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: clamp(1.75rem, 4vw, 3rem); }
-  .go .btn { min-height: 60px; font-size: 1.15rem; }
-  .call { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; color: #fff; font-weight: 650; font-size: 1.25rem; text-decoration: none; }
-  .call :global(svg) { width: 24px; height: 24px; }
-  .low { display: grid; grid-template-columns: minmax(0, 62ch) 1fr; gap: 1.5rem 3rem; margin-top: clamp(4rem, 9vw, 8rem); line-height: 1.5; }
+  .low { display: grid; grid-template-columns: minmax(0, 52ch) 1fr; gap: 1.5rem 3rem; line-height: 1.5; }
   ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 1.75rem; margin: 0; padding: 0; }
   li a { display: inline-flex; align-items: center; min-height: 44px; margin-top: -0.6rem; color: #fff; font-weight: 600; text-decoration: none; }
   li a:hover { text-decoration: underline; text-underline-offset: 0.3em; }

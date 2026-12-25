@@ -1,4 +1,4 @@
-@import "@fontsource-variable/bricolage-grotesque/wdth.css";
+@import "@fontsource/bagel-fat-one/400.css";
 @import "@fontsource-variable/figtree/wght.css";
 
 /* ---------- Tokens ---------- */
@@ -13,10 +13,11 @@
   --counter: #1b1715;
   --accent: #c81f49;
   --accent-deep: #a11338;
+  --tint: rgb(248 189 204); /* follows the cake in the designer */
   --bg: var(--paper);
   --focus: var(--ink);
 
-  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Arial Narrow", sans-serif;
+  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", sans-serif;
   --font-body: "Figtree Variable", "Figtree", system-ui, sans-serif;
   --step-display: clamp(2.6rem, 1.5rem + 3.6vw, 4.6rem);
 
@@ -26,7 +27,7 @@
   --step-1: clamp(1.2rem, 1.12rem + 0.4vw, 1.45rem);
   --step-2: clamp(1.45rem, 1.3rem + 0.75vw, 1.95rem);
   --step-3: clamp(1.8rem, 1.5rem + 1.4vw, 2.75rem);
-  --step-hero: clamp(2.9rem, 1.6rem + 6vw, 6rem);
+  --step-hero: clamp(3.2rem, 1.6rem + 6.4vw, 7.4rem);
 
   --space-2xs: 0.25rem;
   --space-xs: 0.5rem;
@@ -63,7 +64,7 @@ body {
 }
 img, svg, canvas, video { display: block; max-width: 100%; }
 img { height: auto; }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 750; font-stretch: 82%; line-height: 0.95; letter-spacing: -0.025em; text-wrap: balance; margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; line-height: 0.96; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
 p { margin: 0; text-wrap: pretty; }
 a { color: var(--teal); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -90,13 +91,15 @@ input, textarea { caret-color: var(--accent); accent-color: var(--ink); }
   display: inline-flex; align-items: center; justify-content: center; gap: 0.55em;
   min-height: 52px; padding: 0.7em 1.6em; border: 0; border-radius: 999px;
   background: var(--accent); color: #fff; font: 650 1.05rem/1.1 var(--font-body);
-  text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: background-color 180ms var(--ease-out), scale 180ms var(--ease-out);
+  text-decoration: none; cursor: pointer; white-space: nowrap; position: relative; overflow: hidden; isolation: isolate;
+  transition: color 240ms var(--ease-out), scale 180ms var(--ease-out);
 }
-.btn:hover { background: var(--accent-deep); }
+/* icing rises from the bottom edge */
+.btn::before { content: ""; position: absolute; z-index: -1; inset: -30% -8%; border-radius: 45% 55% 0 0 / 34% 26% 0 0; background: var(--ink); transform: translateY(112%) rotate(3deg); transition: transform 520ms var(--ease-out); }
+.btn:hover::before { transform: none; }
 .btn:active { scale: 0.975; }
 .btn--light { background: #fff; color: var(--ink); }
-.btn--light:hover { background: #d9edf0; }
+.btn--light::before { background: #ffd264; }
 .btn svg { width: 1.15em; height: 1.15em; flex: none; }
 
 @media (prefers-reduced-motion: reduce) {

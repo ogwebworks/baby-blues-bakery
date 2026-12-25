@@ -1,0 +1,7 @@
+// Header colours follow whatever is behind them, and links jump between scenes with a soft cut instead of racing through everything.
+const head=document.querySelector('[data-header]'), scenes=[...document.querySelectorAll('[data-tone]')], calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function tone(){ const y=head.offsetHeight/2; for(const s of scenes){ const b=s.getBoundingClientRect(); if(b.top<=y&&b.bottom>y){ head.dataset.on=s.dataset.tone; break } } }
+if(head){ let q=0; const ask=()=>{ q||=requestAnimationFrame(()=>{ q=0; tone() }) }; addEventListener('scroll',ask,{passive:true}); addEventListener('resize',ask); addEventListener('tone',ask); tone() }
+export function jump(to){ const el=typeof to==='string'?document.getElementById(to):to; if(!el) return; dispatchEvent(new Event('halt')); const go=()=>{ scrollTo({top:Math.round(el.getBoundingClientRect().top+scrollY),behavior:'instant'}) }; if(document.startViewTransition&&!calm) document.startViewTransition(async()=>{ go(); await new Promise(r=>setTimeout(r,90)) }); else go() }
+document.addEventListener('click',e=>{ const a=e.target.closest?.('a[href*="#"]'); if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey) return; const u=new URL(a.href); if(u.pathname!==location.pathname||!document.getElementById(u.hash.slice(1))) return; e.preventDefault(); history.replaceState(null,'',u.hash); jump(u.hash.slice(1)) });
+addEventListener('jump',e=>jump(e.detail));

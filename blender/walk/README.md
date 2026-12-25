@@ -13,10 +13,12 @@ The photoreal bakery for the homepage walk. Design: `docs/superpowers/specs/2026
 
 On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed Blender and packs the result; `-Preview` renders ten quick pictures to check the layout and `-Best` renders larger, cleaner pictures. `kit/` holds the finished signs and the lettering font it needs.
 
+`film.py` renders the moving pieces for the sections under the walk: the cake that builds itself, the cake going into its box, each pastry turning, the words made of food and the icing dollop. `python film_pack.py <renders> ../../site` turns them into the files in `site/public/film/`. The words need `WORD_FONT`, a `.ttf` of Bagel Fat One.
+
 `surfaces.py` holds the materials, `cakes.py` the cakes, `pastries.py` the pastries, cookies, pies and bread, and `fixtures.py` the case, fridge, stand and racks. They need `numpy`.
 
 ## Credits
-All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat) are under the SIL Open Font License.
+All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat, Bagel Fat One) are under the SIL Open Font License. The page's scroll animation uses [GSAP](https://gsap.com) under its standard no-charge licence.
 
 - [Croissant](https://polyhaven.com/a/croissant): Greg Zaal, Dario Barresi
 - [Carrot Cake](https://polyhaven.com/a/carrot_cake): Greg Zaal, James Ray Cock

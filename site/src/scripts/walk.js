@@ -46,7 +46,7 @@ const boxOf=n=>n==='leaf'?[-1.76,-.46,1.1,.06,.44,1]:T.items[n], view=(p,f,r,u,k
 let deck=[];
 function deal(){ const G=(GUIDE[at]||[]).map(([b,w,to])=>({b,w,to})), I=(SHOW[at]||[]).map(n=>({b:closest(n),w:ITEMS[n][0],item:n})); deck=[...G,...I];
   $('cards').replaceChildren(...deck.map(c=>{ const e=document.createElement('button'), s=document.createElement('span'); s.textContent=c.w; e.append(s,document.createElement('i')); if(c.to) e.className='go'; e.onclick=()=>c.to?walk(c.to):open(c.item); e.onfocus=()=>{ if(e.matches(':focus-visible')) face(c.b) }; e.setAttribute('aria-label',c.w); c.e=e; return e })); for(const c of deck){ c.w2=c.e.offsetWidth; c.h2=c.e.offsetHeight } dirty=true }
-function cards(f,r,u,k){ const off=busy||!started||pos<.2; $('cards').style.visibility=off?'hidden':''; if(off) return; const used=[];
+function cards(f,r,u,k){ const off=busy||!started||pos<.2||(!tex[at]&&front<0); if(!tex[at]) dirty=true; $('cards').style.visibility=off?'hidden':''; if(off) return; const used=[];
   for(const c of deck){ const b=boxOf(c.b), door=c.b==='doorway'; const p=view([b[0],b[1],door?1.62:b[2]+b[5]],f,r,u,k); c.p=p&&p[0]>-20&&p[0]<W+20&&p[1]>76&&p[1]<H+10?p:null; c.d=c.p?hypot(p[0]-W/2,p[1]-H/2)-(c.to?1e4:0):1e9 }
   for(const c of [...deck].sort((a,b)=>a.d-b.d)){ const s=c.e.style; if(!c.p){ s.opacity=0; s.pointerEvents='none'; continue } s.opacity=1; s.pointerEvents=''; const x=min(W-c.w2/2-6,max(c.w2/2+6,c.p[0])), R=[x-c.w2/2-4,c.p[1]-c.h2-2,x+c.w2/2+4,c.p[1]-8], full=c.p[1]-c.h2>76&&!used.some(q=>q[0]<R[2]&&q[2]>R[0]&&q[1]<R[3]&&q[3]>R[1]);
     if(full) used.push(R); c.e.classList.toggle('dot',!full); c.e.classList.toggle('on',hover===c.b); s.zIndex=hover===c.b?2:full?1:0; s.transform=`translate(${full?x:c.p[0]}px,${c.p[1]}px) translate(-50%,-100%)` } }
@@ -103,9 +103,9 @@ function follow(now,dt){ target=scrollPos(); const gap=target-pos; const from=po
   if(!calm&&!glide&&now-moved>420&&!touching&&pos===target){ const [a,b]=[SPAN[w.i][1],SPAN[w.i+1][0]], fwd=heading>0, left=fwd?b-pos:pos-a; if(left<(b-a)*.5) ride(fwd?b+.04:a-.03,left*1150+250) } }
 let veil=-1, heading=1, legT=0, touching=false;
 function ride(p,ms){ const y0=scrollY, y1=yOf(max(0,p)), t0=performance.now(), id=++glide; ms=max(250,ms); (function f(t){ if(glide!==id) return; const k=min(1,max(0,(t-t0)/ms)); scrollTo({top:y0+(y1-y0)*(k<.5?2*k*k:1-2*(1-k)**2),behavior:'instant'}); if(k<1) requestAnimationFrame(f); else glide=0 })(t0) }
-const halt=()=>{ glide=0 }; for(const e of ['wheel','touchstart','pointerdown']) addEventListener(e,halt,{passive:true}); addEventListener('keydown',e=>{ if(/Arrow|Page|Home|End|Tab|^ $/.test(e.key)) halt() });
+const halt=()=>{ glide=0 }; for(const e of ['wheel','touchstart','pointerdown','halt']) addEventListener(e,halt,{passive:true}); addEventListener('keydown',e=>{ if(/Arrow|Page|Home|End|Tab|^ $/.test(e.key)) halt() });
 addEventListener('touchstart',()=>touching=true,{passive:true}); for(const e of ['touchend','touchcancel']) addEventListener(e,()=>{ touching=false; moved=performance.now() },{passive:true});
-function walk(to){ if(to==='#design') return document.getElementById('design').scrollIntoView({behavior:calm?'auto':'smooth'}); const i=EDGE.indexOf(to), [a,b]=SPAN[i], p=i?a+min(.05,(b-a)/2):0; ride(p,abs(p-scrollPos())*1350) }
+function walk(to){ if(to==='#design') return dispatchEvent(new CustomEvent('jump',{detail:'design'})); const i=EDGE.indexOf(to), [a,b]=SPAN[i], p=i?a+min(.05,(b-a)/2):0; ride(p,abs(p-scrollPos())*1350) }
 let was=0;
 function tick(now){ const dt=min(100,now-was); was=now; if(seen){ follow(now,dt); if(!drag&&(abs(vy)>1e-5||abs(vp)>1e-5)){ yaw+=vy; pitch=clampP(pitch+vp); vy*=.93; vp*=.93; dirty=true } if(dirty){ dirty=false; draw() } } requestAnimationFrame(tick) }
 const clampP=p=>min(1.2,max(-1.2,p));

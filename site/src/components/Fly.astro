@@ -1,0 +1,52 @@
+---
+// What the shop sells, floating: scroll to fly through it. Without scripts (or with motion turned down) it is a plain picture grid.
+import { ITEMS } from "../data/walk.js";
+import { FLY } from "../data/scenes.js";
+const items: Record<string, string[]> = ITEMS;
+---
+<section class="fly" id="case" aria-labelledby="fly-title" data-fly data-tone="light">
+  <div class="fly__stage" style={`--at:${FLY[0].color}`}>
+    <svg class="fly__burst" viewBox="-114 -114 228 228" aria-hidden="true"><path d="M100.00 0.00A12.29 12.29 0 0 1 97.09 23.93A12.29 12.29 0 0 1 88.55 46.47A12.29 12.29 0 0 1 74.85 66.31A12.29 12.29 0 0 1 56.81 82.30A12.29 12.29 0 0 1 35.46 93.50A12.29 12.29 0 0 1 12.05 99.27A12.29 12.29 0 0 1 -12.05 99.27A12.29 12.29 0 0 1 -35.46 93.50A12.29 12.29 0 0 1 -56.81 82.30A12.29 12.29 0 0 1 -74.85 66.31A12.29 12.29 0 0 1 -88.55 46.47A12.29 12.29 0 0 1 -97.09 23.93A12.29 12.29 0 0 1 -100.00 0.00A12.29 12.29 0 0 1 -97.09 -23.93A12.29 12.29 0 0 1 -88.55 -46.47A12.29 12.29 0 0 1 -74.85 -66.31A12.29 12.29 0 0 1 -56.81 -82.30A12.29 12.29 0 0 1 -35.46 -93.50A12.29 12.29 0 0 1 -12.05 -99.27A12.29 12.29 0 0 1 12.05 -99.27A12.29 12.29 0 0 1 35.46 -93.50A12.29 12.29 0 0 1 56.81 -82.30A12.29 12.29 0 0 1 74.85 -66.31A12.29 12.29 0 0 1 88.55 -46.47A12.29 12.29 0 0 1 97.09 -23.93A12.29 12.29 0 0 1 100.00 -0.00Z" /></svg>
+    <h2 id="fly-title" data-title>What’s in the case</h2>
+    {FLY.map((g, i) => (
+      <div class="fly__group" style={`--c:${g.color}`}>
+        <h3 class="fly__word" data-word={i}><img src={`/film/words/${g.word}.webp`} alt={g.word} width="1300" height="350" loading="lazy" decoding="async" /></h3>
+        <ul>{g.items.map((n) => <li data-fly-item={i}><button type="button" data-item={n}><i data-sheet={`/film/turn/${n}.webp`} style={`--pic:url(/film/turn/${n}.webp)`}></i><span>{items[n][0]}</span></button></li>)}</ul>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .fly { position: relative; color: var(--ink); background: #0d7683; }
+  .fly__stage { padding: 6rem var(--gutter); }
+  h2 { font-size: var(--step-hero); color: #fff; text-align: center; }
+  h3 { margin: 4rem auto 1.5rem; max-width: 640px; }
+  h3 img { width: 100%; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+  button { display: grid; justify-items: center; padding: 0; border: 0; background: none; cursor: pointer; font: 650 1.05rem/1.2 var(--font-body); color: var(--ink); }
+  i { display: block; width: var(--size, 220px); aspect-ratio: 1; background-size: 400% 300%; background-position: 0 100%; }
+  span { padding: 0.5rem 0.95rem; border-radius: 999px; background: #fff; white-space: nowrap; }
+
+  :global(html:not(.js)) i { background-image: var(--pic); }
+  .fly__burst { display: none; }
+  .fly--on .fly__burst { display: block; position: absolute; left: 50%; top: 50%; width: 170vmax; height: 170vmax; margin: -85vmax; max-width: none; transform: scale(0); }
+  .fly--on { height: 760vh; height: 760lvh; background: none; }
+  .fly--on .fly__stage { position: sticky; top: 0; height: 100vh; height: 100lvh; padding: 0; overflow: hidden; background: var(--at); --size: clamp(210px, 27vw, 420px); contain: strict; }
+  .fly--on :is(h2, h3, li) { position: absolute; left: 50%; top: 50%; margin: 0; visibility: hidden; will-change: transform, opacity; }
+  .fly--on h2 { width: min(92vw, 11em); font-size: clamp(4rem, 13vw, 13rem); line-height: 0.86; }
+  .fly--on h3 { width: min(88vw, 1500px); max-width: none; pointer-events: none; }
+  .fly--on :is(ul, .fly__group) { display: contents; }
+  .fly--on button { position: relative; }
+  .fly--on button:focus-visible { outline: none; }
+  .fly--on span { position: absolute; left: 50%; bottom: 0; translate: -50% 40%; scale: var(--k, 1); opacity: var(--label, 0); transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out); box-shadow: 0 8px 24px rgb(10 30 34 / 0.2); }
+  @media (orientation: portrait) { .fly--on .fly__stage { --size: clamp(240px, 66vw, 520px); } .fly--on h3 { width: 124vw; } .fly--on h2 { width: 92vw; font-size: 17vw; } .fly--on span { font-size: 0.95rem; } }
+  .fly--on i { position: relative; transition: scale 520ms var(--ease-out); }
+  .fly--on button::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: -3%; height: 17%; background: radial-gradient(closest-side, rgb(10 20 24 / 0.32), transparent); }
+  .fly--on button:is(:hover, :focus-visible) i { scale: 1.09; }
+  button:is(:hover, :focus-visible) span { background: var(--ink); color: #fff; }
+</style>
+
+<script>
+  import "../scripts/fly.js";
+</script>

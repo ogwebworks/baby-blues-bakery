@@ -16,7 +16,7 @@ export function summary(d){
 
 // ---- background follows the cake
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), sat=c=>Math.max(...c)-Math.min(...c);
-function tint(d){ const a=[d.icing,d.top&&!['berries','sprinkles'].includes(d.top)?d.tcol:'',d.drip,d.liner,d.bcol,'#1c8c9b'].filter(Boolean).map(rgb).find(c=>sat(c)>46)||[28,140,155], k=Math.max(...a)<150?.24:.42; root.style.setProperty('--tint',`rgb(${a.map(v=>Math.round(255-(255-v)*k)).join(' ')})`) }
+function tint(d){ const a=[d.icing,d.top&&!['berries','sprinkles'].includes(d.top)?d.tcol:'',d.drip,d.liner,d.bcol,'#1c8c9b'].filter(Boolean).map(rgb).find(c=>sat(c)>46)||[28,140,155], k=Math.min(1.14,65/(255-Math.min(...a))), t=`rgb(${a.map(v=>Math.round(255-(255-v)*k)).join(' ')})`, r=document.documentElement.style; if(r.getPropertyValue('--tint')!==t){ r.setProperty('--tint',t); dispatchEvent(new Event('tint')) } }
 
 // ---- the pictures load as the studio comes near
 let cake=null, slice=null, live=false, last='';
@@ -35,7 +35,7 @@ const near=new IntersectionObserver(([e])=>{ if(e.isIntersecting){ near.disconne
 let open='shape'; const tabs=[...root.querySelectorAll('[role=tab]')];
 function tab(t,focus){ const set=[...t.parentElement.children]; for(const b of set){ const on=b===t; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1 } for(const p of root.querySelectorAll('[role=tabpanel]')) p.hidden=p.id!==t.getAttribute('aria-controls'); open=t.id.slice(2); if(focus) t.focus(); t.scrollIntoView({block:'nearest',inline:'nearest'}); update() }
 for(const t of tabs){ t.onclick=()=>tab(t); t.onkeydown=e=>{ const s=[...t.parentElement.children], i=s.indexOf(t), j={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:s.length-1}[e.key]; if(j===undefined) return; e.preventDefault(); tab(s[(j+s.length)%s.length],true) } }
-let typing; root.addEventListener('input',e=>{ if(e.target.name==='kind'){ const k=kind(); for(const x of root.querySelectorAll('[data-for]')) x.hidden=x.dataset.for!==k; $('#studio-title').textContent=k==='cups'?'Design your cupcakes':'Design your cake'; return tab(root.querySelector(`.studio__tabs[data-for=${k}] [aria-selected=true]`)) } clearTimeout(typing); e.target.name==='msg'?typing=setTimeout(update,120):update() });
+let typing; root.addEventListener('input',e=>{ if(e.target.name==='kind'){ const k=kind(); for(const x of root.querySelectorAll('[data-for]')) x.hidden=x.dataset.for!==k; $('#studio-title').textContent=k==='cups'?'Design cupcakes':'Design your cake'; return tab(root.querySelector(`.studio__tabs[data-for=${k}] [aria-selected=true]`)) } clearTimeout(typing); e.target.name==='msg'?typing=setTimeout(update,120):update() });
 export function load(o){ const d={...BASE,...o}; root.querySelector('[name=kind][value=cake]').checked=true; for(const n in d){ const el=f.elements[n]; if(!el) continue; if(n==='candles') el.checked=!!d[n]; else if(el instanceof RadioNodeList){ for(const r of el) r.checked=r.value===d[n] } else el.value=d[n] } update() }
 for(const b of root.querySelectorAll('[data-start]')) b.onclick=()=>load(START[b.dataset.start]);
 f.addEventListener('submit',e=>{ e.preventDefault(); dispatchEvent(new CustomEvent('order',{detail:{what:summary(design()),picture:cake?.shot(),flavor:name(kind()==='cups'?'c_sponge':'sponge'),occasion:/birthday/i.test(val('msg'))&&kind()==='cake'?'Birthday':''}})) });

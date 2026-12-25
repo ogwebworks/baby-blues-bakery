@@ -1,0 +1,52 @@
+---
+// The whole list, set large. Pointing at a name floats its picture beside the pointer; pressing it opens the close-up.
+import { ITEMS, GROUPS } from "../data/walk.js";
+const items: Record<string, string[]> = ITEMS;
+const groups = Object.entries(GROUPS) as [string, string[]][];
+---
+<section class="all" aria-labelledby="all-title" data-all data-tone="light">
+  <h2 id="all-title">Take a closer look</h2>
+  <dl>
+    {groups.map(([g, names]) => (
+      <div><dt>{g}</dt><dd>{names.map((n) => <button type="button" data-item={n} data-peek={n}>{items[n][0]}</button>)}</dd></div>
+    ))}
+  </dl>
+  <p class="all__note">These are examples. The baker who takes your order confirms what they can make and what it costs.</p>
+  <div class="all__peek" aria-hidden="true"><img alt="" width="1200" height="900" /></div>
+</section>
+
+<style>
+  .all { --scallop: 34px; position: relative; z-index: 1; margin-top: calc(var(--scallop) * -1); padding: calc(var(--scallop) + clamp(4.5rem, 9vw, 8.5rem)) var(--gutter) calc(var(--scallop) + clamp(4.5rem, 9vw, 8.5rem)); background: var(--accent); color: #fff;
+    -webkit-mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; }
+  h2 { font-size: var(--step-hero); max-width: 12ch; }
+  dl { margin: clamp(2.5rem, 6vw, 5rem) 0 0; display: grid; gap: clamp(1.75rem, 3.4vw, 3rem); }
+  dl > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.5rem 2rem; align-items: baseline; }
+  dt { font-weight: 650; font-size: 1.1rem; }
+  dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 2vw, 2rem); }
+  button { padding: 0.14em 0; border: 0; background: none; color: #fff; font: 400 clamp(1.5rem, 0.9rem + 2vw, 2.9rem)/1.12 var(--font-display); text-align: left; cursor: pointer; transition: opacity 260ms var(--ease-out), color 200ms var(--ease-out); }
+  @media (hover: hover) { dl:has(button:hover) button:not(:hover) { opacity: 0.42; } }
+  button:hover { color: #ffe08a; }
+  .all :focus-visible { outline-color: #fff; }
+  .all__note { margin-top: clamp(2.5rem, 5vw, 4rem); max-width: 46ch; font-size: 1.1rem; }
+  .all__peek { position: fixed; z-index: 40; left: 0; top: 0; width: clamp(240px, 25vw, 400px); pointer-events: none; opacity: 0; will-change: transform; }
+  .all__peek img { width: 100%; border-radius: 26px; box-shadow: 0 34px 70px -10px rgb(60 0 20 / 0.6); }
+  @media (max-width: 760px) { .all { --scallop: 22px; } dl > div { grid-template-columns: minmax(0, 1fr); } button { min-height: 44px; font-size: 1.6rem; } }
+</style>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  gsap.registerPlugin(ScrollTrigger);
+  const root = document.querySelector<HTMLElement>("[data-all]")!, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, peek = document.querySelector<HTMLElement>(".all__peek")!, img = peek.querySelector("img")!;
+  document.body.append(peek); // outside the scalloped edge, which would clip it
+  if (!calm) for (const row of root.querySelectorAll("dl > div")) gsap.from(row.querySelectorAll("button"), { yPercent: 90, rotate: 5, opacity: 0, transformOrigin: "0 100%", stagger: 0.035, duration: 0.9, ease: "expo.out", clearProps: "all", scrollTrigger: { trigger: row, start: "top 88%", once: true } });
+  if (matchMedia("(hover: hover)").matches) {
+    const x = gsap.quickTo(peek, "x", { duration: 0.55, ease: "power3" }), y = gsap.quickTo(peek, "y", { duration: 0.55, ease: "power3" }), r = gsap.quickTo(peek, "rotation", { duration: 0.7, ease: "power3" }), ry = gsap.quickTo(peek, "rotationY", { duration: 0.7, ease: "power3" });
+    let last = 0, idle: ReturnType<typeof setTimeout>, open = false; gsap.set(peek, { transformPerspective: 900, scale: 0.7 });
+    const at = (e: PointerEvent) => { const w = peek.offsetWidth, h = peek.offsetHeight, left = e.clientX > innerWidth * 0.62; return [left ? e.clientX - w - 34 : e.clientX + 34, e.clientY + 44 + h < innerHeight - 12 ? e.clientY + 44 : e.clientY - h - 44]; };
+    const hide = () => { open = false; gsap.to(peek, { opacity: 0, scale: 0.7, duration: 0.25, ease: "power2.out", overwrite: "auto" }); };
+    root.querySelector("dl")!.addEventListener("pointermove", (ev) => { const e = ev as PointerEvent, b = (e.target as HTMLElement).closest<HTMLElement>("[data-peek]"); if (!b) return hide(); const src = `/walk/c/${b.dataset.peek}.webp`; if (!img.src.endsWith(src)) img.src = src;
+      const [px, py] = at(e); if (!open) { open = true; if (calm) gsap.set(peek, { x: px, y: py }); else gsap.set(peek, { x: px, y: py + 30 }); gsap.to(peek, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out", overwrite: "auto" }); } x(px); y(py); if (calm) return; const v = Math.max(-16, Math.min(16, (e.clientX - last) * 0.9)); last = e.clientX; r(v * 0.6); ry(v * 1.4); clearTimeout(idle); idle = setTimeout(() => { r(0); ry(0); }, 90); });
+    root.addEventListener("pointerleave", hide); addEventListener("scroll", () => open && hide(), { passive: true }); root.addEventListener("click", hide);
+  }
+</script>

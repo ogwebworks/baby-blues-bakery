@@ -6,9 +6,37 @@ import { orderHref } from "../config";
 type Pairs = string[][];
 const tabs = [["shape", "Shape"], ["icing", "Icing"], ["piping", "Piping"], ["top", "On top"], ["words", "Writing"], ["inside", "Inside"]];
 const cupTabs = [["c-icing", "Frosting"], ["c-top", "On top"], ["c-inside", "Cake"], ["c-count", "How many"]];
+// what each floating layer can be: height in the picture, and which side its note sits
+const LAYERS: [string, string, number, string][] = [
+  ["On top", "Rosettes, sugar roses, blossoms, dipped strawberries or sprinkles", 0.13, "right"],
+  ["Buttercream", `${ICING.length} colors. Smooth, rustic or ombré`, 0.33, "left"],
+  ["Piping", "Shells, beads or rosettes around the rim and foot", 0.5, "right"],
+  ["Filling", "Strawberry, raspberry, lemon curd, cream cheese, chocolate ganache or buttercream", 0.62, "left"],
+  ["Sponge", "Vanilla, chocolate, red velvet, lemon or strawberry", 0.74, "right"],
+];
+const PIC: Record<string, string> = { shape: "shape", finish: "finish", border: "border", top: "top", pipe: "pipe", cuptop: "cuptop" }; // choices shown as little pictures
 const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list, name, legend, pick });
 ---
-<section class="studio" id="design" aria-labelledby="studio-title" data-studio>
+<div class="make" data-make data-tone="ink">
+<section class="studio" aria-labelledby="studio-title" data-studio>
+  <div class="layers" data-layers>
+    <p class="layers__big" aria-hidden="true"><span>Layer</span><span>by<br />{" "}layer</span></p>
+    <ul class="layers__notes">
+      {LAYERS.map(([name, text, y, side]) => <li class={side} style={`--y:${y}`}><b>{name}</b><span>{text}</span></li>)}
+    </ul>
+    {[["12%", "20%", 0.9], ["84%", "68%", 1.5], ["76%", "10%", 0.6], ["17%", "78%", 1.2]].map(([x, y, z]) => <i class="berry" style={`left:${x};top:${y};--z:${z}`} data-z={z} aria-hidden="true"></i>)}
+  </div>
+  <div class="studio__view">
+    <div class="studio__rig">
+      <canvas class="studio__film" width="800" height="800" aria-hidden="true"></canvas>
+      <canvas class="studio__cake" width="832" height="832" role="img" aria-label="Your cake"></canvas>
+    </div>
+    <canvas class="studio__slice" width="420" height="420" role="img" aria-label="A slice, showing the flavor and filling"></canvas>
+    <noscript><img class="studio__plain" src="/film/cake/095.webp" width="800" height="800" alt="A round cake with pink icing" /></noscript>
+    <p class="studio__wait" role="status">Putting your cake together</p>
+  </div>
+
+  <div class="studio__side">
   <div class="studio__head">
     <h2 id="studio-title">Design your cake</h2>
     <div class="studio__kind" role="radiogroup" aria-label="What are you making?">
@@ -16,13 +44,6 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
       <label><input type="radio" name="kind" value="cups" form="studio-form" /><span>Cupcakes</span></label>
     </div>
   </div>
-
-  <div class="studio__view">
-    <canvas class="studio__cake" width="832" height="832" role="img" aria-label="Your cake"></canvas>
-    <canvas class="studio__slice" width="420" height="420" role="img" aria-label="A slice, showing the flavor and filling"></canvas>
-    <p class="studio__wait" role="status">Putting your cake together</p>
-  </div>
-
   <form class="studio__panel" id="studio-form" action={orderHref}>
     <fieldset class="studio__starts" data-for="cake"><legend>Start from</legend>
       {Object.keys(START).map((n) => <button type="button" data-start={n}>{n}</button>)}
@@ -53,6 +74,8 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
               <legend>{s.legend}{s.list[1][0].startsWith("#") && <output data-name={s.name}>{s.list.find((x) => x[0] === s.pick)?.[1]}</output>}</legend>
               {s.list.map(([v, n]) => s.list[1][0].startsWith("#")
                 ? <label class:list={["dab", !v && "dab--none"]} style={v ? `--c:${v}` : undefined} title={n}><input type="radio" name={s.name} value={v} checked={v === s.pick} data-label={n} /><span class="visually-hidden">{n}</span></label>
+                : PIC[s.name]
+                ? <label class="tile"><input type="radio" name={s.name} value={v} checked={v === s.pick} data-label={n} /><img src={`/film/pick/${PIC[s.name]}-${v || "none"}.webp`} width="144" height="144" alt="" loading="lazy" decoding="async" /><span>{n}</span></label>
                 : <label class="pick"><input type="radio" name={s.name} value={v} checked={v === s.pick} data-label={n} /><span>{n}</span></label>)}
             </fieldset>
           ))}
@@ -72,91 +95,159 @@ const on = (list: Pairs, name: string, legend: string, pick: string) => ({ list,
       <button type="submit" class="btn">Get a quote for this</button>
     </div>
   </form>
+  </div>
 </section>
+<div class="make__run"></div>
+<span id="design" class="make__at"></span>
+</div>
 
 <style>
+  .make { position: relative; z-index: 1; background: var(--tint); transition: background-color 600ms var(--ease-out); }
+  .make__run { height: 0; }
+  .make--on .make__run { height: 460vh; height: 460lvh; }
+  .make__at { position: absolute; left: 0; bottom: auto; top: 0; }
   .studio {
-    --tint: #fbdfe7;
-    position: relative; min-height: 100svh; display: grid; align-items: stretch;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(380px, 33vw, 520px);
-    grid-template-areas: "view head" "view panel"; column-gap: clamp(0rem, 2vw, 3rem);
-    padding: calc(var(--header-h) + 1.25rem) var(--gutter) 0.5rem 0;
-    background: var(--tint); transition: background-color 600ms var(--ease-out); overflow: clip;
+    position: relative; min-height: 100vh; min-height: 100lvh; display: grid; align-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(400px, 35vw, 540px);
+    grid-template-areas: "view panel"; column-gap: clamp(0rem, 2vw, 3rem);
+    padding: calc(var(--header-h) + 0.5rem) var(--gutter) 1.25rem 0; overflow: clip;
   }
+  .make--on .studio { position: sticky; top: 0; }
   .studio [hidden] { display: none; }
-  .studio__head { grid-area: head; }
-  h2 { font-size: clamp(2.3rem, 1.3rem + 2.5vw, 3.9rem); }
-  .studio__kind { display: inline-flex; margin-top: 1rem; padding: 4px; border-radius: 999px; background: rgb(16 40 45 / 0.1); }
-  .studio__kind label { position: relative; cursor: pointer; }
-  .studio__kind span { display: grid; place-items: center; min-height: 44px; padding: 0 1.4rem; border-radius: 999px; font-weight: 650; transition: background-color 200ms var(--ease-out); }
-  .studio__kind input, .dab input, .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .studio__kind input:checked + span { background: var(--ink); color: #fff; }
+  h2 { font-size: clamp(1.9rem, 1.2rem + 1.3vw, 2.7rem); }
 
-  .studio__view { grid-area: view; position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; }
-  .studio__cake, .studio__slice { clip-path: inset(1%); }
-  .studio__cake { width: min(100%, calc(100svh - var(--header-h) - 1rem), 1000px); aspect-ratio: 1; height: auto; transition: opacity 180ms var(--ease-out), scale 520ms var(--ease-out); }
+  /* the self-building cake */
+  .layers { position: absolute; inset: 0; display: none; pointer-events: none; overflow: clip; }
+  .make--on .layers { display: block; }
+  .layers__big { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding-inline: 2.5vw; margin: 0; font: 400 min(13.6vw, 34vh)/0.8 var(--font-display); letter-spacing: -0.03em; color: var(--accent); white-space: nowrap; }
+  .layers__notes { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+  .layers__notes li { position: absolute; top: calc(var(--y) * 100%); width: min(19rem, 25vw); padding-top: 0.6rem; border-top: 2px solid var(--ink); line-height: 1.35; }
+  .layers__notes li::after { content: ""; position: absolute; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+  .layers__notes .left { right: calc(50% + min(31vh, 23vw)); transform-origin: 100% 0; }
+  .layers__notes .left::after { right: -5px; }
+  .layers__notes .right { left: calc(50% + min(31vh, 23vw)); transform-origin: 0 0; }
+  .layers__notes .right::after { left: -5px; }
+  .layers__notes b { display: block; font: 400 clamp(1.3rem, 1rem + 1vw, 1.9rem)/1 var(--font-display); margin-bottom: 0.35rem; }
+  .berry { position: absolute; width: calc(clamp(90px, 11vw, 190px) * var(--z)); aspect-ratio: 1; margin: calc(clamp(90px, 11vw, 190px) * var(--z) / -2); background: url(/film/turn/strawberry.webp) 0 0 / 400% 300%; will-change: transform; }
+  .berry[data-z="1.5"] { filter: blur(5px); }
+
+  .studio__view { grid-area: view; position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; perspective: 1400px; }
+  .studio__rig, .studio__cake, .studio__film, .studio__slice { grid-area: 1 / 1; }
+  .studio__rig { display: grid; place-items: center; width: 100%; will-change: transform; transform-style: preserve-3d; perspective: 1400px; }
+  .studio__cake { clip-path: inset(1%); }
+  .studio__cake, .studio__film { width: min(100%, calc(100svh - var(--header-h) - 1.5rem), 1000px); aspect-ratio: 1; height: auto; }
+  .studio__film { z-index: 1; pointer-events: none; display: none; }
+  .make--on .studio__film { display: block; }
+  .studio__cake { transition: opacity 180ms var(--ease-out), scale 520ms var(--ease-out); }
   .studio__cake.swap { opacity: 0; scale: 0.965; transition-duration: 130ms; }
-  .studio__slice { position: absolute; right: 0; bottom: 0; width: clamp(130px, 21vw, 330px); height: auto; aspect-ratio: 1; opacity: 0; translate: 24px 0; transition: opacity 260ms var(--ease-out), translate 520ms var(--ease-out); pointer-events: none; }
+  .make--building .studio__cake { visibility: hidden; }
+  .studio__slice { position: absolute; right: 0; bottom: 0; width: clamp(130px, 21vw, 330px); height: auto; aspect-ratio: 1; clip-path: inset(1%); opacity: 0; translate: 24px 0; transition: opacity 260ms var(--ease-out), translate 520ms var(--ease-out); pointer-events: none; }
   .studio__slice.on { opacity: 1; translate: 0; }
+  .make--building .studio__slice { visibility: hidden; }
   .studio__wait { position: absolute; font-weight: 600; }
-  .studio__wait:empty { display: none; }
+  .studio__plain { position: absolute; width: min(100%, 700px); height: auto; }
+  :global(html:not(.js)) .studio__wait { display: none; }
+  .studio__wait:empty, .make--building .studio__wait { display: none; }
 
-  .studio__panel { grid-area: panel; display: flex; flex-direction: column; min-width: 0; margin-top: 0.6rem; }
+  /* the order card floating beside it */
+  .studio__side { grid-area: panel; min-width: 0; display: flex; flex-direction: column; max-height: calc(100svh - var(--header-h) - 1.75rem); min-height: min(640px, calc(100svh - var(--header-h) - 1.75rem)); padding: clamp(1.1rem, 1.6vw, 1.75rem); padding-bottom: 0; border-radius: 34px; background: #fff; box-shadow: 0 2px 4px rgb(90 20 45 / 0.06), 0 34px 80px -18px rgb(120 30 60 / 0.36); will-change: transform; }
+  .studio__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
+  .studio__kind { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--mist); }
+  .studio__kind label { position: relative; cursor: pointer; }
+  .studio__kind span { display: grid; place-items: center; min-height: 40px; padding: 0 1.1rem; border-radius: 999px; font-weight: 650; transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
+  .studio__kind input, .dab input, .pick input, .tile input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .studio__kind input:checked + span { background: var(--ink); color: #fff; }
+  .studio__panel { flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; margin-top: 0.4rem; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   legend { float: left; width: 100%; display: flex; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0; font-weight: 650; }
   legend + * { clear: both; }
-  fieldset:has(.dab) { gap: 6px; }
+  fieldset:has(.dab) { gap: 4px; }
   legend output { font-weight: 450; }
-  .studio__starts { align-items: center; gap: 4px 14px; }
+  fieldset:first-child:last-child > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .studio__starts { align-items: center; gap: 2px 14px; }
   .studio__starts legend { width: auto; margin: 0; }
   .studio__starts button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: 500 1rem/1 var(--font-body); text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: rgb(16 40 45 / 0.4); cursor: pointer; }
   .studio__starts button:hover { text-decoration-color: currentColor; }
 
-  .studio__tabs { display: flex; flex: none; margin-top: 0.25rem; border-bottom: 1.5px solid rgb(16 40 45 / 0.2); overflow-x: auto; scrollbar-width: none; }
-  .studio__tabs button { flex: 1 0 auto; min-height: 48px; padding: 0 0.7rem; border: 0; background: none; color: var(--ink); font: 600 1rem/1 var(--font-body); cursor: pointer; box-shadow: inset 0 0 0 transparent; transition: box-shadow 200ms var(--ease-out); }
-  .studio__tabs button:hover { box-shadow: inset 0 -3px 0 rgb(16 40 45 / 0.25); }
-  .studio__tabs [aria-selected="true"] { box-shadow: inset 0 -3px 0 var(--ink); }
-  .studio__choices { flex: 1; padding-block: 1.25rem; min-height: 12.5rem; }
-  [role="tabpanel"] { display: grid; gap: 1.5rem; align-content: start; }
-  .dab, .pick { position: relative; display: block; border-radius: 999px; }
-  .dab { width: 40px; height: 40px; background: var(--c); box-shadow: inset 0 0 0 1.5px rgb(16 40 45 / 0.18); transition: box-shadow 160ms var(--ease-out); }
-  .dab--none { background: linear-gradient(135deg, #fff 47%, var(--accent) 47% 53%, #fff 53%); }
-  .dab:hover { box-shadow: inset 0 0 0 1.5px rgb(16 40 45 / 0.5); }
-  .dab:has(:checked) { box-shadow: 0 0 0 3px var(--tint), 0 0 0 6px var(--ink); margin-inline: 3px; }
-  .pick span { display: grid; place-items: center; min-height: 46px; padding: 0 1.1rem; border-radius: 999px; background: rgb(255 255 255 / 0.72); font-weight: 600; transition: background-color 160ms var(--ease-out); }
-  .pick:hover span { background: #fff; }
+  .studio__tabs { display: flex; flex: none; gap: 2px; margin-inline: -6px; overflow-x: auto; scrollbar-width: none; }
+  .studio__tabs button { flex: 1 0 auto; min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 600 1rem/1 var(--font-body); cursor: pointer; transition: background-color 180ms var(--ease-out); }
+  .studio__tabs button:hover { background: var(--mist); }
+  .studio__tabs [aria-selected="true"] { background: var(--tint); }
+  .studio__choices { flex: 1; min-height: 11rem; overflow-y: auto; margin-inline: -8px; padding: 1.1rem 8px; scrollbar-width: thin; }
+  [role="tabpanel"] { display: grid; gap: 1.4rem; align-content: start; }
+  @media (prefers-reduced-motion: no-preference) { [role="tabpanel"] :is(.tile, .dab, .pick) { animation: plop 420ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 22ms); } }
+  @keyframes plop { from { opacity: 0; transform: translateY(14px) scale(0.86) rotate(-6deg); } }
+
+  /* a dollop of real icing for every color */
+  .dab { position: relative; display: block; width: 50px; height: 50px; border-radius: 50%; transition: background-color 160ms var(--ease-out); }
+  .dab::before { content: ""; position: absolute; inset: 3px; background: url(/film/dollop.webp) center / cover, var(--c); background-blend-mode: multiply; -webkit-mask: url(/film/dollop.webp) center / cover; mask: url(/film/dollop.webp) center / cover; transition: transform 420ms var(--ease-out); }
+  .dab::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--ink); opacity: 0; scale: 0.8; transition: opacity 160ms var(--ease-out), scale 260ms var(--ease-out); }
+  .dab:hover::before { transform: rotate(38deg) scale(1.08); }
+  .dab:has(:checked)::after { opacity: 1; scale: 1.06; }
+  .dab:has(:checked)::before { transform: rotate(80deg) scale(0.86); }
+  .dab--none::before { inset: 9px; border-radius: 50%; background: linear-gradient(135deg, #fff 47%, var(--accent) 47% 53%, #fff 53%); box-shadow: inset 0 0 0 2px rgb(16 40 45 / 0.3); -webkit-mask: none; mask: none; }
+
+  .tile { position: relative; width: calc((100% - 16px) / 3); text-align: center; font-weight: 600; font-size: 0.95rem; line-height: 1.2; cursor: pointer; }
+  .tile img { width: 100%; height: auto; aspect-ratio: 1.12; object-fit: cover; border-radius: 20px; background: var(--tint); box-shadow: inset 0 0 0 0 var(--ink); outline: 0 solid var(--ink); transition: transform 420ms var(--ease-out), border-radius 420ms var(--ease-out); }
+  .tile span { display: inline-block; margin-top: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out); }
+  .tile:hover img { transform: scale(1.03); border-radius: 28px; }
+  .tile:active img { transform: scale(0.97); }
+  .tile :checked ~ span { background: var(--ink); color: #fff; }
+  .tile :checked ~ img { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .pick { position: relative; display: block; border-radius: 999px; }
+  .pick span { display: grid; place-items: center; min-height: 46px; padding: 0 1.1rem; border-radius: 999px; background: var(--mist); font-weight: 600; transition: background-color 160ms var(--ease-out); }
+  .pick:hover span { background: #d5e7e9; }
   .pick :checked + span { background: var(--ink); color: #fff; }
   .pick--check { justify-self: start; }
-  :is(.dab, .pick, .studio__kind label):has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 7px; }
-  .pick:has(:focus-visible), .studio__kind label:has(:focus-visible) { outline-offset: 2px; }
+  :is(.dab, .pick, .tile, .studio__kind label):has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 20px; }
   .studio__words { display: grid; gap: 0.5rem; font-weight: 650; }
-  .studio__words input { min-height: 56px; padding: 0 1rem; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: 500 1.25rem/1 var(--font-body); width: 100%; }
+  .studio__words input { min-height: 56px; padding: 0 1rem; border: 1.5px solid var(--ink); border-radius: 16px; background: #fff; color: var(--ink); font: 700 1.6rem/1 "Caveat", cursive; width: 100%; }
   .is-off { opacity: 0.45; pointer-events: none; }
 
-  .studio__done { position: sticky; bottom: 0; background: var(--tint); transition: background-color 600ms var(--ease-out); display: grid; gap: 1rem; padding-block: 1.1rem 1rem; border-top: 1.5px solid rgb(16 40 45 / 0.2); }
-  .studio__done p { min-height: 4.2em; line-height: 1.4; }
+  .studio__done { flex: none; display: grid; gap: 0.8rem; margin-inline: calc(-1 * clamp(1.1rem, 1.6vw, 1.75rem)); padding: 0.9rem clamp(1.1rem, 1.6vw, 1.75rem) clamp(1.1rem, 1.6vw, 1.5rem); border-radius: 0 0 34px 34px; background: var(--mist); }
+  .studio__done p { min-height: 4.05em; line-height: 1.35; }
   .studio__done .btn { min-height: 60px; font-size: 1.15rem; }
 
   @media (max-width: 960px) {
-    .studio { grid-template: auto auto auto / minmax(0, 1fr); grid-template-areas: "head" "view" "panel"; padding: calc(var(--header-h) + 1rem) 0 1.5rem; }
-    .studio__head, .studio__panel { padding-inline: var(--gutter); }
-    .studio__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-    .studio__kind { margin: 0; }
-    .studio__view { position: sticky; top: var(--header-h); z-index: 1; margin-top: 0.5rem; background: var(--tint); transition: background-color 600ms var(--ease-out); }
-    .studio__cake { width: min(92vw, 44svh); }
-    .studio__slice { right: 2vw; width: min(34vw, 20svh); }
+    /* cake above, card below, both always in view */
+    .studio { height: 100svh; min-height: 620px; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: "view" "panel"; padding: calc(var(--header-h) - 0.75rem) 0 0; }
+    .studio__cake, .studio__film { width: min(94vw, 100svh - var(--header-h) - 27.5rem); min-width: 190px; }
+    .studio__slice { right: 2vw; width: min(32vw, 18svh); }
+    .studio__side { margin-inline: 8px; max-height: none; min-height: 0; margin-bottom: 8px; padding: 0.9rem 1rem 0; border-radius: 28px; }
+    .studio__head { flex-wrap: nowrap; }
+    h2 { font-size: clamp(1.25rem, 6vw, 1.9rem); white-space: nowrap; }
+    .studio__kind span { min-height: 38px; padding: 0 0.8rem; font-size: 0.95rem; }
     .studio__panel { margin-top: 0; }
-    .studio__choices { min-height: 15rem; }
-    .dab { width: 46px; height: 46px; }
-    fieldset:has(.dab) { gap: 9px; }
-    .studio__done { position: static; }
-    .studio__done p { min-height: 0; }
     .studio__starts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .studio__starts > * { flex: none; }
+    .studio__choices { flex: none; height: 10.4rem; min-height: 0; padding-block: 0.6rem; overscroll-behavior: auto; }
+    [role="tabpanel"] { gap: 0.9rem; }
+    fieldset:has(.tile) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
+    fieldset:has(.tile) legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .tile { flex: none; width: 7rem; }
+    .studio__done { gap: 0.6rem; margin-inline: -1rem; padding: 0.7rem 1rem 1rem; border-radius: 0 0 28px 28px; }
+    .studio__done p { min-height: 2.6em; font-size: 0.95rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .studio__done .btn { min-height: 54px; }
+    .layers { bottom: auto; height: 100svh; }
+    .layers__big { flex-direction: column; justify-content: space-between; align-items: center; padding-block: 12svh 5svh; font-size: 23vw; }
+    .layers__big br { display: none; }
+    .layers__notes li { top: auto; width: 43vw; padding: 0; border: 0; font-size: 0.9rem; line-height: 1.25; }
+    .layers__notes li::after { display: none; }
+    .layers__notes .left { left: 4vw; right: auto; }
+    .layers__notes .right { right: 4vw; left: auto; }
+    .layers__notes li:nth-child(1), .layers__notes li:nth-child(2) { top: 11svh; }
+    .layers__notes li:nth-child(3), .layers__notes li:nth-child(4) { bottom: 11svh; height: 5.6rem; }
+    .layers__notes li:nth-child(5) { bottom: 3svh; left: 4vw; right: auto; width: 92vw; }
   }
-  @media (max-width: 960px) and (max-height: 520px) { .studio__view { position: relative; top: 0; } .studio__cake { width: 80svh; } }
+  @media (max-width: 960px) and (max-height: 520px) { /* a phone held sideways */
+    .studio { min-height: 0; height: auto; grid-template: auto / minmax(0, 0.8fr) minmax(0, 1.2fr); grid-template-areas: "view panel"; padding-block: calc(var(--header-h) - 1rem) 0.5rem; }
+    .studio__cake, .studio__film { width: min(40vw, 78svh); }
+    .layers__big { flex-direction: row; font-size: 13vw; padding-block: 0; } .layers__big br { display: inline; }
+    .layers__notes { display: none; }
+  }
 </style>
 
 <script>
   import "../scripts/studio.js";
+  import "../scripts/make.js";
 </script>
