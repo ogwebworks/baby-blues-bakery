@@ -272,7 +272,7 @@ def box_film(folder, size, samples, first=0, last=BOX - 1, step=1):
     for f in range(first, last + 1, step):
         p = f"{folder}/box/{f:03d}.png"
         if os.path.exists(p): continue
-        u = f / (BOX - 1); d = ease(span(u, .02, .36)); cake.location = (0, 0, mix(.215, .0025, d)); cake.rotation_euler = (0, 0, (1 - d) * -1.2); sh = ease(span(u, .34, .52)); front.rotation_euler = (mix(math.radians(-6), up, sh), 0, 0)
+        u = f / (BOX - 1); d = ease(span(u, .02, .36)); cake.location = (0, 0, mix(.215, .0025, d)); cake.rotation_euler = (0, 0, (1 - d) * -1.2); sh = ease(span(u, .34, .52)); front.rotation_euler = (mix(math.radians(173), up, sh), 0, 0)
         for h, y in ((left, -math.pi / 2), (right, math.pi / 2), (back, math.pi)): h.rotation_euler = (Matrix.Rotation(y, 3, "Z") @ Matrix.Rotation(up + (.10 * (1 - ease(span(u, .38, .54))) if h is not back else 0) * -1, 3, "X")).to_euler()
         cl = ease(span(u, .46, .70)); lid.rotation_euler = (Matrix.Rotation(math.pi, 3, "Z") @ Matrix.Rotation(mix(math.radians(108), 0, cl), 3, "X")).to_euler(); tuck.rotation_euler = (mix(math.radians(-25), math.radians(-91), ease(span(u, .52, .70))), 0, 0)
         for i, b in enumerate(bands): b.grow(ease(span(u, .70 + (i // 2) * .05, .84 + (i // 2) * .05)))
