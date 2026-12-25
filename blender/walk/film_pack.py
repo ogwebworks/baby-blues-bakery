@@ -22,10 +22,15 @@ def soft(im, floor=.80):
     blur = lambda q, ax: (np.roll(q, 1, ax) + 2 * q + np.roll(q, -1, ax)) / 4; edge = (high > 250) & (low < 14); A[edge] = blur(blur(A, 0), 1)[edge]; A[:2] = A[-2:] = 0; A[:, :2] = A[:, -2:] = 0; return Image.fromarray(a.round().astype(np.uint8), "RGBA")
 
 
+def fade(im, n=56):
+    """Pieces that fly in or out dissolve at the picture's edge instead of being cut off"""
+    a = np.array(im).astype(np.float32); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w]; k = np.clip(np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / n, 0, 1); a[..., 3] *= k * k * (3 - 2 * k); return Image.fromarray(a.round().astype(np.uint8), "RGBA")
+
+
 for kind in ("cake", "box"):
     for f in sorted(glob.glob(f"{src}/{kind}/*.png")):
         p = f"{out}/{kind}/{os.path.basename(f)[:-4]}.webp"
-        if not os.path.exists(p) or os.path.getmtime(p) < os.path.getmtime(f): save(soft(Image.open(f)), p, 80)
+        if not os.path.exists(p) or os.path.getmtime(p) < os.path.getmtime(f): im = soft(Image.open(f)); save(fade(im) if kind == "cake" else im, p, 80)
 for f in sorted(glob.glob(f"{src}/turn/*_11.png")):
     n = os.path.basename(f)[:-7]; p = f"{out}/turn/{n}.webp"
     if os.path.exists(p) and os.path.getmtime(p) > os.path.getmtime(f): continue
