@@ -30,7 +30,8 @@ const { overlay = false } = Astro.props;
 <script>
   const header = document.querySelector<HTMLElement>("[data-header]");
   if (header) {
-    const onScroll = () => header.toggleAttribute("data-scrolled", window.scrollY > (header.classList.contains("site-header--overlay") ? window.innerHeight - header.offsetHeight - 1 : 8));
+    const opening = header.classList.contains("site-header--overlay") ? document.getElementById("shop") : null; // the full-screen walk
+    const onScroll = () => header.toggleAttribute("data-scrolled", opening ? opening.getBoundingClientRect().bottom < header.offsetHeight + 1 : window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
   }

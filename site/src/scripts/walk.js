@@ -1,15 +1,17 @@
-// The walk through the shop: 360 pictures at each stop, short videos between them, floating cards on top.
+// The walk through the shop. Scrolling is the walking: it steps through short videos between the stops,
+// and at each stop a 360 picture takes over, so you can look around and pick things.
 import { ITEMS, GROUPS } from '../data/walk.js';
-const $=i=>document.getElementById('walk-'+i), {atan2,asin,sin,cos,tan,PI,min,max,abs,hypot,exp}=Math, calm=matchMedia('(prefers-reduced-motion:reduce)').matches, stage=$('stage'), cv=$('c'), vid=$('v');
+import { EDGE, LEGS, SPAN, TOTAL } from '../data/route.js';
+const $=i=>document.getElementById('walk-'+i), {atan2,asin,sin,cos,tan,PI,min,max,abs,hypot,exp}=Math, calm=matchMedia('(prefers-reduced-motion:reduce)').matches, stage=$('stage'), cv=$('c'), wrap=$('stage').closest('.walk');
 
 const ORDER=Object.values(GROUPS).flat();
-const base=n=>n.split('#')[0], OUT=['street','door','door_open'], EDGE=['street','door','door_open','shop','case','counter','deli','fridge'];
+const base=n=>n.split('#')[0], OUT=['street','door','door_open'];
 // what the floating cards offer at each spot: [box, words, where it leads]
-const GUIDE={street:[['doorway','Front door','door']],door:[['doorway','Tap the door to open it','door_open']],door_open:[['doorway','Come in','shop'],['leaf','Close the door','door']],
+const GUIDE={
  shop:[['board1','Design your own cake','#design'],['drip_slice','Cakes and pastries','case'],['cinnamon_roll','Danishes and rolls','counter'],['pound1','Breads','deli'],['cannoli','Pie fridge','fridge'],['doorway','Outside','door_open']],case:[['board0','Design your own cake','#design'],['cinnamon_roll','Danishes and rolls','counter'],['doorway','Outside','door_open']],counter:[['board1','Design your own cake','#design'],['drip_slice','Cakes and pastries','case'],['pound1','Breads','deli'],['doorway','Outside','door_open']],deli:[['cinnamon_roll','Danishes and rolls','counter'],['cannoli','Pie fridge','fridge'],['doorway','Outside','door_open']],fridge:[['pound1','Breads','deli'],['doorway','Outside','door_open']]};
 const SHOW={shop:[],case:[...GROUPS.Cakes,'cream_puff','napoleon','eclair',...GROUPS['Cookies and bars'].slice(0,5),'loaf0','loaf1','loaf2'],counter:['croissant','danish','cinnamon_roll'],deli:['pound0','pound1','pound2','loaf0','loaf2','pie2','pie3','square'],fridge:[...GROUPS['Pies and dessert cups'],'cannoli']};
 const closest=n=>{ const e=T.stops[at].at; return Object.keys(T.items).filter(k=>base(k)===n).sort((a,b)=>hypot(...T.items[a].slice(0,3).map((v,i)=>v-e[i]))-hypot(...T.items[b].slice(0,3).map((v,i)=>v-e[i])))[0] };
-let T, at='street', yaw=0, pitch=0, vy=0, vp=0, fov=49, zoom=1, dirty=true, busy=false, started=false, muted=false, hover=null, W=1, H=1, drag=null, near0=null;
+let T, at='street', yaw=0, pitch=0, vy=0, vp=0, fov=49, zoom=1, dirty=true, busy=false, started=false, muted=true, hover=null, W=1, H=1, drag=null, near0=null;
 
 // ---- sound
 let ac, master, bufs={}, loops={}; const raw={};
@@ -28,13 +30,15 @@ function setup(){ const sh=(t,s)=>{const o=gl.createShader(t); gl.shaderSource(o
   gl.linkProgram(p); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p,0,'a'); gl.vertexAttribPointer(gl.getAttribLocation(p,'a'),2,gl.FLOAT,false,0,0);
   U=Object.fromEntries(['r','u','f','k','m','a','b'].map(n=>[n,gl.getUniformLocation(p,n)])); gl.uniform1i(U.a,0); gl.uniform1i(U.b,1) }
 const small=()=>gl.getParameter(gl.MAX_TEXTURE_SIZE)<8192||(matchMedia('(pointer:coarse)').matches&&min(screen.width,screen.height)<900);
-function pano(n){ if(tex[n]) return Promise.resolve(tex[n]); return wait[n]??=(async()=>{ const b=await (await fetch(`/walk/p/${n}${T.small&&small()?'-s':''}.webp`)).blob(), im=await createImageBitmap(b), t=gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im); for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v); im.close(); delete wait[n]; tex[n]=t;
-  for(const o in tex) if(Object.keys(tex).length>4&&o!==at&&o!==n&&abs(EDGE.indexOf(o)-EDGE.indexOf(at))>1){ gl.deleteTexture(tex[o]); delete tex[o] } return t })().catch(e=>{delete wait[n]; throw e}) }
+const pics={}; // decoded pictures waiting to be shown
+function pano(n){ if(tex[n]||pics[n]) return Promise.resolve(); return wait[n]??=(async()=>{ const b=await (await fetch(`/walk/p/${n}${T.small&&small()?'-s':''}.webp`)).blob(); pics[n]=await createImageBitmap(b) })().finally(()=>{ delete wait[n] }) }
+function hang(n){ if(tex[n]) return true; const im=pics[n]; if(!im) return false; const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im); for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v); im.close(); delete pics[n]; tex[n]=t; dirty=true;
+  for(const o in tex) if(o!==n&&abs(EDGE.indexOf(o)-EDGE.indexOf(n))>1){ gl.deleteTexture(tex[o]); delete tex[o] } return true }
 function basis(){ const f=[sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),sin(pitch)], r=[cos(yaw),-sin(yaw),0], u=[-sin(yaw)*sin(pitch),-cos(yaw)*sin(pitch),cos(pitch)]; return {f,r,u} }
 function lens(){ const t=tan(T.fov*PI/360), a=W/H; return a>16/9?{x:t*16/9*zoom,y:t*16/9/a*zoom}:{x:t*a*zoom,y:t*zoom} } // same crop as the walking video, so they line up
-let fade=null;
-function draw(){ const t=tex[at]; if(!t) return; const {f,r,u}=basis(), k=lens(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,t); let m=1; if(fade){ m=min(1,(performance.now()-fade.t0)/fade.ms); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,tex[fade.from]||t); if(m>=1) fade=null; else dirty=true }
-  gl.uniform3fv(U.f,f); gl.uniform3fv(U.r,r); gl.uniform3fv(U.u,u); gl.uniform2f(U.k,k.x,k.y); gl.uniform1f(U.m,m); gl.drawArrays(gl.TRIANGLES,0,3); cards(f,r,u,k) }
+let shown='';
+function draw(){ const {f,r,u}=basis(), k=lens(), t=tex[at]; if(!t) return cards(f,r,u,k); shown=at; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.uniform3fv(U.f,f); gl.uniform3fv(U.r,r); gl.uniform3fv(U.u,u); gl.uniform2f(U.k,k.x,k.y); gl.uniform1f(U.m,1); gl.drawArrays(gl.TRIANGLES,0,3); cards(f,r,u,k) }
 function fit(){ W=stage.clientWidth; H=stage.clientHeight; const d=min(devicePixelRatio||1,2); cv.width=W*d; cv.height=H*d; gl.viewport(0,0,cv.width,cv.height); dirty=true }
 
 // ---- floating cards
@@ -42,7 +46,7 @@ const boxOf=n=>n==='leaf'?[-1.76,-.46,1.1,.06,.44,1]:T.items[n], view=(p,f,r,u,k
 let deck=[];
 function deal(){ const G=(GUIDE[at]||[]).map(([b,w,to])=>({b,w,to})), I=(SHOW[at]||[]).map(n=>({b:closest(n),w:ITEMS[n][0],item:n})); deck=[...G,...I];
   $('cards').replaceChildren(...deck.map(c=>{ const e=document.createElement('button'), s=document.createElement('span'); s.textContent=c.w; e.append(s,document.createElement('i')); if(c.to) e.className='go'; e.onclick=()=>c.to?walk(c.to):open(c.item); e.onfocus=()=>{ if(e.matches(':focus-visible')) face(c.b) }; e.setAttribute('aria-label',c.w); c.e=e; return e })); for(const c of deck){ c.w2=c.e.offsetWidth; c.h2=c.e.offsetHeight } dirty=true }
-function cards(f,r,u,k){ $('cards').style.visibility=busy||!started?'hidden':''; if(busy||!started) return; const used=[];
+function cards(f,r,u,k){ const off=busy||!started||pos<.2; $('cards').style.visibility=off?'hidden':''; if(off) return; const used=[];
   for(const c of deck){ const b=boxOf(c.b), door=c.b==='doorway'; const p=view([b[0],b[1],door?1.62:b[2]+b[5]],f,r,u,k); c.p=p&&p[0]>-20&&p[0]<W+20&&p[1]>76&&p[1]<H+10?p:null; c.d=c.p?hypot(p[0]-W/2,p[1]-H/2)-(c.to?1e4:0):1e9 }
   for(const c of [...deck].sort((a,b)=>a.d-b.d)){ const s=c.e.style; if(!c.p){ s.opacity=0; s.pointerEvents='none'; continue } s.opacity=1; s.pointerEvents=''; const x=min(W-c.w2/2-6,max(c.w2/2+6,c.p[0])), R=[x-c.w2/2-4,c.p[1]-c.h2-2,x+c.w2/2+4,c.p[1]-8], full=c.p[1]-c.h2>76&&!used.some(q=>q[0]<R[2]&&q[2]>R[0]&&q[1]<R[3]&&q[3]>R[1]);
     if(full) used.push(R); c.e.classList.toggle('dot',!full); c.e.classList.toggle('on',hover===c.b); s.zIndex=hover===c.b?2:full?1:0; s.transform=`translate(${full?x:c.p[0]}px,${c.p[1]}px) translate(-50%,-100%)` } }
@@ -56,34 +60,55 @@ function tap(h){ if(!h) return; const n=h.n;
   if(h.floor){ const near=EDGE.filter(s=>s!==at&&s!=='door_open').map(s=>[hypot(T.stops[s].at[0]-h.floor[0],T.stops[s].at[1]-h.floor[1]),s]).sort((a,b)=>a[0]-b[0])[0], here=hypot(T.stops[at].at[0]-h.floor[0],T.stops[at].at[1]-h.floor[1]); if(near[0]<here) walk(near[1]==='door'&&at==='door_open'?'shop':near[1]); return }
   if(ITEMS[base(n)]) return open(base(n)); if(n==='doorway') return walk({street:'door',door:'door_open',door_open:'shop'}[at]||'door_open'); if(n==='leaf') return walk('door');
   if(n==='bell'){ play('bell_open',.8); return tip('The bell over the door') } if(n==='card'||n==='welcome') return ask(); if(n.startsWith('board')) return walk('#design'); if(n==='clock') return tip(new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' where you are');
-  tip({sandwich:'Cakes, pies and pastries inside',table:'Two chairs in the shade',neon:'The sign in the window',window:'Click the door to go in',print:'Our little cake'}[n]||'') }
+  tip({sandwich:'Cakes, pies and pastries inside',table:'Two chairs in the shade',neon:'The sign in the window',window:'Scroll to walk in',print:'Our little cake'}[n]||'') }
 let tipT; function tip(s,ms=2600){ $('tip').textContent=s; $('tip').className=''; clearTimeout(tipT); tipT=setTimeout(()=>$('tip').className='off',ms) }
 
 // ---- moving
 const turn=(a,b)=>{ let d=(b-a)%(2*PI); if(d>PI) d-=2*PI; if(d<-PI) d+=2*PI; return d }, aimAt=d=>[atan2(d[0],d[1]),asin(d[2])], ease=x=>x*x*(3-2*x);
 function swing(y,p,ms){ const y0=yaw,p0=pitch,z0=zoom,dy=turn(yaw,y),t0=performance.now(); vy=vp=0; if(calm||abs(dy)+abs(p-p0)+abs(z0-1)<.004){ yaw=y; pitch=p; zoom=1; dirty=true; return Promise.resolve() } ms=min(ms,260+abs(dy)*380); return new Promise(r=>{ (function s(t){ const k=ease(min(1,max(0,(t-t0)/ms))); yaw=y0+dy*k; pitch=p0+(p-p0)*k; zoom=z0+(1-z0)*k; dirty=true; k<1?requestAnimationFrame(s):r() })(t0) }) }
 function face(n){ const b=boxOf(n), e=T.stops[at].at, d=[b[0]-e[0],b[1]-e[1],b[2]-e[2]], l=hypot(...d); swing(atan2(d[0],d[1]),asin(d[2]/l),500) }
-const clip={}; const film=n=>clip[n]??=fetch('/walk/m/'+n+'.mp4').then(r=>{ if(!r.ok) throw 0; return r.blob() }).then(b=>URL.createObjectURL(b)).catch(()=>{delete clip[n]});
-const legOf=(a,b)=>{ for(const n in T.legs){ const L=T.legs[n]; if(L.a===a&&L.b===b) return n; if(L.a===b&&L.b===a) return n+'-r' } };
-const FX={open:()=>{play('door_open',.9);play('bell_open',.8,.55)},'open-r':()=>{play('bell_close',.6,.55);play('door_close',.95,1.25)}};
-async function hop(b){ const a=at, n=legOf(a,b); await swing(...aimAt(T.stops[a].look),700); const next=pano(b); if(FX[n]) FX[n](); else if(!calm){ const s=T.legs[n.replace('-r','')].sec; for(let t=.25;t<s-.2;t+=.58) play('step',.42,t) } if(n==='door_shop-r') play('door_open',.7);
-  const src=!calm&&await film(n); await next.catch(()=>{});
-  if(src) try{ vid.src=src; await new Promise((r,j)=>{ vid.onerror=j; vid.oncanplay=r; vid.load(); setTimeout(j,4000) }); await vid.play(); await new Promise(r=>vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(r):setTimeout(r,60)); vid.style.opacity=1;
-    at=b; mix(); [yaw,pitch]=aimAt(T.stops[b].look); await new Promise(r=>{ vid.onended=r; setTimeout(r,T.legs[n.replace('-r','')].sec*1000+1500) }); await pano(b); draw(); vid.style.transition='opacity .25s'; vid.style.opacity=0; await new Promise(r=>setTimeout(r,250)); vid.style.transition=''; if(n==='door_shop'){ play('door_close',.6); play('bell_close',.38,.2) } return }catch(e){ vid.style.opacity=0 }
-  await pano(b); fade=calm||at===b?null:{from:a,t0:performance.now(),ms:450}; at=b; mix(); [yaw,pitch]=aimAt(T.stops[b].look); dirty=true; if(fade) await new Promise(r=>setTimeout(r,450)) }
-async function walk(to){ if(to==='#design') return document.getElementById('design').scrollIntoView({behavior:calm?'auto':'smooth'}); if(busy||to===at||!started) return; busy=true; hover=null; $('tip').className='off'; let i=EDGE.indexOf(at); const j=EDGE.indexOf(to);
-  try{ while(i!==j){ i+=j>i?1:-1; if(EDGE[i]&&abs(j-i)>=1) film(legOf(EDGE[i],EDGE[i+(j>i?1:-1)])); await hop(EDGE[i]) } }catch(e){ tip('That part did not load. Please try again.') } busy=false; arrive() }
-function arrive(){ deal(); const i=EDGE.indexOf(at); for(const k of [i+1,i-1]) if(EDGE[k]){ film(legOf(at,EDGE[k])); pano(EDGE[k]).catch(()=>{}) } $('c').setAttribute('data-at',at) }
-function step(d){ const n=EDGE[EDGE.indexOf(at)+d]; if(n) walk(n) }
-function tick(){ if(!drag&&(abs(vy)>1e-5||abs(vp)>1e-5)){ yaw+=vy; pitch=clampP(pitch+vp); vy*=.93; vp*=.93; dirty=true } if(dirty&&seen){ dirty=false; draw() } requestAnimationFrame(tick) }
+// one small video per stretch, held on the frame the scrollbar points at
+const films={};
+function film(i){ const n=LEGS[i]; if(!n||calm) return null; if(films[i]) return films[i]; const v=document.createElement('video'), F=films[i]={v,ready:false,at:-1}; v.muted=v.playsInline=true; v.preload='auto'; v.setAttribute('aria-hidden','true'); v.tabIndex=-1; $('films').append(v);
+  fetch('/walk/m/'+n+'.mp4').then(r=>{ if(!r.ok) throw 0; return r.blob() }).then(b=>{ if(films[i]!==F) return; F.url=v.src=URL.createObjectURL(b); v.onloadeddata=async()=>{ try{ await v.play(); v.pause() }catch(e){} F.ready=true; F.set=-1 }; v.onseeked=()=>{ F.at=v.currentTime }; v.load() }).catch(()=>{ if(films[i]===F){ v.remove(); delete films[i] } }); return F }
+function drop(i){ const F=films[i]; if(!F) return; F.v.remove(); URL.revokeObjectURL(F.url); delete films[i] }
+function hold(F,t){ const len=(F.v.duration||0)-1/48, want=min(len,max(0,t*len))+.004; if(!F.v.seeking&&abs(want-F.set)>.009){ F.set=want; F.v.currentTime=want } return F.at>=0&&abs(F.at-want)<.12 }
+let front=-1; const show=i=>{ if(i===front) return; for(const k in films) films[k].v.style.opacity=+k===i?1:0; front=i };
+
+// ---- the scrollbar is the path
+let pos=0, target=0, last=0, moved=0, leg=-1, step0=0, glide=0;
+const scrollPos=()=>min(TOTAL,max(0,-wrap.getBoundingClientRect().top/pin.clientHeight)), pin=wrap.querySelector('.walk__pin'), yOf=p=>wrap.offsetTop+p*pin.clientHeight;
+function where(p){ for(let i=0;i<EDGE.length;i++){ if(p<=SPAN[i][1]||i===EDGE.length-1) return {i}; if(p<SPAN[i+1][0]) return {i,t:(p-SPAN[i][1])/(SPAN[i+1][0]-SPAN[i][1])} } }
+function nearby(i){ for(let k=0;k<LEGS.length;k++) if(k>=i-2&&k<=i+2) film(k); else if(abs(k-i)>3) drop(k); for(const k of [i,i+1,i-1]) if(EDGE[k]) pano(EDGE[k]).catch(()=>{}) }
+const cue=(n,t0,t1)=>{ const x=n==='open'; if(x&&t0<.06&&t1>=.06){ play('door_open',.9); play('bell_open',.8,.35) } if(x&&t0>.94&&t1<=.94) play('bell_close',.6); if(x&&t0>.12&&t1<=.12) play('door_close',.95) };
+function settle(i){ at=EDGE[i]; leg=-1; busy=false; [yaw,pitch]=aimAt(T.stops[at].look); zoom=1; vy=vp=0; mix(); deal(); nearby(i); $('c').setAttribute('data-at',at); if(at==='shop'&&!hinted){ hinted=1; tip(matchMedia('(pointer:coarse)').matches?'Swipe sideways to look around. Tap anything to see it up close.':'Drag to look around. Click anything to see it up close.',4500) } }
+let hinted=0;
+function follow(now,dt){ target=scrollPos(); const gap=target-pos; if(calm||abs(gap)>4) pos=target; else pos+=gap*(1-exp(-dt/95)); if(abs(target-pos)<.0008) pos=target; if(abs(target-last)>.0005) moved=now; const dir=target-last; if(dir) heading=dir; last=target;
+  const o=1-min(1,max(0,(pos-.03)/.24)); if(o!==veil){ veil=o; $('load').style.opacity=o; $('load').classList.toggle('off',o<=.02); $('tools').hidden=pos<.2; dirty=true }
+  const w=where(pos), idle=now-moved>130;
+  if(w.t===undefined){ if(at!==EDGE[w.i]||leg>=0) settle(w.i); if(!tex[at]&&idle&&pics[at]) hang(at); if(tex[at]&&front>=0){ draw(); if(shown===at) show(-1) } else if(front>=0&&films[front]) hold(films[front],front===w.i?0:1); return }
+  const n=LEGS[w.i], F=film(w.i); if(leg!==w.i){ leg=w.i; busy=true; hover=null; drag=null; stage.classList.remove('drag','hit'); step0=pos; legT=w.t; $('tip').className='off'; nearby(w.i); dirty=true }
+  cue(n,legT,w.t); legT=w.t; if(n!=='open'&&abs(pos-step0)>.27){ step0=pos; play('step',.42) }
+  const side=EDGE[w.i+(w.t>.5)]; if(at!==side&&(front>=0||calm||!F?.ready)){ at=side; mix(); [yaw,pitch]=aimAt(T.stops[at].look); if(calm||!F?.ready) hang(at); dirty=true }
+  if(front<0&&!calm){ const [y,p]=aimAt(T.stops[at].look), d=turn(yaw,y); if(abs(d)+abs(p-pitch)+abs(zoom-1)>.006){ const k=1-exp(-dt/60); yaw+=d*k; pitch+=(p-pitch)*k; zoom+=(1-zoom)*k; dirty=true; if(F?.ready) hold(F,w.t); return } }
+  if(F?.ready&&hold(F,w.t)) show(w.i);
+  // stopped a few steps short of somewhere: finish them
+  if(!calm&&!glide&&now-moved>420&&!touching&&pos===target){ const [a,b]=[SPAN[w.i][1],SPAN[w.i+1][0]], fwd=heading>0, left=fwd?b-pos:pos-a; if(left<(b-a)*.45) ride(fwd?b+.04:a-.03,left*1300+250) } }
+let veil=-1, heading=1, legT=0, touching=false;
+function ride(p,ms){ const y0=scrollY, y1=yOf(max(0,p)), t0=performance.now(), id=++glide; ms=max(250,ms); if(calm) { glide=0; return scrollTo(0,y1) } (function f(t){ if(glide!==id) return; const k=min(1,max(0,(t-t0)/ms)); scrollTo({top:y0+(y1-y0)*(k<.5?2*k*k:1-2*(1-k)**2),behavior:'instant'}); if(k<1) requestAnimationFrame(f); else glide=0 })(t0) }
+const halt=()=>{ glide=0 }; for(const e of ['wheel','touchstart','pointerdown']) addEventListener(e,halt,{passive:true}); addEventListener('keydown',e=>{ if(/Arrow|Page|Home|End|Tab|^ $/.test(e.key)) halt() });
+addEventListener('touchstart',()=>touching=true,{passive:true}); for(const e of ['touchend','touchcancel']) addEventListener(e,()=>{ touching=false; moved=performance.now() },{passive:true});
+function walk(to){ if(to==='#design') return document.getElementById('design').scrollIntoView({behavior:calm?'auto':'smooth'}); const i=EDGE.indexOf(to), [a,b]=SPAN[i], p=i?a+min(.05,(b-a)/2):0; ride(p,abs(p-scrollPos())*1350) }
+let was=0;
+function tick(now){ const dt=min(100,now-was); was=now; if(seen){ follow(now,dt); if(!drag&&(abs(vy)>1e-5||abs(vp)>1e-5)){ yaw+=vy; pitch=clampP(pitch+vp); vy*=.93; vp*=.93; dirty=true } if(dirty){ dirty=false; draw() } } requestAnimationFrame(tick) }
 const clampP=p=>min(1.2,max(-1.2,p));
 
 // ---- input
-stage.addEventListener('pointerdown',e=>{ if(e.button||busy||!started||e.target.closest('button')) return; drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,far:false}; vy=vp=0; stage.setPointerCapture(e.pointerId) });
+stage.addEventListener('pointerdown',e=>{ if(e.button||busy||!started||e.target.closest('button')) return; hang(at); drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,far:false}; vy=vp=0; stage.setPointerCapture(e.pointerId) });
 stage.addEventListener('pointermove',e=>{ if(drag){ const k=lens(), a=2*k.x/W, b=2*k.y/H; vy=-(e.clientX-drag.x)*a; vp=(e.clientY-drag.y)*b; yaw+=vy; pitch=clampP(pitch+vp); drag.x=e.clientX; drag.y=e.clientY; drag.t=e.timeStamp; if(hypot(e.clientX-drag.x0,e.clientY-drag.y0)>6){ drag.far=true; stage.classList.add('drag') } dirty=true }
   else if(!busy&&started&&e.pointerType==='mouse'&&!e.target.closest('button')){ const h=pick(e.clientX,e.clientY); stage.classList.toggle('hit',!!(h&&h.n)); if((h&&h.n||null)!==hover){ hover=h&&h.n||null; const w=hover&&ITEMS[base(hover)]; if(w&&!deck.some(c=>c.b===hover)) tip(w[0],1500); dirty=true } } });
 stage.addEventListener('pointerup',e=>{ if(!drag) return; const d=drag; drag=null; stage.classList.remove('drag'); if(e.timeStamp-(d.t||0)>80) vy=vp=0; if(!d.far) tap(pick(e.clientX,e.clientY)) }); stage.addEventListener('pointercancel',()=>{drag=null;stage.classList.remove('drag')});
-stage.addEventListener('keydown',e=>{ if(!started||document.querySelector('dialog[open]')) return; if(busy){ if(e.key.startsWith('Arrow')) e.preventDefault(); return } const k=e.key; if(k==='ArrowLeft'||k==='ArrowRight'){ swing(yaw+(k==='ArrowLeft'?-.5:.5),pitch,350) } else if(k==='ArrowUp') step(1); else if(k==='ArrowDown') step(-1); else return; e.preventDefault() });
+stage.addEventListener('keydown',e=>{ if(busy||!started||document.querySelector('dialog[open]')||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')) return; swing(yaw+(e.key==='ArrowLeft'?-.5:.5),pitch,350); e.preventDefault() }); // up and down scroll the page, which is the walk
 // quiet when the walk is scrolled away or the tab is hidden
 let seen=true; const hush=()=>{ if(!ac) return; const on=seen&&!document.hidden; on?ac.resume():ac.suspend() }; document.addEventListener('visibilitychange',hush); new IntersectionObserver(([e])=>{ seen=e.isIntersecting; if(seen) dirty=true; hush() },{threshold:.15}).observe(stage);
 
@@ -103,8 +128,9 @@ $('f').onsubmit=async e=>{ e.preventDefault(); const f=$('f'), to=f.dataset.endp
   if(!to){ f.hidden=true; $('sent').textContent='Online orders are not switched on yet, so nothing has been sent.'; return }
   b.disabled=true; $('sent').textContent='Sending…';
   try{ const r=await fetch(to,{method:'POST',body:new FormData(f),headers:{Accept:'application/json'}}); if(!r.ok) throw 0; f.hidden=true; f.reset(); $('sent').textContent='Sent. A local baker will reply with a quote.' }catch(x){ $('sent').textContent='That did not send. Your answers are still here, so please try again.' } b.disabled=false };
-$('mute').onclick=()=>{ muted=!muted; $('mute').textContent=muted?'Sound off':'Sound on'; $('mute').setAttribute('aria-pressed',muted); if(master) master.gain.setTargetAtTime(muted?0:1,ac.currentTime,.03) };
-$('go').onclick=()=>{ if(started) return; started=true; $('load').classList.add('off'); $('still').classList.add('off'); $('mute').hidden=$('tools').hidden=false; sound(); arrive(); tip(matchMedia('(pointer:coarse)').matches?'Swipe to look around. Tap the door to walk up to it.':'Drag to look around. Click the door to walk up to it.',5000); stage.focus({preventScroll:true}) };
+const noise=on=>{ muted=!on; if(on&&!ac) sound(); $('mute').textContent=on?'Sound on':'Sound off'; $('mute').setAttribute('aria-pressed',on); if(master) master.gain.setTargetAtTime(on?1:0,ac.currentTime,.03) };
+$('mute').onclick=()=>noise(muted);
+$('go').onclick=()=>{ noise(true); walk('shop') };
 
-async function begin(){ if(!gl) throw 0; setup(); T=await (await fetch('/walk/tour.json')).json(); addEventListener('resize',()=>{ fit(); draw() }); await pano(at); [yaw,pitch]=aimAt(T.stops[at].look); fit(); requestAnimationFrame(tick); film('street_door'); $('go').disabled=false; $('go').textContent='Come in' }
-begin().catch(()=>{ $('go').textContent='The walk could not load here'; });
+async function begin(){ if(!gl) throw 0; setup(); T=await (await fetch('/walk/tour.json')).json(); addEventListener('resize',()=>{ fit(); draw() }); pos=target=last=scrollPos(); at=EDGE[where(pos).i]; await pano(at); hang(at); started=true; fit(); settle(EDGE.indexOf(at)); draw(); $('still').classList.add('off'); requestAnimationFrame(tick); $('go').disabled=false; $('go').textContent='Come in' }
+begin().catch(()=>{ $('go').textContent='The walk could not load here'; wrap.classList.add('walk--still') });
