@@ -9,7 +9,7 @@ void main(){vec4 t=texture2D(a,u);
   vec3 n=normalize(vec3(-dx,dy,.55));float d=clamp(dot(n,normalize(vec3(-.55,.5,.75))),0.,1.);float q=pow(clamp(dot(n,normalize(vec3(-.35,.55,.9))),0.,1.),36.);
   float w=smoothstep(.0,.6,texture2D(a,u+vec2(-px.x*1.5,-px.y*1.5)).r)*.26;vec3 C=c*(.60+.44*d)+q*.16;float B=A+(1.-A)*w;gl_FragColor=vec4(C*A,B)*k;return;}
  vec3 T=c;if(om.w>0.){float e=clamp((u.x-.5)/om.z,-1.,1.);float y=u.y+om.y*(1.-sqrt(1.-e*e));T=mix(c2,c,smoothstep(0.,1.,clamp((y-om.x)/om.w,0.,1.)));}
- vec3 r=t.rgb*T;r=min(r*1.13,mix(vec3(1.),r,.35));if(mode>.5)r+=texture2D(g,u).rgb*.85;
+ vec3 r=t.rgb*T;float M=max(r.r,max(r.g,r.b));r*=min(1.13,mix(1.,M,.35)/max(M,.001));if(mode>.5)r+=texture2D(g,u).rgb*.85;
  r*=S(s0,sh.x)*S(s1,sh.y)*S(s2,sh.z)*S(s3,sh.w);gl_FragColor=vec4(r*t.a,t.a)*k;}`;
 
 export function cakeView(cv){

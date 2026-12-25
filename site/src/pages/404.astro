@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+import Eye from "../components/Eye.astro";
+import { phone } from "../config";
+---
+<Base title="Page not found | Baby Blues Bakery" description="That page isn’t here. Head back to Baby Blues Bakery in Palatka, Florida.">
+  <div class="lost" data-tone="cream">
+    <div class="lost__eye"><Eye /></div>
+    <h1>We looked everywhere</h1>
+    <p>That page isn’t here. Call us on <a href={phone.href}>{phone.display}</a> if you need something.</p>
+    <p><a class="btn" href="/">Back to the shop</a></p>
+  </div>
+</Base>
+
+<style>
+  .lost { min-height: calc(100svh - var(--header-h) - 78px); display: grid; align-content: center; justify-items: center; gap: 1.25rem; padding: 1rem var(--gutter) 3rem; text-align: center; }
+  .lost__eye { width: min(76vw, 480px); }
+  h1 { font-size: var(--step-hero); max-width: 11ch; }
+  :global(body):has(.lost) { background: var(--cream); }
+</style>

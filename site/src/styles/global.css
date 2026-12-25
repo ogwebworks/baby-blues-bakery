@@ -3,17 +3,18 @@
 
 /* ---------- Tokens ---------- */
 :root {
-  /* Colours come from the shop itself: painted boards, dark counter, strawberry */
-  --ink: #10282d;
-  --ink-soft: #41575c;
+  /* Colours come from the shop: navy and iris blue from the window sign, cream paper, biscuit line drawings, pink sugar roses */
+  --ink: #1d2350;
+  --ink-soft: #4b5178;
   --paper: #ffffff;
-  --mist: #e9f3f4;
-  --teal: #0b6673;
-  --teal-deep: #06474f;
+  --mist: #e8f2fb;
+  --blue: #1d4b97;
+  --cream: #f8efe6;
+  --biscuit: #a85f38;
   --counter: #1b1715;
   --accent: #c81f49;
   --accent-deep: #a11338;
-  --tint: rgb(248 189 204); /* follows the cake in the designer */
+  --tint: rgb(202 228 246); /* follows the cake in the designer */
   --bg: var(--paper);
   --focus: var(--ink);
 
@@ -66,7 +67,7 @@ img, svg, canvas, video { display: block; max-width: 100%; }
 img { height: auto; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 400; line-height: 0.96; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
 p { margin: 0; text-wrap: pretty; }
-a { color: var(--teal); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a { color: var(--blue); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 ::selection { background: #ffc4d3; color: var(--ink); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }

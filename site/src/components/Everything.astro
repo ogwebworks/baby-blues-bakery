@@ -1,6 +1,7 @@
 ---
 // The whole list, set large. Pointing at a name floats its picture beside the pointer; pressing it opens the close-up.
-import { ITEMS, GROUPS } from "../data/walk.js";
+import { ALSO, GROUPS, ITEMS } from "../data/walk.js";
+import { phone } from "../config";
 const items: Record<string, string[]> = ITEMS;
 const groups = Object.entries(GROUPS) as [string, string[]][];
 ---
@@ -11,7 +12,10 @@ const groups = Object.entries(GROUPS) as [string, string[]][];
       <div><dt>{g}</dt><dd>{names.map((n) => <button type="button" data-item={n} data-peek={n}>{items[n][0]}</button>)}</dd></div>
     ))}
   </dl>
-  <p class="all__note">These are examples. The baker who takes your order confirms what they can make and what it costs.</p>
+  <div class="all__note">
+    <p>You might also find {ALSO.slice(0, -1).join(", ")} and {ALSO.at(-1)}.</p>
+    <p>Not everything is out every day. If you’re coming in for something in particular, call us on <a href={phone.href}>{phone.display}</a> first.</p>
+  </div>
   <div class="all__peek" aria-hidden="true"><img alt="" width="1200" height="900" /></div>
 </section>
 
@@ -27,10 +31,11 @@ const groups = Object.entries(GROUPS) as [string, string[]][];
   @media (hover: hover) { dl:has(button:hover) button:not(:hover) { opacity: 0.42; } }
   button:hover { color: #ffe08a; }
   .all :focus-visible { outline-color: #fff; }
-  .all__note { margin-top: clamp(2.5rem, 5vw, 4rem); max-width: 46ch; font-size: 1.1rem; }
+  .all__note { margin: clamp(2.5rem, 5vw, 4rem) 0 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.25rem clamp(2rem, 6vw, 6rem); font-size: 1.15rem; line-height: 1.5; }
+  .all__note a { color: inherit; font-weight: 700; white-space: nowrap; }
   .all__peek { position: fixed; z-index: 40; left: 0; top: 0; width: clamp(240px, 25vw, 400px); pointer-events: none; opacity: 0; will-change: transform; }
   .all__peek img { width: 100%; border-radius: 26px; box-shadow: 0 34px 70px -10px rgb(60 0 20 / 0.6); }
-  @media (max-width: 760px) { .all { --scallop: 22px; } dl > div { grid-template-columns: minmax(0, 1fr); } button { min-height: 44px; font-size: 1.6rem; } }
+  @media (max-width: 760px) { .all { --scallop: 22px; } .all__note { grid-template-columns: minmax(0, 1fr); } dl > div { grid-template-columns: minmax(0, 1fr); } button { min-height: 44px; font-size: 1.6rem; } }
 </style>
 
 <script>

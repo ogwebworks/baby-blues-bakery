@@ -16,7 +16,7 @@ export function summary(d){
 
 // ---- background follows the cake
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), sat=c=>Math.max(...c)-Math.min(...c);
-function tint(d){ const a=[d.icing,d.top&&!['berries','sprinkles'].includes(d.top)?d.tcol:'',d.drip,d.liner,d.bcol,'#1c8c9b'].filter(Boolean).map(rgb).find(c=>sat(c)>46)||[28,140,155], k=Math.min(1.14,65/(255-Math.min(...a))), t=`rgb(${a.map(v=>Math.round(255-(255-v)*k)).join(' ')})`, r=document.documentElement.style; if(r.getPropertyValue('--tint')!==t){ r.setProperty('--tint',t); dispatchEvent(new Event('tint')) } }
+function tint(d){ const a=[d.icing,d.top&&!['berries','sprinkles'].includes(d.top)?d.tcol:'',d.drip,d.liner,d.bcol,'#a9d3f0'].filter(Boolean).map(rgb).find(c=>sat(c)>46)||[169,211,240], k=Math.min(1.14,52/(255-Math.min(...a))), t=`rgb(${a.map(v=>Math.round(255-(255-v)*k)).join(' ')})`, r=document.documentElement.style; if(r.getPropertyValue('--tint')!==t){ r.setProperty('--tint',t); dispatchEvent(new Event('tint')) } }
 
 // ---- the pictures load as the studio comes near
 let cake=null, slice=null, live=false, last='';

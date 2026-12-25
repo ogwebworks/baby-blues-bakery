@@ -1,9 +1,22 @@
 ---
+// The mark from the window sign, small: the blue eye and the hand-drawn name.
 import { brand } from "../config";
+import { WORD, WORD_BOX } from "../data/mark.js";
 ---
-<a href="/" class="logo" aria-label={`${brand.name}, home`}>Palatka <span>Custom Cakes</span></a>
+<a href="/" class="logo" aria-label={`${brand.name}, home`}>
+  <svg class="logo__eye" viewBox="0 0 64 48" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M9 14 5.2 8.6M20.5 7.4 18.4 1.8M33 5V-.6M45.2 8 47.8 2.6M55.4 14.8 59.6 9.8" transform="translate(0 2)" /></g>
+    <g class="logo__lid"><path d="M3 28C14 9 50 7 61 27 50 47 14 47 3 28Z" fill="#fff" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" /><circle cx="32" cy="27" r="12.4" fill="#2f7fd0" /><circle cx="32" cy="27" r="12.4" fill="none" stroke="#143a7c" stroke-width="2.6" /><circle cx="32" cy="27" r="5.4" fill="#0a1030" /><circle cx="27.6" cy="22.4" r="3" fill="#fff" /></g>
+  </svg>
+  <svg class="logo__word" viewBox={WORD_BOX} aria-hidden="true"><path d={WORD} fill="currentColor" stroke="currentColor" stroke-width="8" /></svg>
+</a>
 
 <style>
-  .logo { display: inline-flex; align-items: center; gap: 0.28em; min-height: 44px; color: inherit; text-decoration: none; font: 400 1.45rem/1 var(--font-display); white-space: nowrap; }
-  
+  .logo { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; color: inherit; text-decoration: none; }
+  .logo__eye { width: 46px; height: auto; overflow: visible; }
+  .logo__word { width: 148px; height: auto; margin-top: 6px; }
+  .logo__lid { transform-origin: 32px 28px; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .logo:hover .logo__lid { animation: blink 320ms var(--ease-out); } }
+  @keyframes blink { 45% { transform: scaleY(0.08); } }
+  @media (max-width: 760px) { .logo { gap: 0.4rem; } .logo__eye { width: 38px; } .logo__word { width: clamp(86px, 26vw, 108px); } }
 </style>

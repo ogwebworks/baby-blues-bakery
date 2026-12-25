@@ -1,0 +1,45 @@
+---
+// The eye from the window sign. It opens when you reach it, blinks, and looks where you point (scripts/eye.js).
+import { ALMOND, CREASE, CURLS, IRIS, LOW, TOP, lashes, line, threads } from "../data/mark.js";
+---
+<svg class="eye" viewBox="-108 -84 618 316" aria-hidden="true" data-eye>
+  <defs>
+    <clipPath id="eye-open"><path d={ALMOND} data-almond /></clipPath>
+    <radialGradient id="eye-iris"><stop offset=".2" stop-color="#0d2447" /><stop offset=".38" stop-color="#78c4f6" /><stop offset=".62" stop-color="#3b8ddb" /><stop offset=".86" stop-color="#1d58a6" /><stop offset="1" stop-color="#0f2a5b" /></radialGradient>
+    <radialGradient id="eye-white" cy=".55" r=".6"><stop offset=".45" stop-color="#fffdfb" /><stop offset="1" stop-color="#cfc6c6" /></radialGradient>
+    <radialGradient id="eye-skin"><stop offset=".5" stop-color="#c98f6a" stop-opacity=".95" /><stop offset=".78" stop-color="#d9a783" stop-opacity=".5" /><stop offset="1" stop-color="#e8c3a6" stop-opacity="0" /></radialGradient>
+    <linearGradient id="eye-lid" x2="0" y2="1"><stop offset="0" stop-color="#a86f4d" /><stop offset="1" stop-color="#dcae8c" /></linearGradient>
+  </defs>
+  <g class="eye__curls" fill="none" stroke-width="7" stroke-linecap="round">
+    <g stroke="#3f6fb5">{CURLS.map((d) => <path d={d} pathLength="1" />)}</g>
+    <g stroke="#b88b62" transform="translate(402 0) scale(-1 1)">{CURLS.map((d) => <path d={d} pathLength="1" />)}</g>
+  </g>
+  <circle cx="201" cy="-66" r="8" fill="#3f6fb5" />
+  <ellipse cx="202" cy="98" rx="222" ry="140" fill="url(#eye-skin)" />
+  <path d={CREASE} fill="none" stroke="#5a3422" stroke-width="3" opacity=".6" stroke-linecap="round" />
+  <g clip-path="url(#eye-open)">
+    <path d={ALMOND} fill="url(#eye-white)" />
+    <path d="M22 140q18-20 40-8q-6 22-28 18Z" fill="#d98e86" />
+    <g data-iris transform={`translate(${IRIS.x} ${IRIS.y})`}>
+      <circle r={IRIS.r} fill="url(#eye-iris)" />
+      {threads().map(([d, c, o]) => <path d={d as string} fill={c as string} opacity={o} />)}
+      <circle r={IRIS.r - 2} fill="none" stroke="#0b2350" stroke-width="7" opacity=".55" />
+      <circle r="27" fill="#060b18" data-pupil />
+    </g>
+    <g data-shine><path d="M161 70q12-4 21 0q1 11-1 20q-11 3-21 0q-2-10 1-20Z" fill="#fff" opacity=".93" /><circle cx="219" cy="130" r="7" fill="#fff" opacity=".4" /></g>
+    <g fill="none" stroke="#1b1630" stroke-linecap="round" opacity=".16">{[62, 46, 32, 20].map((w) => <path d={line(TOP)} stroke-width={w} data-lidline />)}</g>
+  </g>
+  <path fill="url(#eye-lid)" d="" data-skin />
+  <path d="M40 146C100 218 286 232 372 122" fill="none" stroke="#7b4a38" stroke-width="2.4" />
+  <path d={lashes(LOW, 30, 19, 1, 5)} fill="#3a2520" />
+  <path d={line(TOP)} fill="none" stroke="#17121f" stroke-width="7" stroke-linecap="round" data-lidline />
+  <path d={lashes(TOP, 38, 46, -1)} fill="#120e18" data-lashes />
+</svg>
+
+<style>
+  .eye { display: block; width: 100%; height: auto; overflow: visible; }
+</style>
+
+<script>
+  import "../scripts/eye.js";
+</script>

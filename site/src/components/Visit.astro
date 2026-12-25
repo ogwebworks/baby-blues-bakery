@@ -1,0 +1,113 @@
+---
+// The foot of the page is the bakery's own window sign, opened out: the eye, the name, and how to get there.
+import { address, brand, clock, facebook, hours, phone } from "../config";
+import { BAKES, WORD, WORD_BOX } from "../data/mark.js";
+import Eye from "./Eye.astro";
+import Icon from "./Icon.astro";
+const week = [2, 3, 4, 5, 6, 0, 1].map((i) => ({ ...hours[i], i })); // the week as the shop runs it, from Tuesday
+// drawing, from the left, from the top, turn, size
+const DOODLES: [keyof typeof BAKES, number, number, number, number][] = [
+  ["croissant", 5, 9, -18, 1.1], ["swirl", 15, 25, 0, 0.9], ["muffin", 4.5, 34, -12, 1.15], ["baguette", 13, 47, 24, 1.05], ["boule", 3.5, 58, 14, 0.95], ["braid", 22, 9, 8, 0.8],
+  ["muffin", 95, 11, 12, 1.1], ["braid", 84.5, 22, -16, 1], ["boule", 95.5, 33, -10, 1.05], ["croissant", 86, 45, 20, 1.05], ["swirl", 96, 57, 0, 0.95], ["baguette", 78, 8, -20, 0.85],
+];
+---
+<section class="visit" id="visit" aria-labelledby="visit-title" data-visit data-tone="cream">
+  <div class="visit__bakes" aria-hidden="true">
+    {DOODLES.map(([n, x, y, r, s]) => <svg viewBox="-100 -64 200 128" style={`--x:${x}%;top:${y}%;--r:${r}deg;--s:${s}`}><path d={BAKES[n]} pathLength="1" /></svg>)}
+  </div>
+  <div class="visit__sign">
+    <svg class="visit__arc" viewBox="0 0 1000 250" role="img" aria-label={brand.tagline}><path id="visit-arc" d="M52 246A560 560 0 0 1 948 246" fill="none" /><text text-anchor="middle"><textPath href="#visit-arc" startOffset="50%">{brand.tagline}</textPath></text></svg>
+    <Eye />
+  </div>
+  <h2 id="visit-title"><span class="visually-hidden">Visit {brand.name}</span><svg viewBox={WORD_BOX} aria-hidden="true"><path d={WORD} /></svg></h2>
+  <p class="visit__kind" aria-hidden="true">Bakery</p>
+
+  <div class="visit__facts">
+    <div>
+      <h3>Find us</h3>
+      <address>{address.street}<br />{address.city}, {address.state} {address.zip}</address>
+      <p><a class="btn" href={address.map} target="_blank" rel="noopener">Get directions</a></p>
+    </div>
+    <div>
+      <h3>Hours</h3>
+      <p class="visit__now" data-now hidden></p>
+      <table>
+        <caption class="visually-hidden">Opening hours</caption>
+        <tbody>{week.map((d) => <tr data-day={d.i} data-from={d.open?.[0]} data-to={d.open?.[1]}><th scope="row">{d.day}</th><td>{d.open ? `${clock(d.open[0])} to ${clock(d.open[1])}` : "Closed"}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Call</h3>
+      <p><a class="visit__call" href={phone.href}><Icon name="phone" />{phone.display}</a></p>
+      <p>New bakes and cakes go up on <a href={facebook} target="_blank" rel="noopener">our Facebook page</a>.</p>
+      <p class="visit__small">Labels in the shop list what’s inside. Many bakes may contain wheat, eggs, milk, soy or nuts, so please ask if you have an allergy.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .visit { --scallop: 34px; position: relative; z-index: 3; margin-top: calc(var(--scallop) * -1); padding: calc(var(--scallop) + clamp(3.5rem, 7vw, 6rem)) var(--gutter) clamp(3rem, 6vw, 5rem); background: var(--cream); color: var(--ink); overflow: clip;
+    -webkit-mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; }
+  .visit__bakes svg { position: absolute; left: clamp(3.6rem, var(--x), 100% - 3.6rem); width: calc(clamp(110px, 11vw, 190px) * var(--s)); translate: -50% -50%; rotate: var(--r); overflow: visible; }
+  .visit__bakes path { fill: none; stroke: var(--biscuit); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .visit__sign { position: relative; width: min(100%, 620px); margin-inline: auto; padding-top: clamp(5.4rem, 25vw, 9.6rem); }
+  .visit__arc { position: absolute; left: 50%; top: 0; width: 118%; max-width: none; translate: -50% 0; overflow: visible; }
+  .visit__arc text { font: 400 58px/1 var(--font-display); fill: var(--ink); letter-spacing: 0.02em; }
+  h2 { margin: clamp(1.25rem, 3vw, 2.5rem) auto 0; width: min(100%, 1080px); }
+  h2 svg { width: 100%; overflow: visible; }
+  h2 path { fill: var(--ink); stroke: var(--ink); stroke-width: 6; }
+  .visit__kind { margin-top: clamp(0.75rem, 1.6vw, 1.5rem); text-align: center; text-indent: 0.42em; font-weight: 600; font-size: clamp(1.25rem, 3.4vw, 2.6rem); line-height: 1; letter-spacing: 0.42em; text-transform: uppercase; }
+
+  .visit__facts { position: relative; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 2.5rem clamp(2rem, 6vw, 6rem); max-width: 1120px; margin: clamp(3rem, 7vw, 6rem) auto 0; }
+  h3 { font-size: var(--step-2); margin-bottom: 1rem; }
+  address { font-style: normal; font-size: var(--step-1); line-height: 1.4; }
+  .btn { margin-top: 1.25rem; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.38rem 0; text-align: left; font-weight: 450; }
+  td { text-align: right; }
+  tr.is-today :is(th, td) { font-weight: 750; }
+  .visit__now { margin-bottom: 0.75rem; font-size: var(--step-1); line-height: 1.3; font-weight: 650; }
+  .visit__call { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; color: inherit; font-size: var(--step-2); font-weight: 700; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .visit__call:hover { color: var(--accent); }
+  .visit__call :global(svg) { width: 1.1em; height: 1.1em; }
+  .visit__call + *, p + p { margin-top: 0.9rem; }
+  .visit__small { color: var(--ink-soft); font-size: var(--step--1); line-height: 1.5; }
+  @media (max-width: 1250px) { .visit__bakes svg:is(:nth-child(4), :nth-child(5), :nth-child(6), :nth-child(10), :nth-child(11), :nth-child(12)) { display: none; } }
+  @media (max-width: 860px) {
+    .visit { --scallop: 22px; }
+    .visit__facts { grid-template-columns: minmax(0, 1fr); max-width: 30rem; }
+    .visit__sign { width: 84%; }
+    .visit__bakes svg { width: 84px; }
+    .visit__bakes svg:not(:nth-child(6n + 1)) { display: none; }
+  }
+</style>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  gsap.registerPlugin(ScrollTrigger);
+  const root = document.querySelector<HTMLElement>("[data-visit]")!;
+
+  // Today, by the clock in Palatka
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "numeric", hourCycle: "h23", month: "numeric", day: "numeric" }).formatToParts().map((x) => [x.type, x.value]));
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], d = days.indexOf(p.weekday), t = +p.hour * 60 + +p.minute, row = (i: number) => root.querySelector<HTMLElement>(`[data-day="${i % 7}"]`)!, now = root.querySelector<HTMLElement>("[data-now]")!;
+  const say = (m: number) => `${((Math.floor(m / 60) + 11) % 12) + 1}${m % 60 ? ":" + String(m % 60).padStart(2, "0") : ""} ${m < 720 ? "am" : "pm"}`;
+  const today = row(d), from = +(today.dataset.from || 0), to = +(today.dataset.to || 0), date = `${p.month}/${p.day}`, wk = Math.ceil(+p.day / 7);
+  const holiday = ["1/1", "7/4", "12/24", "12/25", "12/26", "12/31"].includes(date) || (p.month === "11" && d === 4 && wk === 4);
+  today.classList.add("is-today");
+  let next = 1; while (!row(d + next).dataset.from) next++;
+  now.textContent = holiday ? "Holiday hours may be different today. Please call first." : from && t >= from && t < to ? `Open now, until ${say(to)}` : from && t < from ? `Opens at ${say(from)} today` : `Closed now. Opens ${next === 1 ? "tomorrow" : days[(d + next) % 7]} at ${say(+row(d + next).dataset.from!)}`;
+  now.hidden = false;
+
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const bakes = [...root.querySelectorAll<SVGElement>(".visit__bakes svg")];
+    // the biscuit-brown drawings sketch themselves in, then drift at their own depths
+    bakes.forEach((b, i) => {
+      gsap.fromTo(b.firstElementChild, { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: b, start: "top 96%", end: "top 52%", scrub: 0.6 } });
+      gsap.fromTo(b, { y: 60 + (i % 3) * 45 }, { y: -40 - (i % 3) * 45, ease: "none", scrollTrigger: { trigger: root, start: "top bottom", end: "bottom bottom", scrub: 0.9 } });
+    });
+    gsap.fromTo(root.querySelectorAll(".eye__curls path"), { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.3, stagger: 0.07, ease: "power2.inOut", scrollTrigger: { trigger: ".visit__sign", start: "top 62%", once: true } });
+    gsap.from("#visit-title svg", { yPercent: 34, rotate: 3, opacity: 0, duration: 1.1, ease: "expo.out", scrollTrigger: { trigger: "#visit-title", start: "top 92%", once: true } });
+    gsap.from(".visit__facts > div", { y: 44, opacity: 0, duration: 0.9, stagger: 0.09, ease: "expo.out", scrollTrigger: { trigger: ".visit__facts", start: "top 90%", once: true } });
+  }
+</script>

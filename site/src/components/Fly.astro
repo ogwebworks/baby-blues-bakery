@@ -18,7 +18,7 @@ const items: Record<string, string[]> = ITEMS;
 </section>
 
 <style>
-  .fly { position: relative; color: var(--ink); background: #0d7683; }
+  .fly { position: relative; color: var(--ink); background: #2a5fb0; }
   .fly__stage { padding: 6rem var(--gutter); }
   h2 { font-size: var(--step-hero); color: #fff; text-align: center; }
   h3 { margin: 4rem auto 1.5rem; max-width: 640px; }
@@ -39,10 +39,10 @@ const items: Record<string, string[]> = ITEMS;
   .fly--on :is(ul, .fly__group) { display: contents; }
   .fly--on button { position: relative; }
   .fly--on button:focus-visible { outline: none; }
-  .fly--on span { position: absolute; left: 50%; bottom: 0; translate: -50% 40%; scale: var(--k, 1); opacity: var(--label, 0); transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out); box-shadow: 0 8px 24px rgb(10 30 34 / 0.2); }
+  .fly--on span { position: absolute; left: 50%; bottom: 0; translate: -50% 40%; scale: var(--k, 1); opacity: var(--label, 0); transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out); box-shadow: 0 8px 24px rgb(16 20 50 / 0.2); }
   @media (orientation: portrait) { .fly--on .fly__stage { --size: clamp(240px, 66vw, 520px); } .fly--on h3 { width: 124vw; } .fly--on h2 { width: 92vw; font-size: 17vw; } .fly--on span { font-size: 0.95rem; } }
   .fly--on i { position: relative; transition: scale 520ms var(--ease-out); }
-  .fly--on button::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: -3%; height: 17%; background: radial-gradient(closest-side, rgb(10 20 24 / 0.32), transparent); }
+  .fly--on button::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: -3%; height: 17%; background: radial-gradient(closest-side, rgb(16 20 44 / 0.32), transparent); }
   .fly--on button:is(:hover, :focus-visible) i { scale: 1.09; }
   button:is(:hover, :focus-visible) span { background: var(--ink); color: #fff; }
 </style>

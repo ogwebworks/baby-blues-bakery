@@ -35,8 +35,8 @@ All food is behind glass or wrapped, as in the reference photos. No photo shows 
 - Order choices use a normal form, so it works with a keyboard and a screen reader.
 
 ## Rules
-- Reference photos stay private. No real bakery's name, logo, phone number, address or artwork appears.
-- Signs carry the site's own brand. No invented opening hours, prices or reviews.
+- Reference photos stay private.
+- Changed December 25, 2026: the site is now Baby Blues Bakery's own, with its agreement, so its name, sign, phone number and address appear. No invented opening hours, prices or reviews.
 - Models and scans are free for commercial use, and credited.
 - Food must show variation: torn edges, crumbs, uneven piping. No smooth stand-ins and no flat cut-outs.
 

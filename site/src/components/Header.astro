@@ -10,7 +10,7 @@ const { overlay = false } = Astro.props;
   <nav aria-label="Main">
     <ul>{nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul>
   </nav>
-  {phone.ready && <a class="site-header__call" href={phone.href} aria-label={`Call or text ${phone.display}`}><Icon name="phone" /><span>{phone.display}</span></a>}
+  <a class="site-header__call" href={phone.href} aria-label={`Call ${phone.display}`}><Icon name="phone" /><span>{phone.display}</span></a>
   <a class="btn site-header__cta" href={orderHref}>Order</a>
 </header>
 
@@ -21,7 +21,8 @@ const { overlay = false } = Astro.props;
   .site-header:is([data-on="light"], [data-on="photo"]) { --on: #fff; }
   .site-header[data-on="light"] .site-header__cta { background: #fff; color: var(--ink); }
   .site-header[data-on="light"] .site-header__cta:hover { color: #fff; }
-  .site-header[data-on="photo"]::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(rgb(6 24 28 / 0.66), rgb(6 24 28 / 0)); }
+  .site-header[data-on="photo"]::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(rgb(12 16 42 / 0.66), rgb(12 16 42 / 0)); }
+  .site-header[data-on="cream"]::before { background: linear-gradient(rgb(248 239 230 / 0.96) 60%, rgb(248 239 230 / 0.7)); }
   nav { margin-left: auto; }
   ul { display: flex; gap: clamp(1rem, 2.4vw, 2.25rem); list-style: none; margin: 0; padding: 0; }
   li a, .site-header__call { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: inherit; font-weight: 650; text-decoration: none; font-variant-numeric: tabular-nums; }
@@ -32,5 +33,6 @@ const { overlay = false } = Astro.props;
   .site-header--overlay { position: fixed; inset: 0 0 auto; pointer-events: none; }
   .site-header--overlay :global(a) { pointer-events: auto; }
   .site-header :focus-visible { outline-color: currentColor; }
-  @media (max-width: 760px) { .site-header :global(.logo) { font-size: min(1.3rem, 5.4vw); } nav { display: none; } .site-header__call { margin-left: auto; } .site-header__call span { display: none; } .site-header__call { width: 44px; justify-content: center; } .site-header__cta { margin-left: auto; } .site-header__call + .site-header__cta { margin-left: 0; } }
+  @media (max-width: 1080px) { .site-header__call span { display: none; } .site-header__call { width: 44px; justify-content: center; } }
+  @media (max-width: 860px) { nav { display: none; } .site-header__call { margin-left: auto; } .site-header__call span { display: none; } .site-header__call { width: 44px; justify-content: center; } .site-header__cta { margin-left: auto; } .site-header__call + .site-header__cta { margin-left: 0; } }
 </style>

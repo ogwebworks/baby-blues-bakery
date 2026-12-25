@@ -1,0 +1,35 @@
+---
+// The order form on a page of its own, for a direct link or a browser without scripts.
+import Base from "../layouts/Base.astro";
+import OrderForm from "../components/OrderForm.astro";
+import Icon from "../components/Icon.astro";
+import { address, clock, hours, orderEndpoint, phone } from "../config";
+const week = hours[2].open!, sat = hours[6].open!;
+---
+<Base title="Order a Custom Cake in Palatka, FL | Baby Blues Bakery" description="Order a birthday cake, wedding cake, cupcakes or pies from Baby Blues Bakery in Palatka. Tell us what you’d like, or call (904) 347-6605.">
+  <div class="page wrap" data-tone="ink">
+    <div class="page__side">
+      <h1>Order a cake</h1>
+      <p>Tell us what you’d like and when you need it. We’ll talk it through with you and give you a price.</p>
+      <p><a class="page__call" href={phone.href}><Icon name="phone" />{phone.display}</a></p>
+      <p>{address.street}, {address.city}<br />Tuesday to Friday, {clock(week[0])} to {clock(week[1])}<br />Saturday, {clock(sat[0])} to {clock(sat[1])}</p>
+      <p><a href="/#design">Design your cake in 3D</a></p>
+      <img src="/film/cake/095.webp" width="800" height="800" alt="A round cake in baby blue icing with pink rosettes" />
+    </div>
+    <div class:list={["page__form", !orderEndpoint && "needs-js"]}><OrderForm /></div>
+    {!orderEndpoint && <noscript><p class="page__note">Please call us on <a href={phone.href}>{phone.display}</a> to order.</p></noscript>}
+  </div>
+</Base>
+
+<style>
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: start; padding-block: clamp(2rem, 5vw, 4.5rem) clamp(4rem, 8vw, 7rem); }
+  h1 { font-size: var(--step-hero); }
+  .page__side { display: grid; gap: 1.25rem; font-size: var(--step-1); line-height: 1.45; }
+  .page__side img { width: min(100%, 460px); margin: 0 auto; }
+  .page__call { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; color: inherit; font-size: var(--step-2); font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .page__call :global(svg) { width: 1.1em; height: 1.1em; }
+  .page__form { padding: clamp(1.25rem, 3vw, 2.5rem); border-radius: 34px; background: #fff; box-shadow: 0 2px 4px rgb(29 35 80 / 0.06), 0 30px 70px -20px rgb(29 35 80 / 0.28); }
+  :global(html:not(.js)) .needs-js { display: none; }
+  :global(body):has(.page) { background: linear-gradient(var(--tint), #fff 60rem); }
+  @media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); } .page__side img { display: none; } .page__form { margin-inline: -0.35rem; border-radius: 28px; } }
+</style>

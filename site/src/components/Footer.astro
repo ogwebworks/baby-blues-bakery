@@ -1,21 +1,16 @@
 ---
-import { nav, brand } from "../config";
+import { address, brand, nav } from "../config";
 const year = new Date().getFullYear();
 ---
-<footer data-tone="light">
-  <div class="low">
-    <p>{brand.name} takes order requests for Palatka, East Palatka, Interlachen, Crescent City and the rest of Putnam County. It is not a bakery. Cakes are made and sold by the independent baker who quotes your order, and prices, availability and allergen details come from them.</p>
-    <nav aria-label="Footer"><ul>{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul></nav>
-    <p class="year">&copy; {year} {brand.name}</p>
-  </div>
+<footer data-tone="cream">
+  <p>&copy; {year} {brand.name} LLC, {address.street}, {address.city}, {address.state}</p>
+  <nav aria-label="Footer"><ul>{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul></nav>
 </footer>
 
 <style>
-  footer { position: relative; z-index: 2; background: var(--teal); color: #fff; padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) calc(2rem + env(safe-area-inset-bottom)); }
-  footer :focus-visible { outline-color: #fff; }
-  .low { display: grid; grid-template-columns: minmax(0, 52ch) 1fr; gap: 1.5rem 3rem; line-height: 1.5; }
-  ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 1.75rem; margin: 0; padding: 0; }
-  li a { display: inline-flex; align-items: center; min-height: 44px; margin-top: -0.6rem; color: #fff; font-weight: 600; text-decoration: none; }
+  footer { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 3rem; background: var(--cream); color: var(--ink); padding: 1rem var(--gutter) calc(1.5rem + env(safe-area-inset-bottom)); }
+  ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 2.4vw, 1.75rem); margin: 0; padding: 0; }
+  li a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-decoration: none; }
   li a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
-  @media (max-width: 860px) { .low { grid-template-columns: minmax(0, 1fr); } ul { justify-content: flex-start; } }
+  @media (max-width: 480px) { ul { gap: 0 0.95rem; } li a { font-size: 0.95rem; } }
 </style>

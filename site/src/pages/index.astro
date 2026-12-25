@@ -5,31 +5,11 @@ import Studio from "../components/Studio.astro";
 import Fly from "../components/Fly.astro";
 import Everything from "../components/Everything.astro";
 import Box from "../components/Box.astro";
-import { brand, phone } from "../config";
-
-const site = Astro.site!.toString();
-// Referral service, not a bakery: no street address or Bakery type until a real bakery rents the site.
-const schema = [
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: brand.name,
-    url: site,
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "Service",
-    name: "Custom cake order requests",
-    serviceType: "Custom cake quotes from local bakers",
-    provider: { "@type": "Organization", name: brand.name, url: site, ...(phone.ready && { telephone: phone.display }) },
-    areaServed: ["Palatka, FL", "East Palatka, FL", "Interlachen, FL", "Crescent City, FL", "Putnam County, FL"].map((name) => ({ "@type": "Place", name })),
-  },
-];
+import Visit from "../components/Visit.astro";
 ---
 <Base
-  title="Custom Cakes in Palatka, FL | Birthday & Wedding Cake Quotes"
-  description="Request a custom cake in Palatka and Putnam County: birthday cakes, wedding cakes, cupcakes and cheesecakes. Describe your cake and a local baker replies with a quote."
-  schema={schema}
+  title="Baby Blues Bakery | Custom Cakes & Pastries in Palatka, FL"
+  description="Custom cakes, pies, cookies, pastries and bread at 111 S 10th St in Palatka, Florida. Walk through the shop, design your own cake, or call (904) 347-6605."
   overlayHeader
 >
   <Walk />
@@ -37,4 +17,5 @@ const schema = [
   <Fly />
   <Everything />
   <Box />
+  <Visit />
 </Base>

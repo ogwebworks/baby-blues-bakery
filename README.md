@@ -1,6 +1,12 @@
-# Custom-cake lead-gen site (Palatka, FL): asset collection
+# Baby Blues Bakery website (Palatka, FL)
 
-Research date: **2026-12-20**. The site uses a generic brand. The bakery whose products are being matched is Baby Blues Bakery,
+The site is in `site/` (Astro). Name, address, phone, hours and links are all in `site/src/config.ts`; what's in the case is in
+`site/src/data/walk.js`. The bakery agreed to a site in its name in December 2026. Set `PUBLIC_ORDER_ENDPOINT` to a form service
+address and the order form sends by itself; until then it writes the order out for a phone call. Set `SITE_URL` to the final web address.
+
+# Asset collection
+
+Research date: **2026-12-20**. The bakery whose products are being matched is Baby Blues Bakery,
 111 S 10th St, Palatka, FL 32177.
 
 | File | What it is |
@@ -32,7 +38,7 @@ The items that did turn up are:
 - **In reviews (`mentioned`):** banana pudding cookies, thumbprint cookies, pineapple coconut bread, lemon/blueberry pound cake, pies and cakes.
 
 The starting list may have mixed in reviews of another bakery. Assets for the unverified items are still listed,
-with status `not found`, in case Kim confirms them.
+with status `not found`, in case the bakery confirms them.
 
 ### 2. Items with no accurate 3D model (a base model to edit is suggested in `assets.csv`)
 | Item | Suggested base |

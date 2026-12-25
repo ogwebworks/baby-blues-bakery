@@ -1,15 +1,16 @@
 // The walk through the shop. Scrolling is the walking: it steps through short videos between the stops,
 // and at each stop a 360 picture takes over, so you can look around and pick things.
+import { fresh } from './order.js';
 import { ITEMS, GROUPS } from '../data/walk.js';
 import { EDGE, LEGS, SPAN, TOTAL } from '../data/route.js';
 const $=i=>document.getElementById('walk-'+i), {atan2,asin,sin,cos,tan,PI,min,max,abs,hypot,exp}=Math, calm=matchMedia('(prefers-reduced-motion:reduce)').matches, stage=$('stage'), cv=$('c'), wrap=$('stage').closest('.walk');
 
-const ORDER=Object.values(GROUPS).flat();
+const ORDER=Object.keys(ITEMS);
 const base=n=>n.split('#')[0], OUT=['street','door','door_open'];
 // what the floating cards offer at each spot: [box, words, where it leads]
 const GUIDE={
  shop:[['board1','Design your own cake','#design'],['drip_slice','Cakes and pastries','case'],['cinnamon_roll','Danishes and rolls','counter'],['pound1','Breads','deli'],['cannoli','Pie fridge','fridge'],['doorway','Outside','door_open']],case:[['board0','Design your own cake','#design'],['cinnamon_roll','Danishes and rolls','counter'],['doorway','Outside','door_open']],counter:[['board1','Design your own cake','#design'],['drip_slice','Cakes and pastries','case'],['pound1','Breads','deli'],['doorway','Outside','door_open']],deli:[['cinnamon_roll','Danishes and rolls','counter'],['cannoli','Pie fridge','fridge'],['doorway','Outside','door_open']],fridge:[['pound1','Breads','deli'],['doorway','Outside','door_open']]};
-const SHOW={shop:[],case:[...GROUPS.Cakes,'cream_puff','napoleon','eclair',...GROUPS['Cookies and bars'].slice(0,5),'loaf0','loaf1','loaf2'],counter:['croissant','danish','cinnamon_roll'],deli:['pound0','pound1','pound2','loaf0','loaf2','pie2','pie3','square'],fridge:[...GROUPS['Pies and dessert cups'],'cannoli']};
+const SHOW={shop:[],case:[...GROUPS.Cakes,'cream_puff','napoleon','eclair',...GROUPS['Cookies and bars'].slice(0,5),'loaf0','loaf1','loaf2'],counter:['croissant','danish','cinnamon_roll'],deli:['pound0','pound1','pound2','loaf0','loaf2','pie2','pie3','square'],fridge:[...GROUPS.Pies,'cup0','cup2','cannoli']};
 const closest=n=>{ const e=T.stops[at].at; return Object.keys(T.items).filter(k=>base(k)===n).sort((a,b)=>hypot(...T.items[a].slice(0,3).map((v,i)=>v-e[i]))-hypot(...T.items[b].slice(0,3).map((v,i)=>v-e[i])))[0] };
 let T, at='street', yaw=0, pitch=0, vy=0, vp=0, fov=49, zoom=1, dirty=true, busy=false, started=false, muted=true, hover=null, W=1, H=1, drag=null, near0=null;
 
@@ -60,7 +61,7 @@ function tap(h){ if(!h) return; const n=h.n;
   if(h.floor){ const near=EDGE.filter(s=>s!==at&&s!=='door_open').map(s=>[hypot(T.stops[s].at[0]-h.floor[0],T.stops[s].at[1]-h.floor[1]),s]).sort((a,b)=>a[0]-b[0])[0], here=hypot(T.stops[at].at[0]-h.floor[0],T.stops[at].at[1]-h.floor[1]); if(near[0]<here) walk(near[1]==='door'&&at==='door_open'?'shop':near[1]); return }
   if(ITEMS[base(n)]) return open(base(n)); if(n==='doorway') return walk({street:'door',door:'door_open',door_open:'shop'}[at]||'door_open'); if(n==='leaf') return walk('door');
   if(n==='bell'){ play('bell_open',.8); return tip('The bell over the door') } if(n==='card'||n==='welcome') return ask(); if(n.startsWith('board')) return walk('#design'); if(n==='clock') return tip(new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' where you are');
-  tip({sandwich:'Cakes, pies and pastries inside',table:'Two chairs in the shade',neon:'The sign in the window',window:'Scroll to walk in',print:'Our little cake'}[n]||'') }
+  tip({sandwich:'Cakes, pies and pastries inside',table:'Two chairs in the shade',neon:'Open Tuesday to Saturday',window:'Scroll to walk in',print:'The secret ingredient is love'}[n]||'') }
 let tipT; function tip(s,ms=2600){ $('tip').textContent=s; $('tip').className=''; clearTimeout(tipT); tipT=setTimeout(()=>$('tip').className='off',ms) }
 
 // ---- moving
@@ -122,7 +123,7 @@ let seen=true; const hush=()=>{ if(!ac) return; const on=seen&&!document.hidden;
 // ---- close-ups, menu, order
 function open(n){ near0=n; const [t,d]=ITEMS[n]; $('pic').src='/walk/c/'+n+'.webp'; $('pic').alt=t+', up close'; $('name').textContent=t; $('desc').textContent=d; if(!$('near').open) $('near').showModal() }
 const flip=d=>open(ORDER[(ORDER.indexOf(near0)+d+ORDER.length)%ORDER.length]);
-function ask(n,mine){ for(const d of document.querySelectorAll('dialog[open]')) d.close(); const m=$('mine'); m.hidden=!mine?.picture; if(mine){ $('what').value=mine.what; if(mine.picture) m.src=mine.picture; for(const [k,v] of [['flavor',mine.flavor],['occasion',mine.occasion]]){ const o=v&&[...$('f').elements[k].options].find(o=>o.text.toLowerCase()===v.toLowerCase()); if(o) o.selected=true } } else if(n) $('what').value=ITEMS[n][0]; $('f').hidden=false; $('sent').textContent=''; $('order').showModal() }
+function ask(n,mine){ for(const d of document.querySelectorAll('dialog[open]')) d.close(); const m=$('mine'); m.hidden=!mine?.picture; if(mine){ $('what').value=mine.what; if(mine.picture) m.src=mine.picture; for(const [k,v] of [['flavor',mine.flavor],['occasion',mine.occasion]]){ const o=v&&[...$('f').elements[k].options].find(o=>o.text.toLowerCase()===v.toLowerCase()); if(o) o.selected=true } } else if(n) $('what').value=ITEMS[n][0]; fresh(); $('order').showModal() }
 addEventListener('order',e=>ask(null,e.detail)); // from the cake studio
 // every "Order" link on this page opens the order form here
 document.addEventListener('click',e=>{ const a=e.target.closest(`a[href="${stage.dataset.order}"]`); if(!a||e.ctrlKey||e.metaKey||e.shiftKey) return; e.preventDefault(); a.closest('details')?.removeAttribute('open'); ask() });
@@ -131,10 +132,6 @@ $('prev').onclick=()=>flip(-1); $('next').onclick=()=>flip(1); $('shut').onclick
 $('near').addEventListener('keydown',e=>{ if(e.key==='ArrowLeft') flip(-1); if(e.key==='ArrowRight') flip(1) });
 for(const d of document.querySelectorAll('dialog')) d.addEventListener('click',e=>{ if(e.target===d&&(e.clientX||e.clientY)){ const b=d.getBoundingClientRect(); if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom) d.close() } });
 for(const b of document.querySelectorAll('[data-close]')) b.onclick=()=>b.closest('dialog').close();
-$('f').onsubmit=async e=>{ e.preventDefault(); const f=$('f'), to=f.dataset.endpoint, b=f.querySelector('[type=submit]');
-  if(!to){ f.hidden=true; $('sent').textContent='Online orders are not switched on yet, so nothing has been sent.'; return }
-  b.disabled=true; $('sent').textContent='Sending…';
-  try{ const r=await fetch(to,{method:'POST',body:new FormData(f),headers:{Accept:'application/json'}}); if(!r.ok) throw 0; f.hidden=true; f.reset(); $('sent').textContent='Sent. A local baker will reply with a quote.' }catch(x){ $('sent').textContent='That did not send. Your answers are still here, so please try again.' } b.disabled=false };
 const noise=on=>{ muted=!on; if(on&&!ac) sound(); $('mute').textContent=on?'Sound on':'Sound off'; $('mute').setAttribute('aria-pressed',on); if(master) master.gain.setTargetAtTime(on?1:0,ac.currentTime,.03) };
 $('mute').onclick=()=>noise(muted);
 $('go').onclick=()=>{ noise(true); walk('shop') };

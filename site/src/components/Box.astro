@@ -2,7 +2,7 @@
 // The cake goes into its box as you scroll, and the box brings you to the order button.
 import { orderHref, phone } from "../config";
 import Icon from "./Icon.astro";
-const steps = ["Design it, or just describe it.", "A local baker replies with a quote.", "You settle the details together."];
+const steps = ["Design it, or just describe it.", "We talk it through and give you a price.", "Pick it up on 10th Street."];
 ---
 <section class="box" id="order" aria-labelledby="box-title" data-box data-tone="light">
   <div class="box__stage">
@@ -13,14 +13,14 @@ const steps = ["Design it, or just describe it.", "A local baker replies with a 
       <h2 id="box-title">Got a date in mind?</h2>
       <div class="box__go">
         <a class="btn btn--light" href={orderHref}>Tell us about your order</a>
-        {phone.ready && <a class="box__call" href={phone.href}><Icon name="phone" />{phone.display}</a>}
+        <a class="box__call" href={phone.href}><Icon name="phone" />{phone.display}</a>
       </div>
     </div>
   </div>
 </section>
 
 <style>
-  .box { --scallop: 34px; position: relative; z-index: 2; margin-top: calc(var(--scallop) * -1); background: var(--teal); color: #fff;
+  .box { --scallop: 34px; position: relative; z-index: 2; margin-top: calc(var(--scallop) * -1); background: var(--blue); color: #fff;
     -webkit-mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; }
   .box :focus-visible { outline-color: #fff; }
   .box__stage { padding: 7rem var(--gutter); display: grid; gap: 2rem; }
@@ -39,6 +39,7 @@ const steps = ["Design it, or just describe it.", "A local baker replies with a 
   .box--on .box__film { display: block; --w: min(94vh, 62vw); position: absolute; right: max(-3vh, -2vw); top: calc(50% - var(--w) / 2 + 5.5vh); width: var(--w); height: auto; aspect-ratio: 1; will-change: transform; }
   .box--on .box__steps li, .box--on .box__ask { position: absolute; left: var(--gutter); top: 0; height: 100%; display: grid; align-content: center; justify-items: start; width: min(9em, 46vw); }
   .box--on .box__ask { width: 52vw; }
+  @media (max-width: 1100px) and (min-width: 861px) { .box--on .box__ask { width: 38vw; } }
   .box--on .box__steps li { will-change: transform, opacity; }
   @media (max-width: 860px) {
     .box { --scallop: 22px; }
@@ -46,6 +47,7 @@ const steps = ["Design it, or just describe it.", "A local baker replies with a 
     .box--on .box__steps li, .box--on .box__ask { align-content: start; padding-top: 13vh; width: calc(100% - 2 * var(--gutter)); }
     .box__steps { font-size: 12vw; }
   }
+  @media (max-width: 860px) and (orientation: portrait) { h2 { max-width: 9ch; } }
   @media (max-width: 860px) and (max-height: 520px) { .box--on .box__film { --w: 90vh; right: 0; bottom: 0; } .box--on .box__ask, .box--on .box__steps li { width: 50vw; align-content: center; padding-top: var(--header-h); } h2 { font-size: 2.6rem; } .box__steps { font-size: 2.2rem; } }
 </style>
 

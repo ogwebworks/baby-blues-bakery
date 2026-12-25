@@ -21,7 +21,7 @@ Everything you build gets exported as glTF and loaded into a live, already-worki
 
 ### Hard rules
 
-- **No real business.** This is an original, invented bakery. Never use the name, logo, signage, photos, menu or decor of any real bakery or brand. No trademarked products either: say "cookies & cream", not a brand name. Every sign and label uses only generic text such as "Cherry Cheesecake" or "Made to order".
+- **The bakery's own brand.** Since December 2026 the signs carry Baby Blues Bakery's name and window sign, with its agreement. No other business's name, logo or photos. No trademarked products either: say "cookies & cream", not a brand name. Every sign and label uses only generic text such as "Cherry Cheesecake" or "Made to order".
 - **Licensed assets only.**
   - Use only assets you model yourself, or assets licensed for commercial use: Poly Haven (CC0 textures, HDRIs and models), ambientCG (CC0), or Sketchfab models marked CC0 or CC-BY.
   - Keep `credits.csv` with: asset, author, source URL, licence, and the attribution text required.
