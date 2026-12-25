@@ -60,7 +60,7 @@ def disc(name, R, h, mat, seed, wob, z=0.0, soft=.003):
 
 
 def settings(size, samples, wide=None):
-    s = bpy.context.scene; r = s.render; r.resolution_x = wide or size; r.resolution_y = size; r.image_settings.color_depth = "8"; r.use_persistent_data = True; c = s.cycles; c.samples = samples; c.adaptive_threshold = .04; c.max_bounces = 5; c.use_fast_gi = False
+    s = bpy.context.scene; r = s.render; r.resolution_x = wide or size; r.resolution_y = size; r.image_settings.color_depth = "8"; r.use_persistent_data = True; c = s.cycles; c.samples = samples; c.adaptive_threshold = .04; c.max_bounces = 5; c.use_fast_gi = False; c.denoising_prefilter = "FAST"; c.denoising_quality = "FAST"
     if os.environ.get("WALK_THREADS"): r.threads_mode = "FIXED"; r.threads = int(os.environ["WALK_THREADS"])
     return s
 
