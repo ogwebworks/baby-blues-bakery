@@ -5,7 +5,7 @@ import { WORD, WORD_BOX } from "../data/mark.js";
 import OrderForm from "./OrderForm.astro";
 ---
 <section class="walk" id="shop" aria-label="Walk through the shop" data-tone="photo" style={`--walk: ${TOTAL}`}>
-  <script is:inline>document.getElementById("shop").classList.add("walk--on");</script>
+  <script is:inline>{ const w = document.getElementById("shop"); w.classList.add("walk--on"); addEventListener("load", () => { if (!("live" in w.dataset)) { w.classList.add("walk--still"); document.getElementById("walk-go").style.display = "none"; } }); }</script>
   <div class="walk__pin">
   <picture id="walk-still">
     <source media="(max-aspect-ratio: 1/1)" srcset="/walk/poster-phone.webp" width="780" height="1688" />
@@ -71,6 +71,11 @@ import OrderForm from "./OrderForm.astro";
   #walk-stage.hit { cursor: pointer; }
   #walk-stage canvas { opacity: 0; }
   #walk-still.off { opacity: 0; }
+  /* the first moments, before the script is in: the street already comes closer as you scroll. Same rate as push() in walk.js, so the handover doesn't show */
+  @supports (animation-timeline: scroll()) { @media (prefers-reduced-motion: no-preference) {
+    .walk--on:not([data-walking], .walk--still) #walk-still { --near: scroll(root); animation-name: walk-near; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: var(--near); animation-range: 0 300lvh; }
+  } }
+  @keyframes walk-near { from { transform: scale(1); } to { transform: scale(2.2); } }
   #walk-still.off ~ #walk-stage canvas { opacity: 1; }
   #walk-films video { opacity: 0; pointer-events: none; }
   .walk :focus-visible { outline-color: #ffcf70; }
