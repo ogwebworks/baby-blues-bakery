@@ -28,9 +28,9 @@ const { overlay = false } = Astro.props;
   li a { background: linear-gradient(currentColor 0 0) 0 calc(50% + 0.85em) / 0 2.5px no-repeat; transition: background-size 420ms var(--ease-out); }
   li a:hover { background-size: 100% 2.5px; }
   .site-header__call :global(svg) { width: 20px; height: 20px; }
-  .site-header__cta { min-height: 44px; padding-inline: 1.4rem; }
+  .site-header__cta { flex: none; min-height: 44px; padding-inline: clamp(1rem, 5.4vw, 1.4rem); }
   .site-header--overlay { position: fixed; inset: 0 0 auto; pointer-events: none; }
   .site-header--overlay :global(a) { pointer-events: auto; }
   .site-header :focus-visible { outline-color: currentColor; }
-  @media (max-width: 760px) { nav { display: none; } .site-header__call { margin-left: auto; } .site-header__call span { display: none; } .site-header__call { width: 44px; justify-content: center; } .site-header__cta { margin-left: auto; } .site-header__call + .site-header__cta { margin-left: 0; } }
+  @media (max-width: 760px) { .site-header :global(.logo) { font-size: min(1.3rem, 5.4vw); } nav { display: none; } .site-header__call { margin-left: auto; } .site-header__call span { display: none; } .site-header__call { width: 44px; justify-content: center; } .site-header__cta { margin-left: auto; } .site-header__call + .site-header__cta { margin-left: 0; } }
 </style>

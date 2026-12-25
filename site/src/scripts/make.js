@@ -23,7 +23,7 @@ if(make&&!calm){
   $('.layers__notes').querySelectorAll('li').forEach((li,i)=>{ const t=31+(4-i)*1.3; tl.fromTo(li,{autoAlpha:0,scaleX:.2,y:18},{autoAlpha:1,scaleX:1,y:0,duration:5,ease:'power3.out'},t).to(li,{autoAlpha:0,y:-34,duration:4,ease:'power2.in'},45+(4-i)*1.1) });
   berries.forEach((b,i)=>{ const z=+b.dataset.z, o={k:0}; tl.fromTo(b,{y:()=>innerHeight*.75*z,rotate:-40+i*30},{y:()=>-innerHeight*1.05*z,rotate:60-i*50,duration:70},0).to(o,{k:TURN.n-1,duration:70,onUpdate(){ const f=Math.round(o.k); b.style.backgroundPosition=`${f%TURN.cols/(TURN.cols-1)*100}% ${Math.floor(f/TURN.cols)/(TURN.rows-1)*100}%` }},0) });
   tl.to(rig,{x:0,y:0,scale:1,duration:28,ease:'power2.inOut'},63)
-    .fromTo(side,{x:()=>wide()?innerWidth*.46:0,y:()=>wide()?60:innerHeight*.7,rotateY:()=>wide()?-46:0,rotateZ:()=>wide()?5:0,transformPerspective:1300,transformOrigin:'0% 50%'},{x:0,y:0,rotateY:0,rotateZ:0,duration:24,ease:'power3.out'},74)
+    .fromTo(side,{x:()=>wide()?innerWidth*.46:0,y:()=>wide()?60:innerHeight*.95,rotateY:()=>wide()?-46:0,rotateZ:()=>wide()?5:0,transformPerspective:1300,transformOrigin:'0% 50%'},{x:0,y:0,rotateY:0,rotateZ:0,duration:24,ease:'power3.out'},74)
     .to({},{duration:2},98);
   // the real designer takes over from the film once both show the same cake
   const over=()=>{ const p=tl.progress(); make.classList.toggle('make--building',p<.8); gsap.set(cv,{autoAlpha:p<.8?1:Math.max(0,1-(p-.8)/.025)}) }; tl.eventCallback('onUpdate',over);
