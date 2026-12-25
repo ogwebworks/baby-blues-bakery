@@ -13,6 +13,16 @@ The photoreal bakery for the homepage walk. Design: `docs/superpowers/specs/2026
 
 On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed Blender and packs the result; `-Preview` renders ten quick pictures to check the layout and `-Best` renders larger, cleaner pictures. `kit/` holds the finished signs and the lettering font it needs.
 
+`render.ps1 -FullHD -Upload <GitHub user>` renders only the walk, at 1920x1080, with the camera moving the same distance between any two frames and turning gradually round the stops. It works in parts, and each part is packed into `out/send-hd` and pushed to the branch `renders-hd`:
+
+- `first`: three frames, to check the look before the long part starts.
+- `one`: every second frame, plus the view ahead at each stop (`front/`, a piece of an 8192 x 4096 picture; `tour.json` says which piece). This is a complete walk at 24 frames a second.
+- `two`: the frames in between, for 48 frames a second. Until a stretch has all of them, `pack.py` makes them up.
+
+`tour.json` then has `"even": true`: the page must not even out the pace of these films itself.
+
+`kit/signs/poster.png` is the window sign, the same picture as `window-sign.webp`. Change both together.
+
 `film.py` renders the moving pieces for the sections under the walk: the cake that builds itself, the cake going into its box, each pastry turning, the words made of food and the icing dollop. `python film_pack.py <renders> ../../site` turns them into the files in `site/public/film/`. The words need `WORD_FONT`, a `.ttf` of Bagel Fat One.
 
 `surfaces.py` holds the materials, `cakes.py` the cakes, `pastries.py` the pastries, cookies, pies and bread, and `fixtures.py` the case, fridge, stand and racks. They need `numpy`.
