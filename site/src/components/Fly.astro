@@ -1,50 +1,67 @@
 ---
-// What the shop sells, floating: scroll to fly through it. Without scripts (or with motion turned down) it is a plain picture grid.
+// What the shop sells, one kind at a time. The arrows fly you on to the next; sideways swipes do too.
 import { ITEMS } from "../data/walk.js";
 import { FLY } from "../data/scenes.js";
+import Arrow from "./Arrow.astro";
 const items: Record<string, string[]> = ITEMS;
 ---
-<section class="fly" id="case" aria-labelledby="fly-title" data-fly data-tone="light">
-  <div class="fly__stage" style={`--at:${FLY[0].color}`}>
+<section class="fly scallop" id="case" aria-labelledby="fly-title" data-fly data-tone={FLY[0].tone} data-under={FLY[0].color} style={`--edge:${FLY[0].color}`}>
+  <div class="fly__stage">
     <svg class="fly__burst" viewBox="-114 -114 228 228" aria-hidden="true"><path d="M100.00 0.00A12.29 12.29 0 0 1 97.09 23.93A12.29 12.29 0 0 1 88.55 46.47A12.29 12.29 0 0 1 74.85 66.31A12.29 12.29 0 0 1 56.81 82.30A12.29 12.29 0 0 1 35.46 93.50A12.29 12.29 0 0 1 12.05 99.27A12.29 12.29 0 0 1 -12.05 99.27A12.29 12.29 0 0 1 -35.46 93.50A12.29 12.29 0 0 1 -56.81 82.30A12.29 12.29 0 0 1 -74.85 66.31A12.29 12.29 0 0 1 -88.55 46.47A12.29 12.29 0 0 1 -97.09 23.93A12.29 12.29 0 0 1 -100.00 0.00A12.29 12.29 0 0 1 -97.09 -23.93A12.29 12.29 0 0 1 -88.55 -46.47A12.29 12.29 0 0 1 -74.85 -66.31A12.29 12.29 0 0 1 -56.81 -82.30A12.29 12.29 0 0 1 -35.46 -93.50A12.29 12.29 0 0 1 -12.05 -99.27A12.29 12.29 0 0 1 12.05 -99.27A12.29 12.29 0 0 1 35.46 -93.50A12.29 12.29 0 0 1 56.81 -82.30A12.29 12.29 0 0 1 74.85 -66.31A12.29 12.29 0 0 1 88.55 -46.47A12.29 12.29 0 0 1 97.09 -23.93A12.29 12.29 0 0 1 100.00 -0.00Z" /></svg>
-    <h2 id="fly-title" data-title>What’s in the case</h2>
     {FLY.map((g, i) => (
-      <div class="fly__group" style={`--c:${g.color}`}>
-        <h3 class="fly__word" data-word={i}><img src={`/film/words/${g.word}.webp`} alt={g.word} width="1300" height="350" loading="lazy" decoding="async" /></h3>
-        <ul>{g.items.map((n) => <li data-fly-item={i}><button type="button" data-item={n}><i data-sheet={`/film/turn/${n}.webp`} style={`--pic:url(/film/turn/${n}.webp)`}></i><span>{items[n][0]}</span></button></li>)}</ul>
+      <div class="fly__group" data-group={i} style={`--c:${g.color}`}>
+        <h3 class="fly__word" data-word><img src={`/film/words/${g.word}.webp`} alt={g.word} width="1300" height="350" loading="lazy" decoding="async" draggable="false" /></h3>
+        <ul>{g.items.map((n) => <li><button type="button" data-item={n}><i data-sheet={`/film/turn/${n}.webp`} style={`--pic:url(/film/turn/${n}.webp)`}></i><span>{items[n][0]}</span></button></li>)}</ul>
       </div>
     ))}
+    <div class="fly__foot">
+      <div><h2 id="fly-title">What’s in the case</h2><p>Click any of them for a closer look.</p></div>
+      <nav aria-label="Kinds of bakes" data-names={FLY.map((g) => g.word).join()}>
+        <button type="button" class="go go--back" data-back hidden><Arrow /><span></span></button>
+        <button type="button" class="go go--next" data-next><span>{FLY[1].word}</span><Arrow /></button>
+      </nav>
+    </div>
   </div>
 </section>
 
 <style>
-  .fly { position: relative; color: var(--ink); background: #2a5fb0; }
-  .fly__stage { padding: 6rem var(--gutter); }
-  h2 { font-size: var(--step-hero); color: #fff; text-align: center; }
+  .fly { position: relative; color: var(--ink); background: var(--edge); }
+  .fly__stage { position: relative; padding: 6rem var(--gutter) 3rem; }
+  .fly[data-tone="light"] .fly__foot { color: #fff; }
+  .fly[data-tone="light"] span { color: #fff; }
+  .fly[data-tone="light"] :focus-visible { outline-color: #fff; }
+  h2 { font-size: clamp(1.7rem, 1.2rem + 1.7vw, 3rem); }
   h3 { margin: 4rem auto 1.5rem; max-width: 640px; }
   h3 img { width: 100%; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
-  button { display: grid; justify-items: center; padding: 0; border: 0; background: none; cursor: pointer; font: 650 1.05rem/1.2 var(--font-body); color: var(--ink); }
-  i { display: block; width: var(--size, 220px); aspect-ratio: 1; background-size: 400% 300%; background-position: 0 100%; }
-  span { padding: 0.5rem 0.95rem; border-radius: 999px; background: #fff; white-space: nowrap; }
-
+  li button { position: relative; display: grid; justify-items: center; padding: 0; border: 0; background: none; cursor: pointer; font: 650 1.05rem/1.2 var(--font-body); color: inherit; }
+  i { display: block; position: relative; width: var(--size, 220px); aspect-ratio: 1; background-size: 400% 300%; background-position: 0 100%; transition: scale 520ms var(--ease-out), translate 520ms var(--ease-out); }
+  li button::before { content: ""; position: absolute; left: 14%; right: 14%; top: calc(var(--size, 220px) * 0.88); height: calc(var(--size, 220px) * 0.16); background: radial-gradient(closest-side, rgb(16 20 44 / 0.3), transparent); }
+  li span { position: relative; padding: 0.15rem 0 0.1rem; background: linear-gradient(currentColor 0 0) 0 100% / 0 2px no-repeat; transition: background-size 420ms var(--ease-out), color 260ms; }
+  li button:focus-visible i { scale: 1.08; translate: 0 -3%; }
+  @media (hover: hover) { li button:hover i { scale: 1.08; translate: 0 -3%; } li button:hover span { background-size: 100% 2px; } }
+  .fly__foot { display: flex; justify-content: space-between; align-items: end; gap: 1rem 2rem; transition: color 260ms; }
+  .fly__foot p { margin-top: 0.3rem; font-size: 1.05rem; }
+  nav { display: flex; align-items: center; gap: clamp(1.25rem, 3vw, 3rem); }
+  .go--next { font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem); --arrow: clamp(68px, 6.4vw, 104px); }
   :global(html:not(.js)) i { background-image: var(--pic); }
+  :global(html:not(.js)) nav { display: none; }
   .fly__burst { display: none; }
-  .fly--on .fly__burst { display: block; position: absolute; left: 50%; top: 50%; width: 170vmax; height: 170vmax; margin: -85vmax; max-width: none; transform: scale(0); }
-  .fly--on { height: 760vh; height: 760lvh; background: none; }
-  .fly--on .fly__stage { position: sticky; top: 0; height: 100vh; height: 100lvh; padding: 0; overflow: hidden; background: var(--at); --size: clamp(210px, 27vw, 420px); contain: strict; }
-  .fly--on :is(h2, h3, li) { position: absolute; left: 50%; top: 50%; margin: 0; visibility: hidden; will-change: transform, opacity; }
-  .fly--on h2 { width: min(92vw, 11em); font-size: clamp(4rem, 13vw, 13rem); line-height: 0.86; }
-  .fly--on h3 { width: min(88vw, 1500px); max-width: none; pointer-events: none; }
+
+  .fly--on .fly__stage { height: 100vh; height: 100svh; min-height: 520px; padding: 0; overflow: hidden; contain: strict; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .fly--on .fly__burst { display: block; position: absolute; left: 50%; top: 42%; width: 170vmax; height: 170vmax; margin: -85vmax; max-width: none; transform: scale(0); }
   .fly--on :is(ul, .fly__group) { display: contents; }
-  .fly--on button { position: relative; }
-  .fly--on button:focus-visible { outline: none; }
-  .fly--on span { position: absolute; left: 50%; bottom: 0; translate: -50% 40%; scale: var(--k, 1); opacity: var(--label, 0); transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out); box-shadow: 0 8px 24px rgb(16 20 50 / 0.2); }
-  @media (orientation: portrait) { .fly--on .fly__stage { --size: clamp(240px, 66vw, 520px); } .fly--on h3 { width: 124vw; } .fly--on h2 { width: 92vw; font-size: 17vw; } .fly--on span { font-size: 0.95rem; } }
-  .fly--on i { position: relative; transition: scale 520ms var(--ease-out); }
-  .fly--on button::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: -3%; height: 17%; background: radial-gradient(closest-side, rgb(16 20 44 / 0.32), transparent); }
-  .fly--on button:is(:hover, :focus-visible) i { scale: 1.09; }
-  button:is(:hover, :focus-visible) span { background: var(--ink); color: #fff; }
+  .fly--on :is(h3, li) { position: absolute; left: 50%; top: 50%; margin: 0; max-width: none; visibility: hidden; will-change: transform, opacity; }
+  .fly--on h3 { width: var(--wide); pointer-events: none; }
+  .fly--on li button { width: calc(var(--cell) - 6px); font-size: clamp(0.88rem, 0.8rem + 0.3vw, 1.1rem); }
+  .fly--on .fly__foot { position: absolute; z-index: 9999; inset: auto 0 0; padding: 0 var(--gutter) calc(var(--scallop) + 1.1rem); pointer-events: none; }
+  .fly__foot :is(button, a) { pointer-events: auto; }
+  @media (max-width: 860px) {
+    .fly__foot { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+    .fly__foot nav { justify-content: space-between; } .go--next { margin-left: auto; }
+    .fly__foot p { display: none; }
+  }
+  @media (max-height: 520px) { .fly--on .fly__stage { min-height: 300px; } .fly__foot { flex-direction: row; align-items: end; } .fly__foot > div { display: none; } .fly__foot nav { flex: 1; justify-content: space-between; } }
 </style>
 
 <script>

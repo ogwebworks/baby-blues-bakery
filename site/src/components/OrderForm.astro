@@ -1,6 +1,7 @@
 ---
 // The order form, used in the pop-up on the front page and on /order/. scripts/order.js sends it, or writes it up for a phone call.
 import { orderEndpoint, phone } from "../config";
+import Arrow from "./Arrow.astro";
 import Icon from "./Icon.astro";
 ---
 <div class="order" data-order-box>
@@ -15,7 +16,7 @@ import Icon from "./Icon.astro";
     <label>Your name<input name="name" autocomplete="name" required /></label>
     <label>Phone or email<input name="contact" autocomplete="tel" required /></label>
     <label class="wide">Anything else? Tell us about allergies here.<textarea name="notes" rows="2"></textarea></label>
-    <button type="submit" class="btn wide">{orderEndpoint ? "Send my order request" : "Finish my order"}</button>
+    <button type="submit" class="go wide"><span>{orderEndpoint ? "Send my order request" : "Finish my order"}</span><Arrow /></button>
   </form>
   <p id="walk-sent" role="status"></p>
   <div class="order__call" data-call hidden>
@@ -23,7 +24,7 @@ import Icon from "./Icon.astro";
     <p>Nothing has been sent yet. Here’s your order written out, ready to read to us. We’ll talk through the details and the price.</p>
     <pre data-order-text></pre>
     <div class="order__go">
-      <a class="btn" href={phone.href}><Icon name="phone" />Call {phone.display}</a>
+      <a class="go" href={phone.href}><Icon name="phone" /><span>Call {phone.display}</span></a>
       <button type="button" class="quiet" data-copy>Copy my order</button>
       <button type="button" class="quiet" data-back>Change something</button>
     </div>
@@ -39,18 +40,20 @@ import Icon from "./Icon.astro";
   .order :is(input, select, textarea):hover { border-color: var(--ink); }
   .order :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 3px rgb(29 75 151 / 0.25); }
   .order textarea { resize: vertical; }
-  .order .btn { min-height: 58px; }
+  .order .go { min-height: 56px; color: var(--accent); font-size: 1.4rem; --arrow: 72px; }
+  .order form .go { justify-content: flex-end; }
+  .order .go > svg:not(.arrow) { width: 1.15em; height: 1.15em; }
+  .order .go:disabled { opacity: 0.55; }
   .order__day { margin-top: -4px; padding: 0.6rem 0.9rem; border-radius: 12px; background: var(--mist); font-size: 1rem; line-height: 1.4; }
   #walk-sent:not(:empty) { margin-top: 14px; font-weight: 600; }
   #walk-mine { width: 100%; height: 190px; object-fit: contain; border-radius: 18px; background: var(--tint); }
   .order__call h3 { font-size: var(--step-2); outline: 0; }
   .order__call p { margin-top: 0.6rem; max-width: 56ch; }
   .order__call pre { margin: 1rem 0; padding: 1.1rem 1.25rem; border-radius: 18px; background: var(--cream); font: 500 1.05rem/1.55 var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .order__go { display: flex; flex-wrap: wrap; gap: 10px; }
-  .quiet { min-height: 48px; padding: 10px 18px; border: 0; border-radius: var(--radius-pill); background: var(--mist); color: var(--ink); font: 600 1rem/1.1 var(--font-body); cursor: pointer; transition: background-color 160ms var(--ease-out), scale 160ms var(--ease-out); }
-  .quiet:hover { background: #d2e5f4; }
-  .quiet:active { scale: 0.975; }
-  @media (max-width: 720px) { .order form { grid-template-columns: minmax(0, 1fr); } .order__go > * { flex: 1 1 100%; } }
+  .order__go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.75rem; }
+  .quiet { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 1.0625rem/1.1 var(--font-body); text-decoration: underline; text-decoration-color: rgb(23 32 79 / 0.35); text-underline-offset: 0.28em; cursor: pointer; }
+  .quiet:hover { text-decoration-color: currentColor; }
+  @media (max-width: 720px) { .order form { grid-template-columns: minmax(0, 1fr); } }
 </style>
 
 <script>

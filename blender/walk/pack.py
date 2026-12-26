@@ -1,11 +1,11 @@
 """Turns the finished renders into the files the page loads (needs ffmpeg and Pillow).
-    python pack.py <renders folder> <page folder>
+    python pack.py <renders folder> <page folder> [walk ...]
 """
-import json, os, shutil, subprocess, sys
+import json, os, subprocess, sys
 from PIL import Image
 
-src, dst = sys.argv[1:3]; T = json.load(open(f"{src}/tour.json")); fps = T.get("fps", 30)
-for d in "pmc": os.makedirs(f"{dst}/{d}", exist_ok=True)
+src, dst = sys.argv[1:3]; T = json.load(open(f"{src}/tour.json"))
+for d in "pc": os.makedirs(f"{dst}/{d}", exist_ok=True)
 big = False
 ls = lambda d: sorted(os.listdir(f"{src}/{d}")) if os.path.isdir(f"{src}/{d}") else []  # the full HD walk brings no close-ups
 for f in ls("pano"):
@@ -21,27 +21,45 @@ def lift(im, g=1.9):
 
 
 for f in ls("close"): lift(Image.open(f"{src}/close/{f}").convert("RGB")).save(f"{dst}/c/{f.rsplit(".", 1)[0]}.webp", quality=86, method=6)
-for n, L in T["legs"].items():  # scrolling steps through these, so: 48 frames a second, and a full picture every 6
-    d = f"{src}/leg/{n}"; film = os.path.exists(d + ".mp4")  # already a video when it comes from finish.py
-    if film: rate, count = L.get("fps", 24), int(subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", d + ".mp4"], capture_output=True, text=True, check=True).stdout.strip(" ,\n"))
-    else: count = len(os.listdir(d)); rate = 48 if count - 1 == L.get("steps") else (count - 1) / L["sec"]
-    source = ["-i", d + ".mp4"] if film else ["-framerate", f"{rate}", "-i", f"{d}/%04d.png"]; first = 0 if rate == 48 else round(2 * 48 / rate); last = first + round((count - 1) * 48 / rate)
-    between = "null" if rate == 48 else "tpad=start_mode=clone:start=2:stop_mode=clone:stop=4,minterpolate=fps=48:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
-    # one nearly lossless full HD master, then: AV1 for most browsers (a), HEVC for iPhones (h), H.264 for the rest; m = the walk in full, l = light copies to start with
-    tall = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=height", "-of", "csv=p=0", source[-1] if film else f"{d}/{sorted(os.listdir(d))[0]}"], capture_output=True, text=True, check=True).stdout.strip(" ,\n") or 720)
-    crisp = "" if tall >= 1080 else ",cas=0.55,unsharp=5:5:0.55:5:5:0"; master = f"{dst}/{n}.master.mp4"; ff = ["ffmpeg", "-y", "-v", "error"]
-    bt = ["-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", "-an"]
-    subprocess.run([*ff, *source, "-vf", f"{between},trim=start_frame={first}:end_frame={last + 1},setpts=PTS-STARTPTS,scale=1920:1080:flags=lanczos:out_color_matrix=bt709:out_range=tv{crisp}", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "6", *bt, master], check=True)
-    half = r"select=not(mod(n\,2)),setpts=N/24/TB,scale=1280:720:flags=lanczos"; x265 = "keyint=12:min-keyint=12:scenecut=0:bframes=0:log-level=error"
-    for k, look, codec in (
-        ("ma", [], ["-c:v", "libsvtav1", "-preset", "6", "-crf", "40", "-g", "12", "-svtav1-params", "scd=0:tune=0"]),
-        ("la", ["-vf", half, "-r", "24"], ["-c:v", "libsvtav1", "-preset", "5", "-crf", "52", "-g", "12", "-svtav1-params", "scd=0:tune=0"]),
-        ("mh", [], ["-c:v", "libx265", "-preset", "medium", "-crf", "28", "-tag:v", "hvc1", "-x265-params", x265]),
-        ("lh", ["-vf", half, "-r", "24"], ["-c:v", "libx265", "-preset", "medium", "-crf", "34", "-tag:v", "hvc1", "-x265-params", x265]),
-        ("m", ["-vf", "scale=1280:720:flags=lanczos"], ["-c:v", "libx264", "-preset", "slow", "-crf", "22", "-g", "6", "-keyint_min", "6", "-sc_threshold", "0", "-bf", "0"]),
-        ("l", ["-vf", half.replace("1280:720", "768:432"), "-r", "24"], ["-c:v", "libx264", "-preset", "slow", "-crf", "30", "-g", "6", "-bf", "0"])):
-        os.makedirs(f"{dst}/{k}", exist_ok=True); subprocess.run([*ff, "-i", master, *look, *codec, *bt, f"{dst}/{k}/{n}.mp4"], check=True)
-    os.remove(master)
+# The tour plays these as ordinary films, 60 frames a second: from one place to the next, and the same way back.
+WALKS = {"enter": ["street_door", "open", "door_shop"], "case": ["shop_case"], "counter": ["case_counter"], "deli": ["counter_deli"], "fridge": ["deli_fridge"]}
+ff = ["ffmpeg", "-y", "-v", "error"]; ease = lambda u: .75 * u * u * u * (u * (u * 6 - 15) + 10) + .25 * u * u * (3 - 2 * u); W, H = 1920, 1080
+probe = lambda f, what, *more: subprocess.run(["ffprobe", "-v", "error", *more, "-select_streams", "v", "-show_entries", f"stream={what}", "-of", "csv=p=0", f], capture_output=True, text=True, check=True).stdout.strip(" ,\n")
+
+
+def leg(n):
+    """The frames of one stretch in full HD, slowing down at both ends. Between two rendered frames comes one worked out from its neighbours"""
+    L = T["legs"][n]; d = f"{src}/leg/{n}"; film = os.path.exists(d + ".mp4"); one = d + ".mp4" if film else f"{d}/{sorted(os.listdir(d))[0]}"
+    count = int(probe(one, "nb_read_packets", "-count_packets")) if film else len(os.listdir(d)); source = ["-i", one] if film else ["-framerate", "24", "-i", f"{d}/%04d.png"]; even = T.get("even")
+    k = (8 if count - 1 < L.get("steps", 0) else 4) if even else 2; crisp = "" if int(probe(one, "height") or 720) >= 1080 else ",cas=0.55,unsharp=5:5:0.55:5:5:0"
+    between = f"setpts=N/24/TB,tpad=start_mode=clone:start=2:stop_mode=clone:stop=4,minterpolate=fps={24 * k}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,trim=start_frame={2 * k}:end_frame={2 * k + (count - 1) * k + 1}"
+    p = subprocess.Popen([*ff, "-r", "24", *source, "-vf", f"{between},setpts=PTS-STARTPTS,scale={W}:{H}:flags=lanczos:out_color_matrix=bt709:out_range=tv{crisp}", "-fps_mode", "passthrough", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    last = (count - 1) * k; M = round(L["sec"] * 48); pick = [round(ease(j / M) * last) for j in range(M + 1)] if even else range(last + 1); at = -1; im = None  # frames taken at even distances get their slow start and stop here
+    for i in pick:
+        while at < i: im = p.stdout.read(W * H * 3 // 2); at += 1
+        yield im
+    p.stdout.close(); p.wait()
+
+
+def walk(name):
+    raw = ["-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{W}x{H}", "-r", "60"]; bt = ["-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", "-an"]; master = f"{dst}/{name}.master.mp4"
+    p = subprocess.Popen([*ff, *raw, "-color_range", "tv", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "5", *bt, master], stdin=subprocess.PIPE); marks = []; n = 0
+    for k, l in enumerate(WALKS[name]):
+        marks.append(round(n / 60, 3))
+        for i, im in enumerate(leg(l)):
+            if i or not k: p.stdin.write(im); n += 1  # a stretch starts on the frame the last one ended with
+    p.stdin.close(); p.wait(); T.setdefault("films", {})[name] = dict(sec=round(n / 60, 3), **(dict(marks=marks) if len(marks) > 1 else {}))
+    for way, turn in (("", []), ("-back", ["reverse"])):
+        for d, look, codec in (  # t for every device, ta where the graphics card reads AV1, tl to start with on a slow line
+            ("t", [], ["-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "18M", "-bufsize", "18M", "-g", "60", "-profile:v", "high", "-refs", "4", "-level", "4.2"]),
+            ("ta", [], ["-c:v", "libsvtav1", "-preset", "5", "-crf", "33", "-g", "120", "-svtav1-params", "tune=0"]),
+            ("tl", [r"select=not(mod(n\,2))", "scale=960:540:flags=lanczos"], ["-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-g", "60"])):
+            os.makedirs(f"{dst}/{d}", exist_ok=True); vf = ",".join(turn + look); subprocess.run([*ff, "-i", master, *(["-vf", vf] if vf else []), *codec, *bt, f"{dst}/{d}/{name}{way}.mp4"], check=True)
+    os.remove(master); print("packed", name, n, "frames", flush=True)
+
+
+only = sys.argv[3:]  # names of walks, to make just those
+for n in only or WALKS: walk(n)
 if ls("pano"): T["small"] = big
 json.dump(T, open(f"{dst}/tour.json", "w"))
-here = os.path.dirname(os.path.abspath(__file__)); shutil.copy(f"{here}/preview/index.html", f"{dst}/index.html"); print("packed", dst)
+print("packed", dst)

@@ -87,21 +87,25 @@ input, textarea { caret-color: var(--accent); accent-color: var(--ink); }
 
 .wrap { width: min(100% - 2 * var(--gutter), var(--page-max)); margin-inline: auto; }
 
-/* ---------- Buttons ---------- */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.55em;
-  min-height: 52px; padding: 0.7em 1.6em; border: 0; border-radius: 999px;
-  background: var(--accent); color: #fff; font: 650 1.05rem/1.1 var(--font-body);
-  text-decoration: none; cursor: pointer; white-space: nowrap; position: relative; overflow: hidden; isolation: isolate;
-  transition: color 240ms var(--ease-out), scale 180ms var(--ease-out);
+
+/* ---------- Scalloped top edge ---------- */
+/* a strip in the section's own colour that hangs over the section before it */
+.scallop { --scallop: 34px; position: relative; }
+.scallop::before { content: ""; position: absolute; z-index: 1; inset: auto 0 calc(100% - 1px); height: var(--scallop); pointer-events: none; background: var(--edge); -webkit-mask: radial-gradient(circle at 50% 100%, #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x; mask: radial-gradient(circle at 50% 100%, #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x; }
+@media (max-width: 860px) { .scallop { --scallop: 22px; } }
+
+/* ---------- Arrow links ---------- */
+/* Words and an arrow, no box. The arrow leans the way it goes; --turn points it elsewhere */
+.go { display: inline-flex; align-items: center; gap: 0.7em; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: 650 1.2rem/1.15 var(--font-body); text-align: right; text-decoration: none; cursor: pointer; }
+.go span { background: linear-gradient(currentColor 0 0) 0 100% / 0 2.5px no-repeat; padding-block: 0.15em; transition: background-size 420ms var(--ease-out); }
+.go[hidden] { display: none; }
+.arrow { flex: none; width: var(--arrow, 58px); height: auto; overflow: visible; rotate: var(--turn, 0deg); transition: rotate 620ms var(--ease-out), translate 360ms var(--ease-out); }
+@media (hover: hover) {
+  .go:hover span { background-size: 100% 2.5px; }
+  .go:hover .arrow { translate: calc(cos(var(--turn, 0deg)) * 9px) calc(sin(var(--turn, 0deg)) * 9px); }
 }
-/* icing rises from the bottom edge */
-.btn::before { content: ""; position: absolute; z-index: -1; inset: -30% -8%; border-radius: 45% 55% 0 0 / 34% 26% 0 0; background: var(--ink); transform: translateY(112%) rotate(3deg); transition: transform 520ms var(--ease-out); }
-.btn:hover::before { transform: none; }
-.btn:active { scale: 0.975; }
-.btn--light { background: #fff; color: var(--ink); }
-.btn--light::before { background: #ffd264; }
-.btn svg { width: 1.15em; height: 1.15em; flex: none; }
+.go:active .arrow { translate: calc(cos(var(--turn, 0deg)) * 16px) calc(sin(var(--turn, 0deg)) * 16px); transition-duration: 90ms; }
+.go--back { --turn: 180deg; --arrow: 46px; font-size: 1.05rem; text-align: left; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

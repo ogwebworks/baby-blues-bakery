@@ -34,7 +34,7 @@ export const clock = (m: number) => `${((Math.floor(m / 60) + 11) % 12) + 1}${m 
 export const orderEndpoint = env.PUBLIC_ORDER_ENDPOINT || "";
 
 export const nav = [
-  { href: "/#shop", label: "Walk in" },
+  { href: "/#shop", label: "Tour the shop" },
   { href: "/#design", label: "Design a cake" },
   { href: "/#case", label: "What’s in the case" },
   { href: "/#visit", label: "Visit" },

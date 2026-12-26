@@ -9,7 +9,7 @@ The photoreal bakery for the homepage walk. Design: `docs/superpowers/specs/2026
 4. `python tour.py store.blend out preview` renders the 360 pictures, the walking stretches and a close-up of every item (`final` for full quality, `test` for a quick look). It skips finished files, so it can be stopped and restarted.
 5. `python sounds.py <out>` makes the bell, door and background sounds from scratch (needs `numpy` and `ffmpeg`).
 
-6. `python pack.py out <page folder>` makes the page's files (needs `ffmpeg` and Pillow).
+6. `python pack.py out ../../site/public/walk` makes the page's files (needs `ffmpeg` and Pillow): `p/` the 360 pictures, `c/` the close-ups, and the walks of the tour as films of 60 frames a second, each forwards and as `<name>-back`: `t/` for every device, `ta/` (AV1) where the graphics card reads that, `tl/` small copies for slow lines. `tour.json` says where everything stands. Add names (`enter case counter deli fridge`) to make only those walks.
 
 On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed Blender and packs the result; `-Preview` renders ten quick pictures to check the layout and `-Best` renders larger, cleaner pictures. `kit/` holds the finished signs and the lettering font it needs.
 
@@ -19,7 +19,7 @@ On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed
 - `one`: every second frame, plus the view ahead at each stop (`front/`, a piece of an 8192 x 4096 picture; `tour.json` says which piece). This is a complete walk at 24 frames a second.
 - `two`: the frames in between, for 48 frames a second. Until a stretch has all of them, `pack.py` makes them up.
 
-`tour.json` then has `"even": true`: the page must not even out the pace of these films itself.
+`tour.json` then has `"even": true`, and `pack.py` gives each walk its slow start and stop.
 
 `kit/signs/poster.png` is the window sign, the same picture as `window-sign.webp`. Change both together.
 
@@ -28,7 +28,7 @@ On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed
 `surfaces.py` holds the materials, `cakes.py` the cakes, `pastries.py` the pastries, cookies, pies and bread, and `fixtures.py` the case, fridge, stand and racks. They need `numpy`.
 
 ## Credits
-All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat, Bagel Fat One) are under the SIL Open Font License. The page's scroll animation uses [GSAP](https://gsap.com) under its standard no-charge licence.
+All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat, Bagel Fat One) are under the SIL Open Font License. The page's animation uses [GSAP](https://gsap.com) under its standard no-charge licence.
 
 - [Croissant](https://polyhaven.com/a/croissant): Greg Zaal, Dario Barresi
 - [Carrot Cake](https://polyhaven.com/a/carrot_cake): Greg Zaal, James Ray Cock
@@ -51,7 +51,3 @@ All scans are from Poly Haven under CC0. Fonts (Young Serif, Figtree, Caveat, Ba
 - [Comfy Café](https://polyhaven.com/a/comfy_cafe): Sergej Majboroda
 - [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky): Jarod Guest, Sergej Majboroda
 - [Suburban Garden](https://polyhaven.com/a/suburban_garden): Dimitrios Savva, Jarod Guest
-
-## Preview page
-
-`preview/index.html` is the interactive page. `pack.py` puts the pictures beside it: `p/` for the 360 pictures, `m/` for the walking videos (forwards and backwards), `c/` for close-ups, and `tour.json` with where everything stands. The sounds go in `s/`.

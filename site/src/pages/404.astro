@@ -1,4 +1,5 @@
 ---
+import Arrow from "../components/Arrow.astro";
 import Base from "../layouts/Base.astro";
 import Eye from "../components/Eye.astro";
 import { phone } from "../config";
@@ -8,7 +9,7 @@ import { phone } from "../config";
     <div class="lost__eye"><Eye /></div>
     <h1>We looked everywhere</h1>
     <p>That page isn’t here. Call us on <a href={phone.href}>{phone.display}</a> if you need something.</p>
-    <p><a class="btn" href="/">Back to the shop</a></p>
+    <p><a class="go" href="/"><span>Back to the shop</span><Arrow /></a></p>
   </div>
 </Base>
 

@@ -5,7 +5,7 @@ import { phone } from "../config";
 const items: Record<string, string[]> = ITEMS;
 const groups = Object.entries(GROUPS) as [string, string[]][];
 ---
-<section class="all" aria-labelledby="all-title" data-all data-tone="light">
+<section class="all scallop" id="list" aria-labelledby="all-title" data-all data-tone="light" data-under="var(--accent)">
   <h2 id="all-title">Take a closer look</h2>
   <dl>
     {groups.map(([g, names]) => (
@@ -20,8 +20,7 @@ const groups = Object.entries(GROUPS) as [string, string[]][];
 </section>
 
 <style>
-  .all { --scallop: 34px; position: relative; z-index: 1; margin-top: calc(var(--scallop) * -1); padding: calc(var(--scallop) + clamp(4.5rem, 9vw, 8.5rem)) var(--gutter) calc(var(--scallop) + clamp(4.5rem, 9vw, 8.5rem)); background: var(--accent); color: #fff;
-    -webkit-mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; }
+  .all { --edge: var(--accent); z-index: 1; padding: clamp(4.5rem, 8vw, 7.5rem) var(--gutter) calc(var(--scallop) + clamp(4.5rem, 8vw, 7.5rem)); background: var(--accent); color: #fff; }
   h2 { font-size: var(--step-hero); max-width: 12ch; }
   dl { margin: clamp(2.5rem, 6vw, 5rem) 0 0; display: grid; gap: clamp(1.75rem, 3.4vw, 3rem); }
   dl > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.5rem 2rem; align-items: baseline; }
@@ -29,13 +28,13 @@ const groups = Object.entries(GROUPS) as [string, string[]][];
   dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 2vw, 2rem); }
   button { padding: 0.14em 0; border: 0; background: none; color: #fff; font: 400 clamp(1.5rem, 0.9rem + 2vw, 2.9rem)/1.12 var(--font-display); text-align: left; cursor: pointer; transition: opacity 260ms var(--ease-out), color 200ms var(--ease-out); }
   @media (hover: hover) { dl:has(button:hover) button:not(:hover) { opacity: 0.42; } }
-  button:hover { color: #ffe08a; }
+  @media (hover: hover) { button:hover { color: #ffe08a; } }
   .all :focus-visible { outline-color: #fff; }
   .all__note { margin: clamp(2.5rem, 5vw, 4rem) 0 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.25rem clamp(2rem, 6vw, 6rem); font-size: 1.15rem; line-height: 1.5; }
   .all__note a { color: inherit; font-weight: 700; white-space: nowrap; }
   .all__peek { position: fixed; z-index: 40; left: 0; top: 0; width: clamp(240px, 25vw, 400px); pointer-events: none; opacity: 0; will-change: transform; }
   .all__peek img { width: 100%; border-radius: 26px; box-shadow: 0 34px 70px -10px rgb(60 0 20 / 0.6); }
-  @media (max-width: 760px) { .all { --scallop: 22px; } .all__note { grid-template-columns: minmax(0, 1fr); } dl > div { grid-template-columns: minmax(0, 1fr); } button { min-height: 44px; font-size: 1.6rem; } }
+  @media (max-width: 760px) { .all__note { grid-template-columns: minmax(0, 1fr); } dl > div { grid-template-columns: minmax(0, 1fr); } button { min-height: 44px; font-size: 1.6rem; } }
 </style>
 
 <script>

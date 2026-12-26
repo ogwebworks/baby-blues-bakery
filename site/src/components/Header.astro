@@ -1,4 +1,5 @@
 ---
+import Arrow from "./Arrow.astro";
 import Logo from "./Logo.astro";
 import Icon from "./Icon.astro";
 import { nav, phone, orderHref } from "../config";
@@ -11,25 +12,22 @@ const { overlay = false } = Astro.props;
     <ul>{nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul>
   </nav>
   <a class="site-header__call" href={phone.href} aria-label={`Call ${phone.display}`}><Icon name="phone" /><span>{phone.display}</span></a>
-  <a class="btn site-header__cta" href={orderHref}>Order</a>
+  <a class="go site-header__cta" href={orderHref}><span>Order</span><Arrow /></a>
 </header>
 
 <style>
   .site-header { --on: var(--ink); position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: clamp(0.75rem, 2.4vw, 2.25rem); height: var(--header-h); padding-inline: var(--gutter); color: var(--on); transition: color 260ms var(--ease-out); }
-  /* a soft edge of blur where the page slides under, in place of a solid bar */
-  .site-header::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -18px; pointer-events: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-mask: linear-gradient(#000 45%, #0000); mask: linear-gradient(#000 45%, #0000); }
+  /* the page slides under a wash of its own colour. A live blur here would be redrawn on every scrolled frame */
+  .site-header::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -20px; pointer-events: none; background: var(--under, transparent); transition: background-color 260ms var(--ease-out); -webkit-mask: linear-gradient(#000 62%, #0000); mask: linear-gradient(#000 62%, #0000); }
   .site-header:is([data-on="light"], [data-on="photo"]) { --on: #fff; }
-  .site-header[data-on="light"] .site-header__cta { background: #fff; color: var(--ink); }
-  .site-header[data-on="light"] .site-header__cta:hover { color: #fff; }
-  .site-header[data-on="photo"]::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(rgb(12 16 42 / 0.66), rgb(12 16 42 / 0)); }
-  .site-header[data-on="cream"]::before { background: linear-gradient(rgb(248 239 230 / 0.96) 60%, rgb(248 239 230 / 0.7)); }
+  .site-header[data-on="photo"]::before { bottom: -44px; background: linear-gradient(rgb(12 16 42 / 0.88), rgb(12 16 42 / 0.74) 52%, rgb(12 16 42 / 0)); -webkit-mask: none; mask: none; }
   nav { margin-left: auto; }
   ul { display: flex; gap: clamp(1rem, 2.4vw, 2.25rem); list-style: none; margin: 0; padding: 0; }
   li a, .site-header__call { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: inherit; font-weight: 650; text-decoration: none; font-variant-numeric: tabular-nums; }
   li a { background: linear-gradient(currentColor 0 0) 0 calc(50% + 0.85em) / 0 2.5px no-repeat; transition: background-size 420ms var(--ease-out); }
   li a:hover { background-size: 100% 2.5px; }
   .site-header__call :global(svg) { width: 20px; height: 20px; }
-  .site-header__cta { flex: none; min-height: 44px; padding-inline: clamp(1rem, 5.4vw, 1.4rem); }
+  .site-header__cta { --arrow: 40px; flex: none; min-height: 44px; gap: 0.55em; font-size: 1.15rem; font-weight: 750; }
   .site-header--overlay { position: fixed; inset: 0 0 auto; pointer-events: none; }
   .site-header--overlay :global(a) { pointer-events: auto; }
   .site-header :focus-visible { outline-color: currentColor; }
