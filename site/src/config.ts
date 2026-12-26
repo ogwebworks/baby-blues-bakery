@@ -36,7 +36,7 @@ export const orderEndpoint = env.PUBLIC_ORDER_ENDPOINT || "";
 export const nav = [
   { href: "/#shop", label: "Tour the shop" },
   { href: "/#design", label: "Design a cake" },
-  { href: "/#case", label: "What’s in the case" },
+  { href: "/#case", label: "Menu" },
   { href: "/#visit", label: "Visit" },
 ];
 

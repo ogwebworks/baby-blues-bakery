@@ -1,0 +1,104 @@
+---
+// The menu. Each kind of bake has its own color; every line is a picture that turns as it passes, a name, what it is and the kinds it comes in. Pressing one opens the close-up.
+import { ITEMS, MENU, SAVORY } from "../data/menu.js";
+import { phone } from "../config";
+const items: Record<string, string[]> = ITEMS;
+type Group = { id: string; name: string; word: string; color: string; tone: string; note: string; link?: string[]; items: string[]; also: string[] };
+const menu = MENU as Group[], WORD_H: Record<string, number> = { Cakes: 350, Pastries: 236, Cookies: 273, Pies: 496, Bread: 355 };
+---
+<div class="menu" id="case" data-menu>
+  <nav class="menu__tabs" aria-label="Menu"><ul>{menu.map((g) => <li><a href={`#menu-${g.id}`} style={`--c:${g.color};--t:${g.tone === "light" ? "#fff" : "var(--ink)"}`}>{g.name}</a></li>)}<li><a href="#menu-more" style="--c:var(--ink);--t:#fff">Good to know</a></li></ul></nav>
+  {menu.map((g, i) => (
+    <section class:list={["band scallop", g.tone]} id={`menu-${g.id}`} style={`--edge:${g.color}`} data-tone={g.tone} aria-labelledby={`h-${g.id}`}>
+      {i === 0 && <h2 class="menu__title">The menu</h2>}
+      <div class="band__head">
+        <h3 id={`h-${g.id}`}><img src={`/film/words/${g.word}.webp`} alt={g.name} width="1300" height={WORD_H[g.word]} loading="lazy" decoding="async" /></h3>
+        <p>{g.note}{g.link && <>{" "}<a href={g.link[1]}>{g.link[0]}</a>.</>}</p>
+      </div>
+      <div class="band__body">
+        <ul class="rows">
+          {g.items.map((n) => (
+            <li><button type="button" class="row" data-item={n}>
+              <span class="row__pic"><img src={`/film/turn/s/${n}.webp`} srcset={`/film/turn/s/${n}.webp 1120w, /film/turn/${n}.webp 1600w`} sizes="(max-width: 720px) 27rem, 40rem" alt="" width="1600" height="1200" loading="lazy" decoding="async" /></span>
+              <span class="row__text"><b>{items[n][0]}</b><span>{items[n][1]}</span>{items[n][2] && <strong>{items[n][2]}</strong>}</span>
+            </button></li>
+          ))}
+        </ul>
+        <div class="also"><h4>Also baked here</h4><ul>{g.also.map((a) => <li>{a}</li>)}</ul></div>
+      </div>
+    </section>
+  ))}
+  <section class="band scallop more" id="menu-more" style="--edge:#fff" data-tone="ink" aria-label="Good to know">
+    <div><h3>Savory, too</h3><p>{SAVORY.join(", and ").replace(", and P", ", and p")}.</p></div>
+    <div><h3>What’s out today?</h3><p>Not everything is baked every day. If you’re coming in for something in particular, call us first on <a href={phone.href}>{phone.display}</a>.</p></div>
+    <div><h3>Allergies</h3><p>Our bakes may contain milk, egg, soy, wheat and nuts. Please ask us before you order.</p></div>
+  </section>
+</div>
+
+<style>
+  .menu { --tabs: 52px; position: relative; z-index: 1; }
+  /* the bar with the kinds stays in reach all the way down */
+  .menu__tabs { position: sticky; z-index: 3; top: calc(var(--header-h) + 6px); height: 0; padding-inline: var(--gutter); }
+  .menu__tabs ul { display: flex; width: fit-content; max-width: 100%; height: var(--tabs); margin: 0 auto; padding: 5px; list-style: none; border-radius: 999px; background: #fff; box-shadow: 0 8px 26px rgb(16 20 50 / 0.2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .menu__tabs ul::-webkit-scrollbar { display: none; }
+  .menu__tabs a { display: grid; place-items: center; height: 100%; min-width: 44px; padding: 0 1.05rem; border-radius: 999px; color: var(--ink); font-weight: 650; white-space: nowrap; text-decoration: none; transition: background-color 260ms var(--ease-out), color 260ms var(--ease-out); }
+  .menu__tabs a:hover { background: var(--mist); }
+  .menu__tabs a[aria-current] { background: var(--c); color: var(--t); }
+
+  .band { padding: clamp(4.5rem, 7vw, 7rem) var(--gutter) clamp(5.5rem, 8vw, 8rem); background: var(--edge); color: var(--ink); scroll-margin-top: calc(var(--header-h) + 4px); }
+  .band.light { color: #fff; }
+  .band.light :focus-visible { outline-color: #fff; }
+  .band:first-of-type { padding-top: calc(var(--header-h) + var(--tabs) + clamp(2.25rem, 4vw, 4rem)); scroll-margin-top: 0; }
+  .menu__title { font-size: var(--step-hero); max-width: 9ch; margin-bottom: clamp(3rem, 7vw, 6rem); }
+  .band__head h3 img { width: 100%; max-width: 560px; }
+  .band__head p { margin-top: 1.4rem; max-width: 34ch; font-size: var(--step-1); line-height: 1.4; }
+  .band__head a { color: inherit; font-weight: 700; }
+
+  .rows { margin: 0; padding: 0; list-style: none; }
+  .row { display: grid; grid-template-columns: var(--pic) minmax(0, 1fr); align-items: center; gap: clamp(0.9rem, 1.6vw, 1.6rem); width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .row__pic { position: relative; display: block; width: var(--pic); aspect-ratio: 1; }
+  .row__pic::after { content: ""; position: absolute; z-index: -1; left: 14%; right: 14%; bottom: 0; height: 13%; background: radial-gradient(closest-side, rgb(16 20 44 / 0.34), transparent); }
+  .row__pic { overflow: clip; overflow-clip-margin: 0; isolation: isolate; }
+  /* one sheet of twelve pictures; the script shows them in turn */
+  .row__pic img { position: absolute; left: 0; top: 0; width: 400%; max-width: none; height: 300%; transform: translate(-25%, -33.3333%); transition: scale 420ms var(--ease-out); transform-origin: calc(12.5% + 25%) 50%; }
+  .row__text { display: grid; gap: 0.35rem; min-width: 0; }
+  .row b { font: 400 clamp(1.45rem, 1.2rem + 0.7vw, 2rem)/1.04 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; background: linear-gradient(currentColor 0 0) 0 100% / 0 2.5px no-repeat; transition: background-size 420ms var(--ease-out); justify-self: start; }
+  .row span span { max-width: 38ch; line-height: 1.4; text-wrap: pretty; }
+  .row strong { max-width: 38ch; font-weight: 700; line-height: 1.35; }
+  @media (hover: hover) { .row:hover b { background-size: 100% 2.5px; } }
+  .row:active .row__pic { scale: 0.95; transition: scale 120ms; }
+
+  .also { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+  .also h4 { margin: 0 0 0.8rem; font: 700 1.05rem/1.3 var(--font-body); }
+  .also ul { margin: 0; padding: 0; list-style: none; columns: 15rem; column-gap: clamp(1.5rem, 3vw, 3rem); }
+  .also li { break-inside: avoid; padding: 0.5rem 0; border-top: 1.5px solid color-mix(in srgb, currentColor 26%, transparent); font-size: 1.0625rem; line-height: 1.35; }
+
+  .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 2.25rem clamp(2rem, 5vw, 5rem); padding-bottom: calc(clamp(5rem, 8vw, 7rem) + 34px); }
+  .more h3 { font-size: var(--step-3); }
+  .more p { margin-top: 0.7rem; max-width: 40ch; font-size: 1.0625rem; line-height: 1.5; }
+  .more a { color: inherit; font-weight: 700; white-space: nowrap; }
+
+  .band { --pic: 6.6rem; }
+  .rows > li + li { margin-top: 1rem; padding-top: 1rem; border-top: 1.5px solid color-mix(in srgb, currentColor 22%, transparent); }
+  @media (max-width: 720px) {
+    .menu__tabs { padding-inline: 0; }
+    .menu__tabs ul { width: auto; margin-inline: 10px; }
+    .band__head { margin-bottom: 2rem; }
+    .band__head h3 img { max-width: min(84vw, 380px); }
+  }
+  @media (min-width: 721px) {
+    .band { --pic: clamp(8rem, 12.5vw, 11.5rem); }
+    .band__head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; align-items: end; margin-bottom: 3rem; }
+    .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.75rem, 3vw, 3rem) clamp(1.5rem, 3vw, 3.5rem); }
+    .rows > li + li { margin: 0; padding: 0; border: 0; }
+  }
+  @media (min-width: 1180px) {
+    .band:not(.more) { display: grid; grid-template-columns: minmax(0, 27%) minmax(0, 1fr); column-gap: clamp(3rem, 5vw, 6rem); align-items: start; }
+    .menu__title { grid-column: 1 / -1; max-width: none; }
+    .band__head { position: sticky; top: calc(var(--header-h) + var(--tabs) + 3rem); display: block; margin: 0; }
+  }
+</style>
+
+<script>
+  import "../scripts/menu.js";
+</script>

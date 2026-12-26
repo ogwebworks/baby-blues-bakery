@@ -1,7 +1,7 @@
 # Baby Blues Bakery website (Palatka, FL)
 
-The site is in `site/` (Astro). Name, address, phone, hours and links are all in `site/src/config.ts`; what's in the case is in
-`site/src/data/walk.js`. The bakery agreed to a site in its name in December 2026. Set `PUBLIC_ORDER_ENDPOINT` to a form service
+The site is in `site/` (Astro). Name, address, phone, hours and links are all in `site/src/config.ts`; the menu is in
+`site/src/data/menu.js` and the stops of the tour in `site/src/data/tour.js`. The bakery agreed to a site in its name in December 2026. Set `PUBLIC_ORDER_ENDPOINT` to a form service
 address and the order form sends by itself; until then it writes the order out for a phone call. Set `SITE_URL` to the final web address.
 
 # Asset collection

@@ -88,6 +88,22 @@ input, textarea { caret-color: var(--accent); accent-color: var(--ink); }
 .wrap { width: min(100% - 2 * var(--gutter), var(--page-max)); margin-inline: auto; }
 
 
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.55em;
+  min-height: 52px; padding: 0.7em 1.6em; border: 0; border-radius: 999px;
+  background: var(--accent); color: #fff; font: 650 1.05rem/1.1 var(--font-body);
+  text-decoration: none; cursor: pointer; white-space: nowrap; position: relative; overflow: hidden; isolation: isolate;
+  transition: color 240ms var(--ease-out), scale 180ms var(--ease-out);
+}
+/* icing rises from the bottom edge */
+.btn::before { content: ""; position: absolute; z-index: -1; inset: -30% -8%; border-radius: 45% 55% 0 0 / 34% 26% 0 0; background: var(--ink); transform: translateY(112%) rotate(3deg); transition: transform 520ms var(--ease-out); }
+.btn:hover::before { transform: none; }
+.btn:active { scale: 0.975; }
+.btn--light { background: #fff; color: var(--ink); }
+.btn--light::before { background: #ffd264; }
+.btn svg { width: 1.15em; height: 1.15em; flex: none; }
+
 /* ---------- Scalloped top edge ---------- */
 /* a strip in the section's own colour that hangs over the section before it */
 .scallop { --scallop: 34px; position: relative; }

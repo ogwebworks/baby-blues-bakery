@@ -9,7 +9,7 @@ The photoreal bakery for the homepage walk. Design: `docs/superpowers/specs/2026
 4. `python tour.py store.blend out preview` renders the 360 pictures, the walking stretches and a close-up of every item (`final` for full quality, `test` for a quick look). It skips finished files, so it can be stopped and restarted.
 5. `python sounds.py <out>` makes the bell, door and background sounds from scratch (needs `numpy` and `ffmpeg`).
 
-6. `python pack.py out ../../site/public/walk` makes the page's files (needs `ffmpeg` and Pillow): `p/` the 360 pictures, `c/` the close-ups, and the walks of the tour as films of 60 frames a second, each forwards and as `<name>-back`: `t/` for every device, `ta/` (AV1) where the graphics card reads that, `tl/` small copies for slow lines. `tour.json` says where everything stands. Add names (`enter case counter deli fridge`) to make only those walks.
+6. `python pack.py out ../../site/public/walk` makes the page's files (needs `ffmpeg`, Pillow, `numpy` and `scipy`): `p/` the 360 pictures, each as the six sides of a cube (`cube.py`: `0-5.webp` for computers, `s0-s5.webp` for phones, `low.webp` to show at once), `c/` the close-ups, and the walks of the tour as films of 60 frames a second, each forwards and as `<name>-back`: `t/` for every device, `ta/` (AV1) where the graphics card reads that, `tl/` small copies for slow lines. `tour.json` says where everything stands. Add names (`enter case counter deli fridge`) to make only those walks.
 
 On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed Blender and packs the result; `-Preview` renders ten quick pictures to check the layout and `-Best` renders larger, cleaner pictures. `kit/` holds the finished signs and the lettering font it needs.
 
@@ -23,7 +23,7 @@ On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed
 
 `kit/signs/poster.png` is the window sign, the same picture as `window-sign.webp`. Change both together.
 
-`film.py` renders the moving pieces for the sections under the walk: the cake that builds itself, the cake going into its box, each pastry turning, the words made of food and the icing dollop. `python film_pack.py <renders> ../../site` turns them into the files in `site/public/film/`. The words need `WORD_FONT`, a `.ttf` of Bagel Fat One.
+`film.py` renders the moving pieces for the sections under the walk: the cake that builds itself, the cake going into its box, each item of the menu turning, the words made of food and the icing dollop. `python film_pack.py <renders> ../../site` turns them into the files in `site/public/film/` (`turn/` holds the menu's pictures, `turn/s/` the small ones for phones). The words need `WORD_FONT`, a `.ttf` of Bagel Fat One.
 
 `surfaces.py` holds the materials, `cakes.py` the cakes, `pastries.py` the pastries, cookies, pies and bread, and `fixtures.py` the case, fridge, stand and racks. They need `numpy`.
 

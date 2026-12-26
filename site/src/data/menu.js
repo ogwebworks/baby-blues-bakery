@@ -1,0 +1,47 @@
+// The menu: name, a line about it, and the kinds it comes in. Read off the case labels and the bakery's own posts and board.
+// The keys match the pictures in /walk/c/ (up close) and /film/turn/ (cut out, turning).
+export const ITEMS={
+rose_tiers:['Three tiers with sugar roses','Smooth ivory buttercream, pink sugar roses running down one side and a sparkling band around each tier.'],
+moon:['To the moon and back','Deep blue buttercream with a gold moon and stars. Ask for any message you like.'],
+teal_garden:['Teal flower cake','Teal buttercream with yellow and white rosettes, little piped flowers and gold sprinkles.'],
+berry_heart:['Strawberry heart cake','A white heart with a red sugar heart in the middle, a chocolate edge and dipped strawberries around the rim.'],
+ruffled_chocolate:['Chocolate rosette torte','Chocolate cake with a layer of mousse, covered edge to edge in piped chocolate rosettes.'],
+drip_slice:['Strawberry drip cake','An idea for a custom cake: vanilla and strawberry layers, a chocolate drip and dipped strawberries.'],
+cupcakes:['Cupcakes','Swirled icing, with the topping that goes with the flavor.','Pecan pie, banana pudding, Oreo or chocolate Butterfinger'],
+muffin:['Strawberry cupcakes','Strawberry cake with sweet cream icing.'],
+napoleon:['Napoleons','Layers of crisp pastry and thick cream, with a feathered icing top.','Vanilla, chocolate or coffee'],
+cream_puff:['Vanilla cream puffs','Split, filled with vanilla cream and finished with chocolate drizzle.'],
+eclair:['Éclairs','Filled with cream and dipped in chocolate.'],
+cannoli:['Italian cream cannoli','Crisp shells piped full of sweet cream.'],
+danish:['Danishes and fruit pastries','Baked open, with the filling in the middle and icing over the top.','Cream cheese, apple, cherry, raspberry or blueberry'],
+cinnamon_roll:['Cinnamon rolls','Big soft spirals under a heavy drizzle of icing.'],
+croissant:['Croissants','There’s one on the bakery’s window sign. Ask what has been baked today.'],
+cookie0:['Chocolate chip cookies','Stacked high on the top shelf of the cookie case.'],
+cookie1:['Oatmeal cookies','Chewy, with oats all the way through.','Plain, glazed or oatmeal scotchie'],
+cookie2:['Snickerdoodles','Rolled in cinnamon sugar.'],
+cookie3:['Peanut butter cookies','Pressed with a fork, the old way.'],
+cookie4:['Lemon raspberry thumbprints','A soft lemon cookie with raspberry in the middle.'],
+square:['Fudge and buckeye bars','Squares of fudge, and peanut butter bars with a chocolate top.','Chocolate fudge, peanut butter fudge or buckeye'],
+pie5:['Key lime pie','Key lime filling with piped cream around the edge.','Whole, or by the cup'],
+pie1:['Coconut cream pie','Coconut cream filling with toasted coconut on top.'],
+pie4:['Cherry pie','Cherries under a woven pastry top.','Cherry or French cherry'],
+pie2:['Blueberry crumb pie','Blueberries under a buttery crumb.'],
+pie3:['Dutch apple pie','Apples under a brown sugar crumb.'],
+pie0:['Chocolate peanut butter pie','A whipped top with chocolate drizzle and peanut butter cups.'],
+cup0:['Chocolate pie cup','Pie by the cup, from the fridge by the wall.'],
+cup1:['Key lime pie cup','All the key lime pie one person needs.'],
+cup2:['Cake cup','Cake by the cup, layered with cream.'],
+loaf0:['White bread','A whole loaf, bagged and tied.'],
+loaf2:['Honey whole wheat bread','Whole wheat with honey, bagged and tied.'],
+loaf1:['Dark rye bread','A dense, dark loaf, bagged and tied.'],
+pound0:['Fruit pound cakes','A glazed loaf with fruit baked in.','Lemon blueberry, raspberry, blackberry or cranberry'],
+pound2:['Orange cranberry pound cake','Finished with an orange glaze.'],
+pound1:['Cinnamon donut bread','A loaf that tastes like a cinnamon sugar donut.']};
+// `also`: on the labels or the board, with no picture yet. `word` is the picture of the name made out of the food itself.
+export const MENU=[
+  {id:'cakes',name:'Cakes',word:'Cakes',color:'#2a5fb0',tone:'light',note:'Made to order, in all kinds and sizes. Start from one of these, or',link:['design your own','/#design'],items:['rose_tiers','moon','teal_garden','berry_heart','ruffled_chocolate','drip_slice','cupcakes','muffin'],also:['6-inch cakes, vanilla or chocolate','Cookie dough cheesecake','Brownie bottom cheesecake','German chocolate cheesecake']},
+  {id:'pastries',name:'Pastries',word:'Pastries',color:'#c2315d',tone:'light',note:'From the top of the cake case and the stand on the counter.',items:['napoleon','cream_puff','eclair','cannoli','danish','cinnamon_roll','croissant'],also:['Apple fritters','Banana nut muffins','Cinnamon roll muffins','Chocolate cream horns','Chocolate donuts']},
+  {id:'cookies',name:'Cookies and bars',word:'Cookies',color:'#8ed4d8',tone:'ink',note:'One for now, or a bag for the drive home.',items:['cookie0','cookie1','cookie2','cookie3','cookie4','square'],also:['Banana pudding cookies','Butter pecan cookies','Buckeye cookies','Peanut Butterfinger cookies','Lemon blueberry cookie cups','Brownie truffles','Key lime truffles','Oreo truffles','Chocolate-covered strawberries']},
+  {id:'pies',name:'Pies',word:'Pies',color:'#ffd264',tone:'ink',note:'Whole pies and desserts by the cup, in the fridge by the wall.',items:['pie5','pie1','pie4','pie2','pie3','pie0','cup0','cup1','cup2'],also:['Lemon meringue pie','Banana cream pie','Turtle pumpkin pie','Oreo pie','Nutter Butter pie']},
+  {id:'breads',name:'Breads',word:'Bread',color:'#a9d3f0',tone:'ink',note:'Whole loaves for the week, and sweet ones for the weekend.',items:['loaf0','loaf2','loaf1','pound0','pound2','pound1'],also:['Banana nut bread, small or large loaf','Italian bread','Dutch apple bread','Plain and lemon pound cakes']}];
+export const SAVORY=['Ham and cheese quiche','Pepperoni mozzarella cheese bombs'];

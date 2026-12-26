@@ -42,7 +42,7 @@ else: [frame(f) for f in frames]
 for f in sorted(glob.glob(f"{src}/turn/*_11.png")):
     n = os.path.basename(f)[:-7]; p = f"{out}/turn/{n}.webp"
     if os.path.exists(p) and os.path.getmtime(p) > os.path.getmtime(f): continue
-    T = [soft(Image.open(f"{src}/turn/{n}_{i:02d}.png")) for i in range(12)]; w = T[0].width; sheet = Image.new("RGBA", (w * 4, w * 3)); [sheet.paste(t, (i % 4 * w, i // 4 * w)) for i, t in enumerate(T)]; save(sheet, f"{out}/turn/{n}.webp", 80)
+    T = [soft(Image.open(f"{src}/turn/{n}_{i:02d}.png")) for i in range(12)]; w = T[0].width; sheet = Image.new("RGBA", (w * 4, w * 3)); [sheet.paste(t, (i % 4 * w, i // 4 * w)) for i, t in enumerate(T)]; save(sheet, p, 80); save(sheet.resize((1120, 840), Image.LANCZOS), f"{out}/turn/s/{n}.webp", 80)  # the small ones are for phones
 for f in glob.glob(f"{src}/words/*.png"): im = Image.open(f).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda v: 255 * (v > 8)).getbbox()); save(im, f"{out}/words/{os.path.basename(f)[:-4]}.webp", 84); print(os.path.basename(f), im.size)
 if os.path.exists(f"{src}/dollop.png"): save(Image.open(f"{src}/dollop.png").convert("RGBA").resize((112, 112), Image.LANCZOS), f"{out}/dollop.webp", 90)
 

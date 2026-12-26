@@ -1,7 +1,6 @@
 ---
-// The way into the page: a guided tour of the shop, one screen high. An arrow walks you on, a line of text says where you are.
+// The way into the page: a guided tour of the shop, one screen high. Arrows in the picture show where to click; in between you hold and drag to look all the way around.
 import { address, brand, orderHref } from "../config";
-import { TOUR } from "../data/tour.js";
 import { WORD, WORD_BOX } from "../data/mark.js";
 import Arrow from "./Arrow.astro";
 import Intro from "./Intro.astro";
@@ -9,14 +8,23 @@ import OrderForm from "./OrderForm.astro";
 ---
 <Intro />
 <section class="tour" id="shop" aria-label="A tour of the shop" data-tone="photo" data-order={orderHref}>
-  <div id="tour-stage" aria-hidden="true">
-    <picture id="tour-still">
-      <source media="(max-aspect-ratio: 1/1)" srcset="/walk/poster-phone.webp" width="1080" height="2338" />
-      <img src="/walk/poster.webp" width="1920" height="1080" alt="" fetchpriority="high" draggable="false" />
-    </picture>
-    <div id="tour-films"></div>
-    <canvas id="tour-c"></canvas>
+  <div id="tour-view">
+    <div id="tour-stage" aria-hidden="true">
+      <picture id="tour-still">
+        <source media="(max-aspect-ratio: 1/1)" srcset="/walk/poster-phone.webp" width="1080" height="2338" />
+        <img src="/walk/poster.webp" width="1920" height="1080" alt="" fetchpriority="high" draggable="false" />
+      </picture>
+      <div id="tour-films"></div>
+      <canvas id="tour-c"></canvas>
+    </div>
+    <div class="tour__shade"></div>
+    <nav id="tour-marks" aria-label="Where to go, and what to look at"></nav>
   </div>
+  <template id="tour-mark"><button type="button" class="mark"><span></span><i><svg viewBox="0 0 88 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="o"><path d="M4 20.500C28 19 54 19 82 20" /><path d="M63 4.500C68 12 74 17 82.500 20C74 23 68 28.500 63 36" /></g><g><path d="M4 20.500C28 19 54 19 82 20" /><path d="M63 4.500C68 12 74 17 82.500 20C74 23 68 28.500 63 36" /></g></svg></i></button></template>
+  <p class="tour__cue" id="tour-cue" hidden>
+    <svg viewBox="0 0 240 74" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 30C40 74 200 74 228 30" /><path d="M8 52L11 28L34 36" /><path d="M232 52L229 28L206 36" /></svg>
+    <span class="tour__mouse">Hold and drag. You can look all the way around.</span><span class="tour__touch">Hold and slide your finger. You can look all the way around.</span>
+  </p>
   <div class="tour__foot">
     <div class="tour__text" aria-live="polite">
       <div class="tour__hero" id="tour-hero">
@@ -25,14 +33,14 @@ import OrderForm from "./OrderForm.astro";
       </div>
       <div class="tour__here" id="tour-here" hidden><h2></h2><p></p></div>
     </div>
-    <nav class="tour__go" aria-label="Tour of the shop">
-      <button type="button" class="go go--back" id="tour-back" hidden><Arrow /><span></span></button>
-      <button type="button" class="go go--next" id="tour-next" style={`--turn:${TOUR[0].turn}deg`}><span>{TOUR[0].go}</span><Arrow /></button>
-    </nav>
-    <p class="tour__small"><span>A 3D model of our shop. What’s in the case changes from day to day.</span> <button type="button" id="tour-sound" aria-pressed="false" hidden>Sound is off</button></p>
+    <div class="tour__side">
+      <button type="button" class="go" id="tour-out" hidden><span>Design a cake</span><Arrow /></button>
+      <button type="button" id="tour-sound" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500V14.500H7.500L12.500 18.500V5.500L7.500 9.500Z" /><path class="on" d="M16 9A4.500 4.500 0 0 1 16 15M18.500 6.500A8 8 0 0 1 18.500 17.500" /><path class="off" d="M16.500 9.500L21 14.500M21 9.500L16.500 14.500" /></svg><span>Sound is off</span></button>
+      <p class="tour__tip" id="tour-tip" hidden><span class="tour__mouse">Hold and drag to look around</span><span class="tour__touch">Hold and slide to look around</span></p>
+      <button type="button" id="tour-dial" aria-label="Face forward again" title="Face forward again" hidden><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="27" stroke="currentColor" stroke-width="3" opacity="0.55" /><path d="M20.600 7.500A27 27 0 0 1 43.400 7.500" stroke="currentColor" stroke-width="6.500" stroke-linecap="round" /></svg><span>360°</span></button>
+    </div>
   </div>
   <canvas id="tour-pour" aria-hidden="true"></canvas>
-  <noscript><style>.tour__go { display: none; }</style></noscript>
 </section>
 
 <dialog id="near" class="near" aria-labelledby="near-name">
@@ -42,6 +50,7 @@ import OrderForm from "./OrderForm.astro";
     <div class="near__what">
       <h2 id="near-name"></h2>
       <p id="near-desc"></p>
+      <p class="near__kinds" id="near-kinds"></p>
       <button type="button" class="go" id="near-want"><span>Ask for this</span><Arrow /></button>
     </div>
     <nav aria-label="More from the shop">
@@ -57,12 +66,15 @@ import OrderForm from "./OrderForm.astro";
 </dialog>
 
 <style is:global>
-  .tour { position: relative; isolation: isolate; height: 100vh; height: 100svh; min-height: 460px; overflow: hidden; background: #141a3c; color: #fff; user-select: none; -webkit-user-select: none; }
+  .tour { position: relative; isolation: isolate; height: 100vh; height: 100svh; min-height: 460px; overflow: hidden; background: #141a3c; color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .tour [hidden] { display: none; }
-  #tour-stage, #tour-stage > *, #tour-films video, #tour-pour { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-  #tour-stage { touch-action: pan-y; cursor: grab; }
-  #tour-stage.drag { cursor: grabbing; }
-  #tour-stage.hit { cursor: pointer; }
+  #tour-view, #tour-stage, #tour-stage > *, #tour-films video, #tour-pour, #tour-marks, .tour__shade { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  /* the whole picture can be held, right up to its edges */
+  #tour-view { touch-action: pan-y; cursor: grab; }
+  #tour-stage, .tour__shade, #tour-marks { pointer-events: none; }
+  #tour-view.hit { cursor: pointer; }
+  .tour[data-looking] #tour-view, .tour[data-looking] .mark { cursor: grabbing; }
+  .tour[data-moving] #tour-view { cursor: default; }
   #tour-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* the film on show lies on top; the ones that may come next wait underneath, already standing on their first picture */
   #tour-still { z-index: 1; transition: scale 6s linear; }
@@ -70,22 +82,66 @@ import OrderForm from "./OrderForm.astro";
   #tour-films.on { z-index: 2; }
   #tour-films video { z-index: 0; object-fit: cover; }
   #tour-films video.top { z-index: 1; }
-  #tour-c { z-index: 3; opacity: 0; pointer-events: none; }
+  #tour-c { z-index: 3; opacity: 0; }
   #tour-c.on { opacity: 1; }
-  .js #tour-c { transition: opacity 0.22s; }
+  .js #tour-c { transition: opacity 0.18s; }
   .tour.waiting #tour-still { scale: 1.12; }
   #tour-pour { z-index: 5; pointer-events: none; visibility: hidden; }
 
-  /* words and arrows stand straight on the picture, over a soft shade */
-  .tour__foot { position: absolute; z-index: 4; inset: auto 0 0; padding: clamp(6rem, 24vh, 15rem) var(--gutter) calc(var(--scallop, 34px) + 0.9rem); display: grid; grid-template: "text go" auto "small small" auto / minmax(0, 1fr) auto; align-items: end; gap: 0.9rem clamp(1.5rem, 5vw, 5rem); pointer-events: none; }
-  .tour__foot::before { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(75% 90% at 8% 78%, rgb(12 16 42 / 0.6), rgb(12 16 42 / 0)), linear-gradient(rgb(12 16 42 / 0), rgb(12 16 42 / 0.4) 48%, rgb(12 16 42 / 0.84)); transition: opacity 0.6s; }
-  /* at the stops the words keep low, so the bakes stay in view */
-  .tour__foot:has(#tour-here:not([hidden])) { padding-top: 5.5rem; grid-template-areas: "text go" "text small"; row-gap: 0.4rem; }
-  .tour__foot:has(#tour-here:not([hidden]))::before { background: linear-gradient(to top, rgb(12 16 42 / 0.88), rgb(12 16 42 / 0.76) 6rem, rgb(12 16 42 / 0.5) 9.5rem, rgb(12 16 42 / 0)); }
-  .tour__foot:has(#tour-here:not([hidden])) .tour__small span { display: none; }
-  .tour__text { grid-area: text; min-width: 0; }
-  .tour__go { grid-area: go; }
-  .tour__text > *, .tour__small { transition: opacity 0.3s; }
+  /* arrows that belong to a place in the picture. The tip touches it, the words stand above */
+  #tour-marks { z-index: 5; overflow: hidden; }
+  .mark { --navy: #10163c; row-gap: 0.3rem; position: absolute; left: 0; top: 0; display: grid; justify-items: center; padding: 0; border: 0; background: none; color: #fff; font: 700 1rem/1.12 var(--font-body); text-align: center; pointer-events: auto; cursor: pointer; will-change: transform; touch-action: pan-y; }
+  .mark.off { visibility: hidden; }
+  .mark span { position: relative; width: max-content; max-width: 8.4em; text-wrap: balance; text-shadow: 0 0 2px var(--navy), 0 0 3px var(--navy), 0 0 5px var(--navy), 0 0 8px var(--navy), 0 1px 14px var(--navy), 0 0 22px rgb(16 22 60 / 0.7); }
+  .mark i { display: grid; place-items: center; width: var(--a); height: var(--a); }
+  .mark svg { width: var(--a); height: auto; max-width: none; overflow: visible; rotate: 90deg; stroke: currentColor; stroke-width: 7.5; transition: rotate 380ms var(--ease-out); }
+  .mark .o { stroke: var(--navy); stroke-width: 15; opacity: 0.72; }
+  .mark--way { --a: clamp(54px, 5vw, 76px); z-index: 2; color: #ffd97a; font-size: clamp(1.15rem, 0.95rem + 0.7vw, 1.6rem); }
+  .mark--way span { max-width: none; white-space: nowrap; translate: var(--s, 0) 0; }
+  .mark--way[data-side="l"] { grid-template-columns: auto auto; align-items: center; column-gap: 0.95rem; }
+  .mark--way[data-side="l"] i { order: -1; }
+  .mark--way[data-side="r"] { grid-template-columns: auto auto; align-items: center; column-gap: 0.95rem; }
+  .mark--way:is([data-side="l"], [data-side="r"]) span { translate: none; max-width: 6.4em; white-space: normal; }
+  .mark--way[data-side="l"] span { text-align: left; } .mark--way[data-side="r"] span { text-align: right; }
+  .mark--way[data-side="l"] svg { rotate: 180deg; }
+  .mark--way[data-side="r"] svg { rotate: 0deg; }
+  .mark--item { --a: 32px; font-size: 1rem; }
+  .mark--item::after { content: ""; position: absolute; left: 50%; bottom: -14px; width: 46px; height: 58px; translate: -50% 0; } /* room for a finger */
+  .mark--item span { opacity: 0; pointer-events: none; transition: opacity 0.22s; }
+  .mark--item.named span { opacity: 1; }
+  .mark--item:is(.on, :focus-visible) { z-index: 3; color: #ffd97a; }
+  .mark--item:is(.on, :focus-visible) span { opacity: 1; }
+  .mark--item.on i { translate: 0 5px; }
+  @media (hover: hover) {
+    .mark--item:hover { z-index: 3; color: #ffd97a; } .mark--item:hover span { opacity: 1; } .mark--item:hover i { translate: 0 5px; }
+    .mark--way:hover { color: #fff; }
+    .tour[data-looking] .mark--item:not(.named, .on) span { opacity: 0; }
+  }
+  .mark i { transition: translate 260ms var(--ease-out); }
+  @media (prefers-reduced-motion: no-preference) {
+    .mark > * { animation: mark-in 0.5s calc(0.12s + var(--i) * 32ms) var(--ease-out) backwards; }
+    .mark--way svg { animation: mark-dip 1.5s 0.9s ease-in-out infinite; }
+    .mark--item svg { animation: mark-dip 1.5s calc(0.9s + var(--i) * 60ms) ease-in-out 3; }
+    .tour[data-looking] .mark svg { animation-play-state: paused; }
+  }
+  @keyframes mark-in { from { opacity: 0; transform: translateY(-16px) scale(0.6); } }
+  @keyframes mark-dip { 50% { transform: translateX(-9px); } }
+
+  /* the hint that you can turn around */
+  .tour__cue { position: absolute; z-index: 4; left: 50%; bottom: clamp(8.5rem, 21vh, 13rem); width: min(23rem, 80vw); translate: -50% 0; display: grid; justify-items: center; gap: 0.35rem; font-size: clamp(1.1rem, 1rem + 0.5vw, 1.4rem); font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; text-shadow: 0 0 3px #10163c, 0 0 8px #10163c, 0 0 20px #10163c; pointer-events: none; transition: opacity 0.4s; }
+  .tour__cue svg { width: 100%; max-width: 270px; overflow: visible; filter: drop-shadow(0 0 2px #10163c) drop-shadow(0 0 7px rgb(16 22 60 / 0.8)); }
+  .tour__cue.done { opacity: 0; }
+  .tour__touch { display: none; }
+  @media (pointer: coarse) { .tour__mouse { display: none; } .tour__touch { display: inline; } }
+  @media (prefers-reduced-motion: no-preference) { .tour__cue svg { animation: cue 3.6s 1.2s ease-in-out infinite; } .tour__cue { animation: cue-in 0.6s 0.5s var(--ease-out) backwards; } }
+  @keyframes cue { 25% { transform: translateX(22px); } 75% { transform: translateX(-22px); } }
+  @keyframes cue-in { from { opacity: 0; } }
+
+  /* the words keep low and out of the way; the picture can be held through them */
+  .tour__shade { z-index: 4; background: radial-gradient(62% 50% at 6% 92%, rgb(12 16 42 / 0.55), rgb(12 16 42 / 0)), linear-gradient(rgb(12 16 42 / 0) 62%, rgb(12 16 42 / 0.36) 82%, rgb(12 16 42 / 0.78)); transition: opacity 0.5s; }
+  .tour:has(#tour-here:not([hidden])) .tour__shade { background: linear-gradient(to top, rgb(12 16 42 / 0.88), rgb(12 16 42 / 0.72) 5rem, rgb(12 16 42 / 0.34) 8.5rem, rgb(12 16 42 / 0) 12rem); }
+  .tour__foot { position: absolute; z-index: 4; inset: auto 0 0; padding: 0 var(--gutter) calc(34px + 0.9rem); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.9rem clamp(1.5rem, 5vw, 5rem); pointer-events: none; }
+  .tour__text > * { transition: opacity 0.3s; }
   .tour__hero h1 { width: clamp(270px, 46vw, 760px); }
   .tour__hero h1 svg { width: 100%; overflow: visible; }
   .tour__hero h1 path { fill: currentColor; stroke: currentColor; stroke-width: 6; }
@@ -93,22 +149,26 @@ import OrderForm from "./OrderForm.astro";
   .tour__hero p { margin-top: 1rem; }
   .tour__text p { max-width: 44ch; font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem); line-height: 1.45; }
   .nowrap { white-space: nowrap; }
-  .tour__here h2 { font-size: clamp(2.1rem, 1.5rem + 1.9vw, 3.4rem); overflow: clip; overflow-clip-margin: 0.05em; padding-bottom: 0.12em; }
+  .tour__here h2 { font-size: clamp(2rem, 1.5rem + 1.6vw, 3.1rem); overflow: clip; overflow-clip-margin: 0.05em; padding-bottom: 0.12em; }
   .tour__here h2 span { display: block; }
-  .tour__here p { margin-top: 0.1rem; max-width: 58ch; }
-  .tour__here p.pointing { font-weight: 650; }
-  .tour__small { grid-area: small; display: flex; justify-content: space-between; gap: 0.5rem 2rem; font-size: 0.95rem; line-height: 1.4; }
-  .tour__small button { flex: none; min-height: 44px; margin: -0.7rem 0; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: rgb(255 255 255 / 0.5); pointer-events: auto; cursor: pointer; }
-  .tour__small button:hover { text-decoration-color: currentColor; }
-  .tour .go { pointer-events: auto; }
+  .tour__side { display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2rem); }
+  .tour__side > * { pointer-events: auto; transition: opacity 0.3s; }
+  #tour-out span { white-space: nowrap; }
+  #tour-out { --turn: 90deg; --arrow: 54px; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem); color: #ffd97a; }
+  .tour__tip { max-width: 9em; font-size: 0.95rem; font-weight: 650; line-height: 1.25; text-align: right; text-wrap: balance; text-shadow: 0 0 8px rgb(16 22 60 / 0.8); pointer-events: none; }
+  #tour-sound { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.95rem; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: rgb(255 255 255 / 0.5); cursor: pointer; }
+  #tour-sound svg { display: none; width: 26px; height: 26px; } #tour-sound[aria-pressed="true"] .off, #tour-sound[aria-pressed="false"] .on { display: none; }
+  #tour-sound:hover { text-decoration-color: currentColor; }
+  #tour-dial { position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: rgb(12 16 42 / 0.55); color: #fff; cursor: pointer; }
+  #tour-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: var(--at, 0deg); }
+  #tour-dial span { font-weight: 700; font-size: 0.875rem; font-variant-numeric: tabular-nums; padding-left: 0.25em; }
   .tour :focus-visible, .near :focus-visible { outline-color: #ffcf70; }
 
-  .tour__go { display: flex; align-items: center; gap: clamp(1.25rem, 3vw, 3rem); }
-  .tour__go .go--next { font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem); --arrow: clamp(68px, 6.4vw, 104px); min-height: var(--arrow); }
-
-  /* while you walk, the picture has the screen to itself */
-  .tour[data-moving] .tour__foot::before { opacity: 0.5; }
-  .tour[data-moving] .tour__small { opacity: 0; }
+  /* while you walk or look around, the picture has the screen to itself */
+  .tour[data-moving] .tour__shade, .tour[data-looking] .tour__shade { opacity: 0.45; }
+  .tour[data-moving] :is(.tour__side, .tour__cue), .tour[data-looking] :is(.tour__text, #tour-sound, #tour-out, .tour__tip) { opacity: 0; }
+  .tour[data-moving] .tour__side { pointer-events: none; visibility: hidden; }
+  .tour__text, .tour__side { transition: opacity 0.3s; }
   .tour[data-quiet] .tour__text > * { opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .tour[data-quiet] .tour__here h2 span { transform: translateY(105%); }
@@ -127,6 +187,7 @@ import OrderForm from "./OrderForm.astro";
   .near__text > .go { align-self: start; }
   .near h2 { font-size: clamp(2.4rem, 1.3rem + 3.6vw, 4.6rem); }
   .near p { margin-top: 1.25rem; max-width: 34ch; font-size: var(--step-1); line-height: 1.45; }
+  .near .near__kinds { margin-top: 0.75rem; font-weight: 700; } .near__kinds:empty { display: none; }
   .near__what .go { margin-top: 1.5rem; font-size: 1.35rem; }
   .near nav { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: center; }
   .near nav .go { font-size: 1.05rem; line-height: 1.2; text-align: left; --arrow: 46px; }
@@ -147,12 +208,16 @@ import OrderForm from "./OrderForm.astro";
   .sheet [hidden] { display: none !important; }
 
   @media (max-width: 860px) {
-    .tour__foot, .tour__foot:has(#tour-here:not([hidden])) { grid-template: "text" auto "go" auto "small" auto / minmax(0, 1fr); gap: 0.35rem; }
-    .tour__foot:has(#tour-here:not([hidden]))::before { background: linear-gradient(to top, rgb(12 16 42 / 0.9), rgb(12 16 42 / 0.78) 12rem, rgb(12 16 42 / 0.45) 15rem, rgb(12 16 42 / 0)); }
-    .tour__go { justify-content: space-between; }
-    .tour__go .go--next { margin-left: auto; }
+    .tour__foot { padding-bottom: calc(22px + 0.8rem); grid-template-columns: minmax(0, 1fr); }
+    .tour__side { position: absolute; right: var(--gutter); bottom: calc(22px + 0.8rem); gap: 0.9rem; }
+    .tour__here h2 { font-size: 1.9rem; } .tour__here p { padding-right: 8.5rem; min-height: 54px; }
+    .tour__foot:has(#tour-hero:not([hidden])) .tour__side { bottom: calc(100% + 0.25rem); }
+    .tour__foot:has(#tour-out:not([hidden])) .tour__here p { padding: 0; min-height: 0; margin-bottom: calc(54px + 0.7rem); } .tour__foot:has(#tour-out:not([hidden])) .tour__side { left: var(--gutter); }
+    #tour-out { margin-right: auto; --arrow: 40px; }
+    #tour-sound:not([hidden]) { width: 44px; height: 44px; display: grid; place-items: center; } #tour-sound svg { display: block; } #tour-sound span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .tour__hero h1 { width: min(86vw, 420px); }
-    .tour__small { font-size: 0.875rem; }
+    .mark--item { --a: 30px; }
+    #tour-dial { width: 54px; height: 54px; }
     .near[open] { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
     .near__text { padding: 1rem var(--gutter) 1.25rem; gap: 1.25rem; max-height: 62dvh; }
     .near__text > .go { position: absolute; left: var(--gutter); top: 0.5rem; }
@@ -162,12 +227,13 @@ import OrderForm from "./OrderForm.astro";
   }
   @media (max-height: 520px) { /* a phone held sideways */
     .tour { min-height: 300px; }
-    .tour__foot { grid-template: "text go" auto "small small" auto / minmax(0, 1fr) auto; padding-top: 3rem; gap: 0.5rem 1.5rem; }
-    .tour__foot:has(#tour-here:not([hidden])) { grid-template: "text go" auto "text small" auto / minmax(0, 1fr) auto; padding-top: 2.5rem; gap: 0 1.5rem; }
-    .tour__go .go--next { min-height: 56px; }
+    .tour__foot { grid-template-columns: minmax(0, 1fr) auto; }
+    .tour__side, .tour__foot:has(#tour-out:not([hidden])) .tour__side { position: static; }
+    .tour:has(#tour-here:not([hidden])) .tour__shade { background: linear-gradient(to top, rgb(12 16 42 / 0.86), rgb(12 16 42 / 0.5) 4rem, rgb(12 16 42 / 0) 7.5rem); }
+    .tour__cue { bottom: 5.5rem; } .tour__cue svg { max-width: 190px; }
     .tour__hero h1 { width: min(44vw, 330px); }
-    .tour__text p { font-size: 1rem; } .tour__hero p { margin-top: 0.5rem; } 
-    .tour__here h2 { font-size: 2.2rem; }
+    .tour__text p { font-size: 1rem; } .tour__hero p { margin-top: 0.5rem; }
+    .tour__here h2 { font-size: 1.7rem; } .tour__here p { display: none; }
     .near[open] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
     .near__text { max-height: none; } .near__text > .go { position: static; } .near::before { display: none; }
     .near h2 { font-size: 1.8rem; }

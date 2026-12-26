@@ -3,7 +3,6 @@
 import { address, brand, clock, facebook, hours, phone } from "../config";
 import { BAKES, WORD, WORD_BOX } from "../data/mark.js";
 import Eye from "./Eye.astro";
-import Arrow from "./Arrow.astro";
 import Icon from "./Icon.astro";
 const week = [2, 3, 4, 5, 6, 0, 1].map((i) => ({ ...hours[i], i })); // the week as the shop runs it, from Tuesday
 // drawing, from the left, from the top, turn, size
@@ -12,7 +11,7 @@ const DOODLES: [keyof typeof BAKES, number, number, number, number][] = [
   ["muffin", 95, 11, 12, 1.1], ["braid", 84.5, 22, -16, 1], ["boule", 95.5, 33, -10, 1.05], ["croissant", 82.5, 36.5, 20, 1], ["swirl", 96, 57, 0, 0.95], ["baguette", 78, 8, -20, 0.85],
 ];
 ---
-<section class="visit scallop" id="visit" aria-labelledby="visit-title" data-visit data-tone="cream" data-under="var(--cream)">
+<section class="visit" id="visit" aria-labelledby="visit-title" data-visit data-tone="cream">
   <div class="visit__bakes" aria-hidden="true">
     {DOODLES.map(([n, x, y, r, s]) => <svg viewBox="-100 -64 200 128" style={`--x:${x}%;top:${y}%;--r:${r}deg;--s:${s}`}><path d={BAKES[n]} pathLength="1" /></svg>)}
   </div>
@@ -27,7 +26,7 @@ const DOODLES: [keyof typeof BAKES, number, number, number, number][] = [
     <div>
       <h3>Find us</h3>
       <address>{address.street}<br />{address.city}, {address.state} {address.zip}</address>
-      <p><a class="go" href={address.map} target="_blank" rel="noopener"><span>Get directions</span><Arrow /></a></p>
+      <p><a class="btn" href={address.map} target="_blank" rel="noopener">Get directions</a></p>
     </div>
     <div>
       <h3>Hours</h3>
@@ -47,7 +46,8 @@ const DOODLES: [keyof typeof BAKES, number, number, number, number][] = [
 </section>
 
 <style>
-  .visit { --edge: var(--cream); z-index: 3; padding: clamp(5rem, 7vw, 6rem) var(--gutter) clamp(3rem, 6vw, 5rem); background: var(--cream); color: var(--ink); overflow-x: clip; }
+  .visit { --scallop: 34px; position: relative; z-index: 3; margin-top: calc(var(--scallop) * -1); padding: calc(var(--scallop) + clamp(5.5rem, 7vw, 6rem)) var(--gutter) clamp(3rem, 6vw, 5rem); background: var(--cream); color: var(--ink); overflow: clip;
+    -webkit-mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; mask: radial-gradient(circle at 50% var(--scallop), #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x, linear-gradient(#000 0 0) 0 var(--scallop) / 100% 100% no-repeat; }
   .visit__bakes svg { position: absolute; left: clamp(3.6rem, var(--x), 100% - 3.6rem); width: calc(clamp(110px, 11vw, 190px) * var(--s)); translate: -50% -50%; rotate: var(--r); overflow: visible; }
   .visit__bakes path { fill: none; stroke: var(--biscuit); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .visit__sign { position: relative; width: min(100%, 620px); margin-inline: auto; padding-top: clamp(5.4rem, 25vw, 9.6rem); }
@@ -61,7 +61,7 @@ const DOODLES: [keyof typeof BAKES, number, number, number, number][] = [
   .visit__facts { position: relative; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 2.5rem clamp(2rem, 6vw, 6rem); max-width: 1120px; margin: clamp(3rem, 7vw, 6rem) auto 0; }
   h3 { font-size: var(--step-2); margin-bottom: 1rem; }
   address { font-style: normal; font-size: var(--step-1); line-height: 1.4; }
-  .go { margin-top: 0.75rem; color: var(--accent); }
+  .btn { margin-top: 1.25rem; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { padding: 0.38rem 0; text-align: left; font-weight: 450; }
   td { text-align: right; }
@@ -74,6 +74,7 @@ const DOODLES: [keyof typeof BAKES, number, number, number, number][] = [
   .visit__small { color: var(--ink-soft); font-size: var(--step--1); line-height: 1.5; }
   @media (max-width: 1250px) { .visit__bakes svg:is(:nth-child(4), :nth-child(5), :nth-child(6), :nth-child(10), :nth-child(11), :nth-child(12)) { display: none; } }
   @media (max-width: 860px) {
+    .visit { --scallop: 22px; }
     .visit__facts { grid-template-columns: minmax(0, 1fr); max-width: 30rem; }
     .visit__sign { width: 84%; }
     .visit__bakes svg { width: 70px; margin-top: 40px; }
@@ -101,8 +102,11 @@ const DOODLES: [keyof typeof BAKES, number, number, number, number][] = [
 
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const bakes = [...root.querySelectorAll<SVGElement>(".visit__bakes svg")];
-    // the biscuit-brown drawings sketch themselves in, one after another
-    gsap.fromTo(bakes.map((b) => b.firstElementChild), { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.5, stagger: 0.09, ease: "power2.inOut", scrollTrigger: { trigger: ".visit__sign", start: "top 82%", once: true } });
+    // the biscuit-brown drawings sketch themselves in, then drift at their own depths
+    bakes.forEach((b, i) => {
+      gsap.fromTo(b.firstElementChild, { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: b, start: "top 96%", end: "top 52%", scrub: 0.6 } });
+      gsap.fromTo(b, { y: 60 + (i % 3) * 45 }, { y: -40 - (i % 3) * 45, ease: "none", scrollTrigger: { trigger: root, start: "top bottom", end: "bottom bottom", scrub: 0.9 } });
+    });
     gsap.fromTo(root.querySelectorAll(".eye__curls path"), { strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.3, stagger: 0.07, ease: "power2.inOut", scrollTrigger: { trigger: ".visit__sign", start: "top 62%", once: true } });
     gsap.from("#visit-title svg", { yPercent: 34, rotate: 3, opacity: 0, duration: 1.1, ease: "expo.out", scrollTrigger: { trigger: "#visit-title", start: "top 92%", once: true } });
     gsap.from(".visit__facts > div", { y: 44, opacity: 0, duration: 0.9, stagger: 0.09, ease: "expo.out", scrollTrigger: { trigger: ".visit__facts", start: "top 90%", once: true } });

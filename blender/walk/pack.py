@@ -4,15 +4,11 @@
 import json, os, subprocess, sys
 from PIL import Image
 
-src, dst = sys.argv[1:3]; T = json.load(open(f"{src}/tour.json"))
+src, dst = sys.argv[1:3]; T = json.load(open(f"{src}/tour.json")); T.pop("small", None)
 for d in "pc": os.makedirs(f"{dst}/{d}", exist_ok=True)
-big = False
 ls = lambda d: sorted(os.listdir(f"{src}/{d}")) if os.path.isdir(f"{src}/{d}") else []  # the full HD walk brings no close-ups
-for f in ls("pano"):
-    im = Image.open(f"{src}/pano/{f}").convert("RGB"); n = f.rsplit(".", 1)[0]; im.save(f"{dst}/p/{n}.webp", quality=86, method=6)
-    if im.width > 4096: big = True; im.resize((4096, 2048), Image.LANCZOS).save(f"{dst}/p/{n}-s.webp", quality=84, method=6)
-for f in ls("front"): Image.open(f"{src}/front/{f}").convert("RGB").save(f"{dst}/p/{f.rsplit(".", 1)[0]}-f.webp", quality=86, method=6)  # the view ahead, sharper; tour.json says where it goes
-
+places = [f"{src}/pano/{n}.webp" for n in ("street", "shop", "case", "counter", "deli", "fridge") if f"{n}.webp" in ls("pano")]
+if places: subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "cube.py"), f"{dst}/p", *places], check=True)  # the 360 pictures, as the six sides of a cube
 
 def lift(im, g=1.9):
     """Brightens a close-up: more light in the middle tones, whites still held"""
@@ -60,6 +56,5 @@ def walk(name):
 
 only = sys.argv[3:]  # names of walks, to make just those
 for n in only or WALKS: walk(n)
-if ls("pano"): T["small"] = big
 json.dump(T, open(f"{dst}/tour.json", "w"))
 print("packed", dst)
