@@ -3,18 +3,20 @@ frame is worked out from the two nearest ones. The place of each point in the sh
 it is looked up where that point really was in the rendered pictures; nothing is guessed from the pictures themselves.
     python between.py <store.blend> <renders> keys [stretch ...]      the pictures (slow; finished ones are skipped)
     python between.py <store.blend> <renders> films [stretch ...]     one lossless film for each stretch, for pack.py; `way` is the inside shot for hero_pack.py
+    python between.py <store.blend> <renders> glass [stretch ...]     the glass of the shop's door, rendered for every film frame and laid over the finished films: behind the slats of its blind there is always something that neither neighbour has seen
 Needs bpy, numpy, opencv-python-headless and ffmpeg.
 """
 import json, os, subprocess, sys, time
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 import tour
 
 KEYS = dict(shop_case=11, case_counter=13, door_shop=27, counter_deli=14, deli_fridge=11, street_door=15, open=14)  # steps between rendered pictures, most wanted stretch first
 BIG, OUT, FINE, SAMPLES = (2560, 1440), (1920, 1080), 2, 10  # rendered size, film size, points looked up per film pixel and side, samples
 PARTS = ("DOOR_PIVOT", "LEVER", "BELL", "CLAPPER")  # what moves
 PIECE = 25  # pictures in a piece of film
+GLASS = dict(street_door=(0, 144), open=(14, 80))  # film frames in which the slats, or what is behind them, move
 arg = lambda n, d: type(d)(os.environ.get(n, d)); pct = arg("WALK_PERCENT", 100)
 ease = lambda u: .75 * u * u * u * (u * (u * 6 - 15) + 10) + .25 * u * u * (3 - 2 * u)
 
@@ -24,10 +26,14 @@ def pose(cam, n, u):
     if n == "open": tour.look(cam, *tour.STOPS["door"][:2])
 
 
-def keys(out, legs):
-    s = bpy.context.scene; r, c, cam = s.render, s.cycles, s.camera; tour.gpu(); r.resolution_x, r.resolution_y = BIG; r.resolution_percentage = pct; r.use_persistent_data = True; r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGB"; r.image_settings.color_depth = "8"
+def ready():
+    s = bpy.context.scene; r, c = s.render, s.cycles; tour.gpu(); r.resolution_x, r.resolution_y = BIG; r.resolution_percentage = pct; r.use_persistent_data = True; r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGB"; r.image_settings.color_depth = "8"
     c.samples = arg("SAMPLES", SAMPLES); c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 9; c.transparent_max_bounces = 24; c.sample_clamp_indirect = 5
     if os.environ.get("WALK_THREADS"): r.threads_mode = "FIXED"; r.threads = int(os.environ["WALK_THREADS"])
+
+
+def keys(out, legs):
+    ready(); s = bpy.context.scene; r, cam = s.render, s.camera
     before = dict(open=("street_door", KEYS["street_door"]), shop_case=("door_shop", KEYS["door_shop"]), case_counter=("shop_case", KEYS["shop_case"]), counter_deli=("case_counter", KEYS["case_counter"]), deli_fridge=("counter_deli", KEYS["counter_deli"]))
     todo = [(n, i) for n in legs for i in range(KEYS[n] + 1) if "ONLY" not in os.environ or str(i) in os.environ["ONLY"].split(",")]; left = [(n, i) for n, i in todo if not os.path.exists(f"{out}/keys/{n}/{i:03d}.png")]; print(f"{len(todo) - len(left)} done already, {len(left)} to render", flush=True); T = time.time()
     for k, (n, i) in enumerate(left):
@@ -105,11 +111,45 @@ def plan(n):
     return L
 
 
+def pen(to, W, H): return subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "60", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "4", "-pix_fmt", "yuv444p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-f", "matroska", to], stdin=subprocess.PIPE)
+
+
+def pane(cam):
+    """Where the door's glass is in the picture: left, top, right, bottom, in steps of 4 rendered pixels, which are 3 of the film"""
+    g = bpy.data.objects["door_glass"]; bpy.context.view_layer.update(); P = [cam.matrix_world.inverted() @ g.matrix_world @ Vector(c) for c in g.bound_box]; f = tour.LENS / 36 * BIG[0]
+    x, y = [BIG[0] / 2 + p.x / -p.z * f for p in P], [BIG[1] / 2 - p.y / -p.z * f for p in P]; return [max(0, int((min(x) - 6) // 4 * 4)), max(0, int((min(y) - 6) // 4 * 4)), min(BIG[0], int(-(-(max(x) + 6) // 4) * 4)), min(BIG[1], int(-(-(max(y) + 6) // 4) * 4))]
+
+
+def glass(out, legs):
+    import cv2
+    ready(); s = bpy.context.scene; r, c, cam = s.render, s.cycles, s.camera; c.samples = arg("SAMPLES", 16); r.use_border = r.use_crop_to_border = True; (w, h), (W, H) = BIG, OUT
+    only = [int(v) for v in os.environ["ONLY"].split(",")] if "ONLY" in os.environ else None; todo = [(n, j) for n in legs for j in range(GLASS[n][0], GLASS[n][1] + 1) if not only or j in only]; T = time.time(); done = 0
+    for k, (n, j) in enumerate(todo):
+        p = f"{out}/glass/{n}/{j:03d}.png"; os.makedirs(os.path.dirname(p), exist_ok=True)
+        if os.path.exists(p): continue
+        t = time.time(); pose(cam, *plan(n)[j]); x0, y0, x1, y1 = pane(cam); r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x0 + .01) / w, (x1 + .01) / w, 1 - (y1 - .01) / h, 1 - (y0 - .01) / h; r.filepath = p + ".part.png"; bpy.ops.render.render(write_still=True)
+        if cv2.imread(r.filepath).shape[:2] != (y1 - y0, x1 - x0): raise SystemExit(f"{p} has the wrong size")
+        json.dump([x0, y0, x1, y1], open(p[:-3] + "json", "w")); os.replace(r.filepath, p); done += 1; print(f"GLASS {k + 1}/{len(todo)} {n} {j} {time.time() - t:.0f}s, about {(time.time() - T) / done * (len(todo) - k - 1) / 60:.0f} min left", flush=True)
+    if only: return
+    for n in legs:
+        path = f"{out}/leg/{n}.mkv"; old = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", "scale=in_color_matrix=bt709:in_range=tv", "-pix_fmt", "bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE); p = pen(path + ".part", W, H)
+        for j in range(len(plan(n))):
+            fr = np.frombuffer(old.stdout.read(W * H * 3), np.uint8); q = f"{out}/glass/{n}/{j:03d}"
+            if fr.size != W * H * 3: raise SystemExit(f"{path} is too short")
+            fr = fr.reshape(H, W, 3).copy()
+            if os.path.exists(q + ".png"):
+                x0, y0, x1, y1 = (v * 3 // 4 for v in json.load(open(q + ".json"))); im = cv2.resize(cv2.imread(q + ".png"), (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA).astype(np.float32); near = lambda n, a, b: np.minimum(np.where(a > 0, np.arange(n) + .5, 9), np.where(b, np.arange(n)[::-1] + .5, 9)) / 4
+                m = np.clip(np.minimum(near(y1 - y0, y0, y1 < H)[:, None], near(x1 - x0, x0, x1 < W)[None]), 0, 1)[..., None].astype(np.float32); fr[y0:y1, x0:x1] = np.round(im * m + fr[y0:y1, x0:x1] * (1 - m))
+            p.stdin.write(fr.tobytes())
+        p.stdin.close()
+        if p.wait(): raise SystemExit(f"{path} was not written")
+        os.replace(path + ".part", path); print("GLASS IN", n, flush=True)
+
+
 def film(out, name):
     import cv2
     P = plan(name); W, H = (round(v * pct / 100) for v in OUT); w, h = W * FINE, H * FINE; f = tour.LENS / 36 * w; X, Y = rays(w, h, f); tmp = f"{out}/_far.exr"
     path = f"{out}/leg/{name}.mkv"; os.makedirs(f"{out}/leg", exist_ok=True); have = {}; T = time.time()
-    def pen(to): return subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "60", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "4", "-pix_fmt", "yuv444p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-f", "matroska", to], stdin=subprocess.PIPE)
     def key(n, i):
         if (n, i) not in have:
             for q in [q for q in have if q[0] != n or q[1] < i - 1]: del have[q]
@@ -124,7 +164,7 @@ def film(out, name):
     pieces = [(s, f"{path}.{s:04d}") for s in range(0, len(P), PIECE)]
     for s, to in pieces:
         if os.path.exists(to): continue
-        p = pen(to + ".part")
+        p = pen(to + ".part", W, H)
         for j in range(s, min(s + PIECE, len(P))): p.stdin.write(draw(j).tobytes())
         p.stdin.close()
         if p.wait(): raise SystemExit(f"{to} was not written")
@@ -138,6 +178,7 @@ def film(out, name):
 def main():
     store, out, what, *legs = sys.argv[1:]; out = os.path.abspath(out); legs = legs or list(KEYS); os.makedirs(out, exist_ok=True); bpy.ops.wm.open_mainfile(filepath=os.path.abspath(store)); tour.manifest(out, 60, True); T = json.load(open(f"{out}/tour.json")); T["exact"] = True; json.dump(T, open(f"{out}/tour.json", "w"))
     if what == "keys": return keys(out, legs)
+    if what == "glass": return glass(out, [n for n in legs if n in GLASS])
     ghost()
     for n in legs:
         if not os.path.exists(f"{out}/leg/{n}.mkv") and all(os.path.exists(f"{out}/keys/{m}/{int(u * KEYS[m] - 1e-9) + d:03d}.png") for m, u in plan(n) for d in (0, 1)): film(out, n)
