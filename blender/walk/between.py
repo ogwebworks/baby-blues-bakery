@@ -1,0 +1,114 @@
+"""The walk in full HD on a slow computer: only some pictures are rendered, larger than needed, and every film
+frame is worked out from the two nearest ones. The place of each point in the shop is known for every frame, so
+it is looked up where that point really was in the rendered pictures; nothing is guessed from the pictures themselves.
+    python between.py <store.blend> <renders> keys [stretch ...]      the pictures (slow; finished ones are skipped)
+    python between.py <store.blend> <renders> films [stretch ...]     one lossless film for each stretch, for pack.py; `way` is the inside shot for hero_pack.py
+Needs bpy, numpy, opencv-python-headless and ffmpeg.
+"""
+import json, os, subprocess, sys, time
+import bpy
+import numpy as np
+from mathutils import Matrix
+import tour
+
+KEYS = dict(shop_case=11, case_counter=13, door_shop=27, counter_deli=14, deli_fridge=11, street_door=15, open=14)  # steps between rendered pictures, most wanted stretch first
+BIG, OUT, FINE, SAMPLES = (2560, 1440), (1920, 1080), 2, 16  # rendered size, film size, points looked up per film pixel and side, samples
+PARTS = ("DOOR_PIVOT", "LEVER", "BELL", "CLAPPER")  # what moves
+arg = lambda n, d: type(d)(os.environ.get(n, d)); pct = arg("WALK_PERCENT", 100)
+ease = lambda u: .75 * u * u * u * (u * (u * 6 - 15) + 10) + .25 * u * u * (3 - 2 * u)
+
+
+def pose(cam, n, u):
+    cam.data.type = "PERSP"; cam.data.lens = tour.LENS; cam.data.dof.use_dof = False; tour.pose_even(cam, n, u)
+    if n == "open": tour.look(cam, *tour.STOPS["door"][:2])
+
+
+def keys(out, legs):
+    s = bpy.context.scene; r, c, cam = s.render, s.cycles, s.camera; tour.gpu(); r.resolution_x, r.resolution_y = BIG; r.resolution_percentage = pct; r.use_persistent_data = True; r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGB"; r.image_settings.color_depth = "8"
+    c.samples = arg("SAMPLES", SAMPLES); c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 9; c.transparent_max_bounces = 24; c.sample_clamp_indirect = 5
+    if os.environ.get("WALK_THREADS"): r.threads_mode = "FIXED"; r.threads = int(os.environ["WALK_THREADS"])
+    before = dict(open=("street_door", KEYS["street_door"]), shop_case=("door_shop", KEYS["door_shop"]), case_counter=("shop_case", KEYS["shop_case"]), counter_deli=("case_counter", KEYS["case_counter"]), deli_fridge=("counter_deli", KEYS["counter_deli"]))
+    todo = [(n, i) for n in legs for i in range(KEYS[n] + 1) if "ONLY" not in os.environ or str(i) in os.environ["ONLY"].split(",")]; left = [(n, i) for n, i in todo if not os.path.exists(f"{out}/keys/{n}/{i:03d}.png")]; print(f"{len(todo) - len(left)} done already, {len(left)} to render", flush=True); T = time.time()
+    for k, (n, i) in enumerate(left):
+        t = time.time(); p = f"{out}/keys/{n}/{i:03d}.png"; os.makedirs(os.path.dirname(p), exist_ok=True); same = f"{out}/keys/{before[n][0]}/{before[n][1]:03d}.png" if i == 0 and n in before else ""; after = next((f"{out}/keys/{m}/000.png" for m, (q, j) in before.items() if q == n and j == i), "")
+        if os.path.exists(p): continue
+        twin = next((q for q in (same, after) if q and os.path.exists(q)), None)  # one stretch starts with the picture the last one ended with
+        if twin: open(p, "wb").write(open(twin, "rb").read()); continue
+        pose(cam, n, i / KEYS[n]); r.filepath = p + ".part.png"; bpy.ops.render.render(write_still=True); os.replace(r.filepath, p); print(f"KEY {k + 1}/{len(left)} {n} {i} {time.time() - t:.0f}s, about {(time.time() - T) / (k + 1) * (len(left) - k - 1) / 60:.0f} min left", flush=True)
+
+
+def ghost():
+    """Turns the scene into one that shows, instead of colours, how far away everything is and which moving part it belongs to"""
+    s = bpy.context.scene
+    for m in bpy.data.materials:
+        if not m.node_tree: m.use_nodes = True
+        m.cycles.emission_sampling = "NONE"  # they glow, but light nothing: listing them all as lamps would fill the memory
+        N, L = m.node_tree.nodes, m.node_tree.links; out = next((n for n in N if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None) or N.new("ShaderNodeOutputMaterial"); clear = any(n.type == "BSDF_TRANSPARENT" for n in N); b = next((n for n in N if n.type == "BSDF_PRINCIPLED"), None)
+        for k in list(out.inputs["Displacement"].links) + list(out.inputs["Volume"].links): L.remove(k)
+        t = N.new("ShaderNodeBsdfTransparent")
+        if clear: L.new(t.outputs[0], out.inputs["Surface"]); continue
+        e = N.new("ShaderNodeEmission"); x = N.new("ShaderNodeCombineXYZ"); L.new(N.new("ShaderNodeCameraData").outputs["View Z Depth"], x.inputs[0]); L.new(N.new("ShaderNodeObjectInfo").outputs["Object Index"], x.inputs[1]); L.new(x.outputs[0], e.inputs["Color"]); top = e.outputs[0]
+        if b and b.inputs["Alpha"].is_linked:
+            g = N.new("ShaderNodeMath"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = .5; L.new(b.inputs["Alpha"].links[0].from_socket, g.inputs[0]); q = N.new("ShaderNodeMixShader"); L.new(g.outputs[0], q.inputs[0]); L.new(t.outputs[0], q.inputs[1]); L.new(top, q.inputs[2]); top = q.outputs[0]
+        L.new(top, out.inputs["Surface"])
+    plain = next(m for m in bpy.data.materials if m.node_tree and not any(n.type == "BSDF_TRANSPARENT" and n.outputs[0].is_linked for n in m.node_tree.nodes))
+    for o in bpy.data.objects:
+        o.pass_index = 0
+        if o.type == "LIGHT": o.hide_render = True
+        if o.type in ("MESH", "CURVE", "FONT") and not any(k.material for k in o.material_slots): o.data.materials.clear(); o.data.materials.append(plain)
+    for k, n in enumerate(PARTS):
+        for o in tour.tree(bpy.data.objects[n]): o.pass_index = k + 1
+    w = s.world.node_tree; g = w.nodes.new("ShaderNodeBackground"); g.inputs[0].default_value = (1, 0, 0, 1); g.inputs[1].default_value = 500; w.links.new(g.outputs[0], next(n for n in w.nodes if n.type == "OUTPUT_WORLD").inputs["Surface"])
+    r, c = s.render, s.cycles; c.samples = 1; c.use_adaptive_sampling = c.use_denoising = False; c.max_bounces = 0; c.transparent_max_bounces = 32; c.pixel_filter_type = "BOX"; c.filter_width = .01; r.filter_size = .01; r.use_persistent_data = True; c.sample_clamp_direct = c.sample_clamp_indirect = 0
+    r.image_settings.file_format = "OPEN_EXR"; r.image_settings.color_depth = "32"; r.image_settings.color_mode = "RGB"; r.image_settings.exr_codec = "NONE"; r.resolution_x, r.resolution_y = OUT[0] * FINE, OUT[1] * FINE; r.resolution_percentage = pct
+
+
+def far(n, u, tmp):
+    """Distance of every point in the view, the moving part it belongs to, where the camera is and where the parts are"""
+    s = bpy.context.scene; pose(s.camera, n, u); s.render.filepath = tmp; bpy.ops.render.render(write_still=True); bpy.context.view_layer.update(); im = bpy.data.images.load(tmp, check_existing=False); im.colorspace_settings.name = "Non-Color"; w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); a = a.reshape(h, w, 4)[::-1]
+    return np.ascontiguousarray(a[..., 0]), np.round(a[..., 1]).astype(np.uint8), np.array(s.camera.matrix_world), [np.array(bpy.data.objects[p].matrix_world) for p in PARTS]
+
+
+def plan(n):
+    """Which stretch every frame of a film lies in, and how far along it. `way` is the inside shot of the page's opening: from the door to the cinnamon rolls at one unbroken pace"""
+    if n != "way": M = round(tour.LEGS[n][2] * 48); return [(n, j / M if n == "open" else ease(j / M)) for j in range(M + 1)]
+    tour.even("shop_case", 0); part, _, _, X, *_ = next(w for w in tour.WALKS if "shop_case" in w[0]); a, b = X[0] + .773 * (X[1] - X[0]), X[3]; L = []
+    for j in range(414): t = j / 413; x = a + (b - a) * (.35 * t + .65 * (1 - (1 - t) ** 2)); k = 0 if x < X[1] else 1 if x < X[2] else 2; L.append((part[k], (x - X[k]) / (X[k + 1] - X[k])))
+    return L
+
+
+def film(out, name):
+    import cv2
+    P = plan(name); W, H = (round(v * pct / 100) for v in OUT); w, h = W * FINE, H * FINE; f = tour.LENS / 36 * w; X, Y = np.meshgrid((np.arange(w, dtype=np.float32) + .5 - w / 2) / f, -(np.arange(h, dtype=np.float32) + .5 - h / 2) / f); tmp = f"{out}/_far.exr"
+    path = f"{out}/leg/{name}.mkv"; os.makedirs(f"{out}/leg", exist_ok=True); p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "60", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "4", "-pix_fmt", "yuv444p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-vf", "scale=out_color_matrix=bt709:out_range=tv", path + ".part.mkv"], stdin=subprocess.PIPE); have = {}; T = time.time()
+    def key(n, i):
+        if (n, i) not in have:
+            for q in [q for q in have if q[0] != n or q[1] < i - 1]: del have[q]
+            im = cv2.imread(f"{out}/keys/{n}/{i:03d}.png"); z, part, cam, at = far(n, i / KEYS[n], tmp); near = np.minimum(z, 60); lo, hi = cv2.erode(near, np.ones((3, 3))), cv2.dilate(near, np.ones((3, 3))); have[n, i] = (im, near, ((hi - lo) > .02 + .03 * near).astype(np.float32), cam, at)
+        return have[n, i]
+    for j, (n, u) in enumerate(P):
+        K = KEYS[n]; i = min(K - 1, int(u * K)); t = u * K - i
+        if t < 1e-6 or t > 1 - 1e-6: fr = cv2.resize(key(n, i + round(t))[0], (W, H), interpolation=cv2.INTER_AREA); p.stdin.write(fr.tobytes()); continue
+        A, B = key(n, i), key(n, i + 1); z, part, cam, at = far(n, u, tmp); pts = np.stack([X * z, Y * z, -z], -1); sky = z > 400; total = np.zeros((h, w, 3), np.float32); weight = np.zeros((h, w, 1), np.float32); rest = np.zeros((h, w, 3), np.float32); restw = np.zeros((h, w, 1), np.float32)
+        for (im, zk, edge, ck, ak), share in ((A, 1 - t), (B, t)):
+            inv = np.linalg.inv(ck); Q = np.empty_like(pts); moves = [(part == 0, inv @ cam)] + [(part == q + 1, inv @ ak[q] @ np.linalg.inv(at[q]) @ cam) for q in range(len(PARTS))]
+            for q, (who, m) in enumerate(moves):
+                if q == 0: Q = (pts @ m[:3, :3].T.astype(np.float32)) + m[:3, 3].astype(np.float32)
+                elif who.any(): Q[who] = (pts[who] @ m[:3, :3].T.astype(np.float32)) + m[:3, 3].astype(np.float32)
+            d = np.maximum(-Q[..., 2], 1e-3); x, y = Q[..., 0] / d * f + w / 2 - .5, -Q[..., 1] / d * f + h / 2 - .5; there = cv2.remap(zk, x, y, cv2.INTER_NEAREST, borderValue=-1); e = cv2.remap(edge, x, y, cv2.INTER_LINEAR, borderValue=1)
+            gap = np.abs(there - np.minimum(d, 60)) / (.012 + .012 * np.minimum(d, 60)); seen = np.clip(2 - gap, 0, 1) * (1 - .97 * np.clip(e, 0, 1)); sx, sy = im.shape[1] / w, im.shape[0] / h; col = cv2.remap(im, (x + .5) * sx - .5, (y + .5) * sy - .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+            v = (seen * share)[..., None]; total += col * v; weight += v; v = (share * np.where(there < 0, 1e-4, 1 / (1 + gap * gap)))[..., None].astype(np.float32); rest += col * v; restw += v  # `rest`: hidden in both pictures, so the nearest thing to it
+        good = np.clip(weight / .02, 0, 1); fr = total / np.maximum(weight, 1e-6) * good + rest / np.maximum(restw, 1e-9) * (1 - good); fr = cv2.resize(np.clip(fr, 0, 255), (W, H), interpolation=cv2.INTER_AREA); p.stdin.write(np.round(fr).astype(np.uint8).tobytes())
+        if j % 10 == 0: print(f"FRAME {name} {j}/{len(P) - 1} {time.time() - T:.0f}s", flush=True)
+    p.stdin.close(); p.wait(); os.replace(path + ".part.mkv", path); print("FILM", name, len(P), "frames", f"{time.time() - T:.0f}s", flush=True)
+
+
+def main():
+    store, out, what, *legs = sys.argv[1:]; out = os.path.abspath(out); legs = legs or list(KEYS); os.makedirs(out, exist_ok=True); bpy.ops.wm.open_mainfile(filepath=os.path.abspath(store)); tour.manifest(out, 60, True); T = json.load(open(f"{out}/tour.json")); T["exact"] = True; json.dump(T, open(f"{out}/tour.json", "w"))
+    if what == "keys": return keys(out, legs)
+    ghost()
+    for n in legs:
+        if not os.path.exists(f"{out}/leg/{n}.mkv") and all(os.path.exists(f"{out}/keys/{m}/{int(u * KEYS[m] - 1e-9) + d:03d}.png") for m, u in plan(n) for d in (0, 1)): film(out, n)
+
+
+if __name__ == "__main__": main()

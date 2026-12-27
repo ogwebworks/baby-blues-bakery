@@ -25,6 +25,10 @@ probe = lambda f, what, *more: subprocess.run(["ffprobe", "-v", "error", *more, 
 
 def leg(n):
     """The frames of one stretch in full HD, slowing down at both ends. Between two rendered frames comes one worked out from its neighbours"""
+    if T.get("exact"):  # between.py has made every frame already, in its final place
+        p = subprocess.Popen([*ff, "-i", f"{src}/leg/{n}.mkv", "-vf", f"scale={W}:{H}:flags=lanczos:in_color_matrix=bt709:in_range=tv:out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+        while len(im := p.stdout.read(W * H * 3 // 2)) == W * H * 3 // 2: yield im
+        p.stdout.close(); p.wait(); return
     L = T["legs"][n]; d = f"{src}/leg/{n}"; film = os.path.exists(d + ".mp4"); one = d + ".mp4" if film else f"{d}/{sorted(os.listdir(d))[0]}"
     count = int(probe(one, "nb_read_packets", "-count_packets")) if film else len(os.listdir(d)); source = ["-i", one] if film else ["-framerate", "24", "-i", f"{d}/%04d.png"]; even = T.get("even")
     k = (8 if count - 1 < L.get("steps", 0) else 4) if even else 2; crisp = "" if int(probe(one, "height") or 720) >= 1080 else ",cas=0.55,unsharp=5:5:0.55:5:5:0"
@@ -49,7 +53,9 @@ def walk(name):
         for d, look, codec in (  # t for every device, ta where the graphics card reads AV1, tl to start with on a slow line
             ("t", [], ["-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "18M", "-bufsize", "18M", "-g", "60", "-profile:v", "high", "-refs", "4", "-level", "4.2"]),
             ("ta", [], ["-c:v", "libsvtav1", "-preset", "5", "-crf", "33", "-g", "120", "-svtav1-params", "tune=0"]),
-            ("tl", [r"select=not(mod(n\,2))", "scale=960:540:flags=lanczos"], ["-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-g", "60"])):
+            ("tl", [r"select=not(mod(n\,2))", "scale=960:540:flags=lanczos"], ["-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-g", "60"]),
+            ("tp", ["crop=648:1080"], ["-c:v", "libx264", "-preset", "slow", "-crf", "20", "-g", "60", "-profile:v", "high", "-level", "4.0"]),  # tp, tpl: the same as t and tl, cut to the shape of a phone held upright
+            ("tpl", ["crop=648:1080", r"select=not(mod(n\,2))", "scale=432:720:flags=lanczos"], ["-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-g", "60"])):
             os.makedirs(f"{dst}/{d}", exist_ok=True); vf = ",".join(turn + look); subprocess.run([*ff, "-i", master, *(["-vf", vf] if vf else []), *codec, *bt, f"{dst}/{d}/{name}{way}.mp4"], check=True)
     os.remove(master); print("packed", name, n, "frames", flush=True)
 

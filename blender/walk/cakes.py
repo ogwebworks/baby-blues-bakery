@@ -6,6 +6,7 @@ import numpy as np
 import surfaces as sf
 
 TAU = math.tau
+FINE = False  # for large, close pictures (hero.py): icing smoothed with a scraper, finer cuts, softer petals. The cakes in the shop keep their rougher knife marks
 
 
 # ------------------------------------------------------------------ noise and mesh basics
@@ -28,6 +29,20 @@ def noise(p, seed=0, octaves=1):
                     w = (t[..., 0] if a else 1 - t[..., 0]) * (t[..., 1] if b else 1 - t[..., 1]) * (t[..., 2] if c else 1 - t[..., 2])
                     v = v + w * _hash(i + a, j + b, k + c, seed + o)
         out = out + amp * (v * 2 - 1); tot += amp; amp *= .5
+    return out / tot
+
+
+def soft(p, seed=0, octaves=1):
+    """Like `noise`, but built from slopes instead of values, so nothing in it lines up with a grid"""
+    out, amp, tot = 0.0, 1.0, 0.0; p = np.asarray(p, float)
+    for o in range(octaves):
+        q = p * 1.9 ** o + o * 31.7; f = np.floor(q); t = q - f; w = t * t * t * (t * (t * 6 - 15) + 10); i, j, k = (f[..., a].astype(np.int64) for a in range(3)); v = 0
+        for a in (0, 1):
+            for b in (0, 1):
+                for c in (0, 1):
+                    h = _hash(i + a, j + b, k + c, seed + o) * TAU; z = _hash(i + a, j + b, k + c, seed + o + 57) * 2 - 1; m = np.sqrt(np.clip(1 - z * z, 0, 1)); g = (t[..., 0] - a) * m * np.cos(h) + (t[..., 1] - b) * m * np.sin(h) + (t[..., 2] - c) * z
+                    v = v + g * (w[..., 0] if a else 1 - w[..., 0]) * (w[..., 1] if b else 1 - w[..., 1]) * (w[..., 2] if c else 1 - w[..., 2])
+        out = out + amp * v * 1.7; tot += amp; amp *= .5
     return out / tot
 
 
@@ -80,16 +95,19 @@ def sweep(path, rad, star=0, depth=.4, twist=0.0, rag=.06, seed=0, sides=72, sha
 
 # ------------------------------------------------------------------ materials
 _mats = {}
-def cream(color, rough=.46, sss=.35, grain=1.0):
-    key = ("cream", color, rough, sss)
+def cream(color, rough=.46, sss=.35, grain=1.0, comb=False):
+    """`comb`: the faint level lines a scraper leaves on the side of a cake"""
+    comb = comb and FINE; key = ("cream", color, rough, sss, comb)
     if key not in _mats:
         n = sf.Nodes("Buttercream " + color); c = n.t.nodes.new("ShaderNodeTexCoord").outputs["Object"]
         hs = n.t.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Color"].default_value = sf.srgb(color)
         n.put(hs.inputs["Value"], n.ramp(n.noise(c, 45, 5), .3, .7, .93, 1.04)); n.put(hs.inputs["Saturation"], n.ramp(n.noise(c, 23, 3), .3, .7, .94, 1.08))
         deep = n.t.nodes.new("ShaderNodeHueSaturation"); n.put(deep.inputs["Color"], hs.outputs[0]); deep.inputs["Saturation"].default_value = 1.35; deep.inputs["Value"].default_value = .72
-        col = n.mix(n.math("MULTIPLY", n.edge_dirt(.006, 6), .85, True), hs.outputs[0], deep.outputs[0])
+        col = hs.outputs[0] if comb else n.mix(n.math("MULTIPLY", n.edge_dirt(.006, 6), .55 if FINE else .85, True), hs.outputs[0], deep.outputs[0])
         b = n.bump(n.noise(c, 900, 4), .16 * grain, .0005); vo = n.t.nodes.new("ShaderNodeTexVoronoi"); n.put(vo.inputs["Vector"], c); vo.inputs["Scale"].default_value = 260
-        b = n.bump(n.math("MULTIPLY", n.ramp(vo.outputs["Distance"], .08, .2, -1, 0), n.ramp(n.noise(c, 60), .52, .6), False), .35 * grain, .0005, b)
+        b = n.bump(n.math("MULTIPLY", n.ramp(vo.outputs["Distance"], .08, .2, -1, 0), n.ramp(n.noise(c, 60), .52, .6), False), .35 * grain * (.6 if comb else 1), .0005, b)
+        if comb:
+            mp = n.t.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.012, .012, 1); mp.inputs["Rotation"].default_value = (.012, .008, 0); n.put(mp.inputs["Vector"], c); b = n.bump(n.noise(mp.outputs[0], 620, 3), .30, .0005, b)
         i = n.bsdf.inputs; i["Subsurface Weight"].default_value = sss; i["Subsurface Radius"].default_value = (1, .7, .5); i["Subsurface Scale"].default_value = .0035
         _mats[key] = n.done(col, n.ramp(n.noise(c, 130, 5), .3, .7, rough - .1, rough + .14), b)
     return _mats[key]
@@ -103,7 +121,7 @@ def _solid(key, color, rough, bump=0.0, scale=400, var=.1, **extra):
     return _mats[key]
 
 
-def ganache(): return _solid("Ganache", "#2c140b", .14, .05, 300, .12, Coat_Weight=.5, Subsurface_Weight=.05, Subsurface_Scale=.002)
+def ganache(): return _solid("Ganache", "#4a2412" if FINE else "#2c140b", .14, .05, 300, .12, Coat_Weight=.5, Subsurface_Weight=.05, Subsurface_Scale=.002)
 def gold(): return _solid("Gold dust", "#c99b3b", .34, .25, 700, .18, metal=.75)
 def silver(): return _solid("Pearl", "#d9d7d2", .2, 0, 200, .08, metal=.55)
 def board(): return _solid("Cake board", "#ece8df", .5, .05, 300, .03)
@@ -173,8 +191,11 @@ def iced(name, out, R, H, mat, seed=0, rustic=1.0, z0=0.0, lip=1.0, corner=.005,
     X, Y = V[..., 0], V[..., 1]; rr = np.hypot(X - R * .7, Y + R * .5); aa = np.arctan2(Y + R * .5, X - R * .7)
     p2 = noise(vec(rr * 34, aa * 2.4, 1), seed + 7, 2) * 2.8; l2 = p2 - np.floor(p2)
     d_top = .0009 * noise(vec(X, Y, 0) * 26, seed + 2, 3) + .0004 * noise(vec(rr * 330, aa * 5, 0), seed + 4, 2) + .0010 * l2 ** 5
+    if FINE:  # one even coat: wide shallow waves, the odd place where the scraper was lifted, a soft swirl on top
+        tilt = zz + .004 * soft(S * 11, seed + 3); lift = soft(vec(cx * 21, sx * 21, tilt * 60), seed + 6, 2); d_side = .0007 * soft(S * 19, seed, 2) + .00020 * soft(vec(cx * 8, sx * 8, tilt * 190), seed + 1, 2) + .0006 * np.clip(lift - .34, 0, 1) - .0005 * np.clip(-lift - .40, 0, 1)
+        d_top = .0006 * soft(vec(X, Y, 0) * 24, seed + 2, 2) + .00045 * soft(vec(rr * 120, aa * 2.2, 0), seed + 4, 2); lip = lip * .55
     edge = np.exp(-(((np.hypot(X, Y) - np.hypot(rim[:, 0], rim[:, 1])[:, None]) / .0045) ** 2)) * (zz > H - .004)
-    d_top = d_top + lip * edge * (.0009 + .0020 * np.clip(noise(vec(cx * 60, sx * 60, 3), seed + 8, 3) + .25, 0, 1))
+    d_top = d_top + lip * edge * (.0009 + .0020 * np.clip((soft if FINE else noise)(vec(cx * 60, sx * 60, 3), seed + 8, 3) + .25, 0, 1))
     wt = D[..., 2]; d = (d_side * (1 - wt) + d_top * wt) * rustic; V = V + D * d[..., None]; V[..., 2] += z0
     if arc:
         a = (np.arange(n) / n * TAU); keep = (a >= arc / 2) & (a <= TAU - arc / 2); V = V[keep]; return mesh(name, V.reshape(-1, 3), grid_faces(len(V), m), mat)
@@ -208,16 +229,21 @@ def sheet(P, thick, seed=0):
     f.append(np.stack([ring, ring + k, nx + k, nx], -1)); return V, np.concatenate(f).astype(np.int32)
 
 
+ROSE = ((2, .0022, .0165, .0004, .0004, 2.6), (3, .0042, .0170, .0016, .0016, 1.5), (4, .0066, .0165, .0042, .0032, 1.15), (5, .0092, .0150, .0075, .0048, .95), (6, .0115, .0122, .0105, .0056, .82))
+ROSE_FINE = ((2, .0020, .0172, .0002, .0003, 2.7), (3, .0036, .0178, .0010, .0012, 1.7), (3, .0052, .0180, .0022, .0024, 1.6), (4, .0070, .0177, .0038, .0036, 1.25), (5, .0088, .0168, .0058, .0050, 1.02), (6, .0104, .0150, .0082, .0062, .88))  # cupped, with deeper lips
+
+
 def p_rose(size=.02, seed=0):
     """A sugar rose: tight spiral bud, then rounds of petals that open and roll back at the lip"""
     rnd = np.random.default_rng(seed); out = []; s = size / .02
-    for ring, (cnt, r0, h, opening, curl, span) in enumerate(((2, .0022, .0165, .0004, .0004, 2.6), (3, .0042, .0170, .0016, .0016, 1.5), (4, .0066, .0165, .0042, .0032, 1.15), (5, .0092, .0150, .0075, .0048, .95), (6, .0115, .0122, .0105, .0056, .82))):
+    for ring, (cnt, r0, h, opening, curl, span) in enumerate(ROSE_FINE if FINE else ROSE):
         for i in range(cnt):
             a0 = TAU * i / cnt + ring * .7 + rnd.uniform(-.12, .12); u = np.linspace(-1, 1, 34)[:, None]; v = np.linspace(0, 1, 26)[None]; k = rnd.uniform(.9, 1.1)
             top = np.sqrt(np.clip(1 - .55 * np.abs(u) ** 2.6, 0, 1)) * (1 + .035 * np.sin(u * 5 + i)); wide = .55 + .45 * np.sin(np.clip(v * 1.25, 0, 1) * math.pi / 2)
             roll = np.clip(v - .62, 0, 1) / .38; r = r0 * (.45 + .55 * v ** .5) + opening * k * v ** 1.7 + curl * k * roll ** 2 + .0011 * u + .0008 * noise(vec(u * 2.5, v * 2.5, i + ring * 9), seed, 2) * v
             r = r - .0016 * u ** 2 * v * ring * .5; z = h * v * top - curl * .55 * roll ** 2.5 + .0005 * noise(vec(u * 5, v, i + 4), seed) * v; a = a0 + u * span * wide
-            out.append(sheet(vec(r * np.cos(a), r * np.sin(a), z) * s, .0007 * s))
+            if FINE: q = soft(vec(u * 3.1, v * 1.4, i * 3.7 + ring * 9), seed + 5, 2) * v ** 2; r = r + .0016 * q * (.4 + ring * .16); z = z + .0011 * soft(vec(u * 4, v, i * 5.1 + ring), seed + 6, 2) * v ** 2
+            out.append(sheet(vec(r * np.cos(a), r * np.sin(a), z) * s, (.0005 if FINE else .0007) * s))
     return out
 
 
@@ -319,14 +345,14 @@ FRONT = -math.pi / 2
 
 
 def rose_tiers():
-    b = set(bpy.data.objects); ivory = cream("#f4e6cf"); pink = cream("#ee9fa4", .5); base(.155); z = 0; c = circle()
+    b = set(bpy.data.objects); ivory = cream("#fbf1e1" if FINE else "#f4e6cf", comb=True); pink = cream("#f3a9b2" if FINE else "#ee9fa4", .5); base(.155); z = 0; c = circle()
     for i, (R, H) in enumerate(((.122, .098), (.09, .092), (.06, .086))): iced(f"tier{i}", c, R, H, ivory, 10 + i * 7, 1.15, z); pearls(R + .0012, z + .0022, 4, .0014, i); z += H
     rs = []; lv = []
     for i, (a, r, zz, s) in enumerate(((-.40, .096, .215, .0235), (-.13, .097, .180, .0245), (.17, .097, .186, .022), (.02, .125, .128, .026), (.30, .126, .150, .0225), (.19, .128, .092, .0245), (-.62, .066, .243, .0195))):
         aa = FRONT + a; p = on_side(aa, r, zz); rot = (0, 1.05, aa)
         rs += [place(q, p, rot) for q in p_rose(s, i)]
         for k in (-1, 1): lv.append(place(p_leaf(s * 1.25, i), on_side(aa + k * .10, r - .004, zz - .010), (0, .7, aa + k * 1.3)))
-    many("roses", rs, pink); many("leaves", lv, cream("#e6e3c4")); return group("rose_tiers", b)
+    many("roses", rs, pink); many("leaves", lv, cream("#a5b58a" if FINE else "#e6e3c4")); return group("rose_tiers", b)
 
 
 def teal_garden():
@@ -374,18 +400,21 @@ def ruffled_chocolate():
 
 def drip_slice():
     """Strawberry layer cake with a wedge gone, so the crumb shows"""
-    b = set(bpy.data.objects); R, H, arc = .092, .112, 1.0; ic = cream("#f8dfe0"); inner = cream("#fdf3ea"); sp = sponge("#edcf93", "#c08e4c"); jam = _solid("Jam", "#a3121f", .1, .3, 260, .25, Coat_Weight=.6, Subsurface_Weight=.2, Subsurface_Scale=.003); base(.12); iced("tier", circle(), R, H, ic, 71, 1.0, arc=arc)
+    b = set(bpy.data.objects); R, H, arc = .092, .112, 1.0; ic = cream("#f8d3d8" if FINE else "#f8dfe0", comb=True); nr_, nz_ = (640, 900) if FINE else (190, 240); wob = soft if FINE else noise; inner = cream("#fdf3ea"); sp = sponge("#edcf93", "#c08e4c"); jam = _solid("Jam", "#a3121f", .1, .3, 260, .25, Coat_Weight=.6, Subsurface_Weight=.2, Subsurface_Scale=.003); base(.12); iced("tier", circle(), R, H, ic, 71, 1.0, arc=arc)
     for sgn in (-1, 1):
-        a = sgn * arc / 2; r = np.linspace(0, R + .0006, 190)[:, None]; z = np.linspace(.0003, H, 240)[None]; zz = z + .0014 * noise(vec(r * 60, z * 0, sgn), 8, 2); L = np.zeros((190, 240), int)
+        a = sgn * arc / 2; r = np.linspace(0, R + .0006, nr_)[:, None]; z = np.linspace(.0003, H, nz_)[None]; zz = z + .0014 * wob(vec(r * 60, z * 0, sgn * 1.3), 8, 2); L = np.zeros((nr_, nz_), int)
+        if FINE: zz = zz + .0005 * soft(vec(r * 420, z * 90, sgn * 2.7), 4, 2)
         lay = np.full_like(zz, 0) + zz; pos = (lay % .0265) / .0265; L[(pos > .80)] = 1; L[(pos > .775) & (pos <= .84)] = 3; L[(lay > H - .006)] = 2; L[np.broadcast_to(r > R - .0055 + .0008 * noise(vec(0 * z, z * 90, sgn), 3), L.shape)] = 2
-        spg = L == 0; p3 = vec(r * np.ones_like(z), z * np.ones_like(r), sgn * 3.0); d = np.where(spg, -.0009 * np.clip(noise(p3 * 420, 1, 2), 0, 1) * 2 + .0007 * noise(p3 * 120, 2, 2), .0007 + .0004 * noise(p3 * 90, 5, 2)) ; d = d * np.clip((R + .0006 - r) / .002, 0, 1)
-        n = np.array([math.sin(a), -math.cos(a), 0]) * sgn; P = vec(r * math.cos(a) * np.ones_like(z), r * math.sin(a) * np.ones_like(z), z * np.ones_like(r)) - n * d[..., None]; F = grid_faces(190, 240); idx = L[:-1, :-1].ravel()
+        spg = L == 0; p3 = vec(r * np.ones_like(z), z * np.ones_like(r), sgn * 3.0); d = np.where(spg, -.0009 * np.clip(wob(p3 * 420, 1, 2), 0, 1) * 2 + .0007 * wob(p3 * 120, 2, 2), .0007 + .0004 * wob(p3 * 90, 5, 2)) ; d = d * np.clip((R + .0006 - r) / .002, 0, 1)
+        n = np.array([math.sin(a), -math.cos(a), 0]) * sgn; P = vec(r * math.cos(a) * np.ones_like(z), r * math.sin(a) * np.ones_like(z), z * np.ones_like(r)) - n * d[..., None]; F = grid_faces(nr_, nz_); idx = L[:-1, :-1].ravel()
         mesh("cut", P.reshape(-1, 3), F, [sp, inner, ic, jam], True, idx)
-    n = 720; a = np.linspace(arc / 2 + .01, TAU - arc / 2 - .01, n); rnd = np.random.default_rng(6); L = .006 + .003 * noise(vec(np.cos(a) * 5, np.sin(a) * 5, 0), 3, 2); at = arc / 2 + .09  # ganache with runs of different lengths
+    n = 720; gap = .002 if FINE else .01; a = np.linspace(arc / 2 + gap, TAU - arc / 2 - gap, n); rnd = np.random.default_rng(6); L = .006 + .003 * noise(vec(np.cos(a) * 5, np.sin(a) * 5, 0), 3, 2); at = arc / 2 + .09  # ganache with runs of different lengths
     while at < TAU - arc / 2 - .08: L = np.maximum(L, rnd.uniform(.014, .058) * np.exp(-(np.abs(a - at) / rnd.uniform(.040, .052)) ** 4)); at += rnd.uniform(.16, .27)
     top = np.linspace(0, 1, 70); dn = np.linspace(0, 1, 60)[1:]; V = np.zeros((n, 129, 3)); ca, sa = np.cos(a)[:, None], np.sin(a)[:, None]; r = (R - .004) * top[None]; V[:, :70] = vec(r * ca, r * sa, H + .0026 + .0004 * noise(vec(r * ca, r * sa, 0) * 40, 2))
     s = dn[None] * (L[:, None] + .006); corner = np.clip(s / .006, 0, 1) * math.pi / 2; body = np.clip(s - .006, 0, 1); left = np.clip(L[:, None] - body, 0, 1); th = .0026 * np.clip(left / .0016, 0, 1) ** .5 + .0013 * np.exp(-((left - .004) / .004) ** 2) * (L[:, None] > .013)
     V[:, 70:] = vec((R - .004 + np.sin(corner) * .004 + th * np.sin(corner)) * ca, (R - .004 + np.sin(corner) * .004 + th * np.sin(corner)) * sa, H - .004 + (.004 + .0026) * np.cos(corner) - body); mesh("ganache", V.reshape(-1, 3), grid_faces(n, 129), ganache())
+    if FINE:  # its thickness, where the slice was taken out
+        for e in (0, -1): A = V[e]; rr = np.minimum(np.hypot(A[:, 0], A[:, 1]), R - .001); B = vec(rr * ca[e], rr * sa[e], np.minimum(A[:, 2], H - .0008)); mesh("ganache_end", np.stack([A, B], 1).reshape(-1, 3), grid_faces(129, 2), ganache())
     K = [p_kiss(.0125, .021, s, 8, 1.6, .42) for s in range(6)]; m = 9; parts = []
     for i in range(m):
         q = arc / 2 + .2 + (TAU - arc - .4) * i / (m - 1); parts.append(place(K[i % 6], (.070 * math.cos(q), .070 * math.sin(q), H + .0022), (0, 0, i)))
@@ -394,7 +423,7 @@ def drip_slice():
 
 
 def moon():
-    b = set(bpy.data.objects); R, H = .11, .074; base(.142); iced("tier", circle(), R, H, cream("#1f3f96", .36, .15), 90, .9); rnd = np.random.default_rng(9); from mathutils.geometry import tessellate_polygon; from mathutils import Vector
+    b = set(bpy.data.objects); R, H = .11, .074; base(.142); iced("tier", circle(), R, H, cream("#2347a8" if FINE else "#1f3f96", .36, .15, comb=True), 90, .9); rnd = np.random.default_rng(9); from mathutils.geometry import tessellate_polygon; from mathutils import Vector
     def cut(pts, t, loc, rot):  # rolled icing cut-out with soft edges
         n = len(pts); c = pts.mean(0); rings = [(1, 0), (1, t * .6), (.985, t * .9), (.95, t)]; V = [((p[0] - c[0]) * k + c[0], (p[1] - c[1]) * k + c[1], z) for k, z in rings for p in pts]; F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(3) for i in range(n)]
         T = tessellate_polygon([[Vector((*p, 0)) for p in pts]]); me = bpy.data.meshes.new("cutout"); me.from_pydata(V, [], F + [tuple(3 * n + i for i in f) for f in T]); o = bpy.data.objects.new("cutout", me); bpy.context.collection.objects.link(o); me.materials.append(gold()); o.location = loc; o.rotation_euler = rot

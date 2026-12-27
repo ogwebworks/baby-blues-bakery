@@ -23,7 +23,11 @@ On Windows, `render.ps1` does steps 1, 3 and 4 at full quality with an installed
 
 `kit/signs/poster.png` is the window sign, the same picture as `window-sign.webp`. Change both together.
 
+`between.py` makes the same walk on a computer without a graphics card. It renders about 100 pictures at 2560x1440 (`python between.py store.blend out-key keys`) and then works out all 60 frames a second from them (`... films`): for every frame it knows how far away each point is, and looks up where that point was in the two nearest pictures, so lettering and edges stay exact. `pack.py out-key ../../site/public/walk` takes the result as it is. `films way` makes the inside shot of the page's opening the same way. Needs `opencv-python-headless` as well.
+
 `film.py` renders the moving pieces for the sections under the walk: the cake that builds itself, the cake going into its box, each item of the menu turning, the words made of food and the icing dollop. `python film_pack.py <renders> ../../site` turns them into the files in `site/public/film/` (`turn/` holds the menu's pictures, `turn/s/` the small ones for phones). The words need `WORD_FONT`, a `.ttf` of Bagel Fat One.
+
+`hero.py` renders the opening of the page: `front` is the storefront seen square on, with nothing where the sky is, so the page can put its own sky and the name behind the roof; `cakes` are three cakes turning on nothing; `wide` and `tall` are a slow move from the door to the cinnamon rolls, for computers and phones. Finished pictures are skipped. `python hero_pack.py <renders> ../../site/public/hero` cuts the door out of the storefront so it can swing open, and makes the films. `python hero_pack.py <films of the walk> ../../site/public/hero stroll` makes the move from the door out of the walk instead (`door_shop_hd.mp4`, `shop_case_hd.mp4` and `case_counter_hd.mp4`), and `stroll-s` cuts the phone version out of that. When things happen in the opening is in `site/src/data/hero.js`.
 
 `surfaces.py` holds the materials, `cakes.py` the cakes, `pastries.py` the pastries, cookies, pies and bread, and `fixtures.py` the case, fridge, stand and racks. They need `numpy`.
 
