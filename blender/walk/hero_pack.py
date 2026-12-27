@@ -53,7 +53,7 @@ if "cakes" in only:  # hero.py has made the films; here they are joined, and the
 W, H, w, K = 1920, 1080, 648, 4; raw = ["-f", "rawvideo", "-pix_fmt", "yuv420p"]; mkv = lambda c, path: subprocess.Popen([*FF, *raw, "-s", f"{c}x{H}", "-r", "60", "-color_range", "tv", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", *BT, path], stdin=subprocess.PIPE)
 
 
-def still(n, name): subprocess.run([*FF, "-i", f"{src}/{n}.mkv", "-frames:v", "1", f"{src}/{n}.png"], check=True); Image.open(f"{src}/{n}.png").convert("RGB").save(f"{dst}/{name}.webp", quality=82, method=6); press(f"{dst}/{n}.mp4", [f"{src}/{n}.mkv"], "null", 60, 21)
+def still(n, name): subprocess.run([*FF, "-i", f"{src}/{n}.mkv", "-frames:v", "1", f"{src}/{n}.png"], check=True); Image.open(f"{src}/{n}.png").convert("RGB").save(f"{dst}/{name}.webp", quality=82, method=6); press(f"{dst}/{n}.mp4", [f"{src}/{n}.mkv"], "null", 60, 19)
 
 
 if "stroll" in only and os.path.exists(f"{src}/leg/way.mkv"):  # between.py has made every frame of it already
