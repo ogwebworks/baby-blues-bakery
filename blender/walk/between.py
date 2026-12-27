@@ -37,7 +37,7 @@ def keys(out, legs):
         pose(cam, n, i / KEYS[n]); r.filepath = p + ".part.png"; bpy.ops.render.render(write_still=True); os.replace(r.filepath, p); print(f"KEY {k + 1}/{len(left)} {n} {i} {time.time() - t:.0f}s, about {(time.time() - T) / (k + 1) * (len(left) - k - 1) / 60:.0f} min left", flush=True)
 
 
-def ghost():
+def ghost(parts=PARTS):
     """Turns the scene into one that shows, instead of colours, how far away everything is and which moving part it belongs to"""
     s = bpy.context.scene
     for m in bpy.data.materials:
@@ -56,17 +56,44 @@ def ghost():
         o.pass_index = 0
         if o.type == "LIGHT": o.hide_render = True
         if o.type in ("MESH", "CURVE", "FONT") and not any(k.material for k in o.material_slots): o.data.materials.clear(); o.data.materials.append(plain)
-    for k, n in enumerate(PARTS):
+    for k, n in enumerate(parts):
         for o in tour.tree(bpy.data.objects[n]): o.pass_index = k + 1
     w = s.world.node_tree; g = w.nodes.new("ShaderNodeBackground"); g.inputs[0].default_value = (1, 0, 0, 1); g.inputs[1].default_value = 500; w.links.new(g.outputs[0], next(n for n in w.nodes if n.type == "OUTPUT_WORLD").inputs["Surface"])
     r, c = s.render, s.cycles; c.samples = 1; c.use_adaptive_sampling = c.use_denoising = False; c.max_bounces = 0; c.transparent_max_bounces = 32; c.pixel_filter_type = "BOX"; c.filter_width = .01; r.filter_size = .01; r.use_persistent_data = True; c.sample_clamp_direct = c.sample_clamp_indirect = 0
     r.image_settings.file_format = "OPEN_EXR"; r.image_settings.color_depth = "32"; r.image_settings.color_mode = "RGB"; r.image_settings.exr_codec = "NONE"; r.resolution_x, r.resolution_y = OUT[0] * FINE, OUT[1] * FINE; r.resolution_percentage = pct
 
 
-def far(n, u, tmp):
-    """Distance of every point in the view, the moving part it belongs to, where the camera is and where the parts are"""
-    s = bpy.context.scene; pose(s.camera, n, u); s.render.filepath = tmp; bpy.ops.render.render(write_still=True); bpy.context.view_layer.update(); im = bpy.data.images.load(tmp, check_existing=False); im.colorspace_settings.name = "Non-Color"; w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); a = a.reshape(h, w, 4)[::-1]
-    return np.ascontiguousarray(a[..., 0]), np.round(a[..., 1]).astype(np.uint8), np.array(s.camera.matrix_world), [np.array(bpy.data.objects[p].matrix_world) for p in PARTS]
+def shot(tmp):
+    """The scene as it stands, seen by `ghost`: how far away every point is and which part it belongs to"""
+    s = bpy.context.scene; s.render.filepath = tmp; bpy.ops.render.render(write_still=True); bpy.context.view_layer.update(); im = bpy.data.images.load(tmp, check_existing=False); im.colorspace_settings.name = "Non-Color"; w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); a = a.reshape(h, w, 4)[::-1]
+    return np.ascontiguousarray(a[..., 0]), np.round(a[..., 1]).astype(np.uint8)
+
+
+def edges(z):
+    """Where near and far meet: colours there are a mixture, so they are used only if there is nothing better"""
+    import cv2
+    near = np.minimum(z, 60); lo, hi = cv2.erode(near, np.ones((3, 3))), cv2.dilate(near, np.ones((3, 3))); return near, lambda jump: ((hi - lo) > jump).astype(np.float32)
+
+
+def far(n, u, tmp): s = bpy.context.scene; pose(s.camera, n, u); z, part = shot(tmp); return z, part, np.array(s.camera.matrix_world), [np.array(bpy.data.objects[p].matrix_world) for p in PARTS]
+
+
+def rays(w, h, f, drop=0.0): return np.meshgrid((np.arange(w, dtype=np.float32) + .5 - w / 2) / f, -(np.arange(h, dtype=np.float32) + .5 - h / 2 - drop) / f)
+
+
+def lookup(X, Y, f, drop, z, part, near, tol):
+    """The picture for points at distance `z`, taken from rendered pictures. `near`: for each the picture, its distances, its edges, how much it counts, and for every part the way from here to there. `tol`: what still counts as the same point, close by and per metre"""
+    import cv2
+    h, w = z.shape; pts = np.stack([X * z, Y * z, -z], -1); n = near[0][0].shape[2]; total = np.zeros((h, w, n), np.float32); weight = np.zeros((h, w, 1), np.float32); rest = np.zeros((h, w, n), np.float32); restw = np.zeros((h, w, 1), np.float32)
+    for im, zk, edge, share, moves in near:
+        Q = (pts @ moves[0][:3, :3].T.astype(np.float32)) + moves[0][:3, 3].astype(np.float32)
+        for q, m in enumerate(moves[1:]):
+            who = part == q + 1
+            if who.any(): Q[who] = (pts[who] @ m[:3, :3].T.astype(np.float32)) + m[:3, 3].astype(np.float32)
+        d = np.maximum(-Q[..., 2], 1e-3); x, y = Q[..., 0] / d * f + w / 2 - .5, -Q[..., 1] / d * f + h / 2 + drop - .5; there = cv2.remap(zk, x, y, cv2.INTER_NEAREST, borderValue=-1); e = cv2.remap(edge, x, y, cv2.INTER_LINEAR, borderValue=1)
+        gap = np.abs(there - np.minimum(d, 60)) / (tol[0] + tol[1] * np.minimum(d, 60)); seen = np.clip(2 - gap, 0, 1) * (1 - .97 * np.clip(e, 0, 1)); sx, sy = im.shape[1] / w, im.shape[0] / h; col = cv2.remap(im, (x + .5) * sx - .5, (y + .5) * sy - .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+        v = (seen * share)[..., None]; total += col * v; weight += v; v = (share * np.where(there < 0, 1e-4, 1 / (1 + gap * gap)))[..., None].astype(np.float32); rest += col * v; restw += v  # `rest`: hidden in both pictures, so the nearest thing to it
+    good = np.clip(weight / .02, 0, 1); return total / np.maximum(weight, 1e-6) * good + rest / np.maximum(restw, 1e-9) * (1 - good)
 
 
 def plan(n):
@@ -79,26 +106,18 @@ def plan(n):
 
 def film(out, name):
     import cv2
-    P = plan(name); W, H = (round(v * pct / 100) for v in OUT); w, h = W * FINE, H * FINE; f = tour.LENS / 36 * w; X, Y = np.meshgrid((np.arange(w, dtype=np.float32) + .5 - w / 2) / f, -(np.arange(h, dtype=np.float32) + .5 - h / 2) / f); tmp = f"{out}/_far.exr"
+    P = plan(name); W, H = (round(v * pct / 100) for v in OUT); w, h = W * FINE, H * FINE; f = tour.LENS / 36 * w; X, Y = rays(w, h, f); tmp = f"{out}/_far.exr"
     path = f"{out}/leg/{name}.mkv"; os.makedirs(f"{out}/leg", exist_ok=True); p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "60", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "4", "-pix_fmt", "yuv444p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-vf", "scale=out_color_matrix=bt709:out_range=tv", path + ".part.mkv"], stdin=subprocess.PIPE); have = {}; T = time.time()
     def key(n, i):
         if (n, i) not in have:
             for q in [q for q in have if q[0] != n or q[1] < i - 1]: del have[q]
-            im = cv2.imread(f"{out}/keys/{n}/{i:03d}.png"); z, part, cam, at = far(n, i / KEYS[n], tmp); near = np.minimum(z, 60); lo, hi = cv2.erode(near, np.ones((3, 3))), cv2.dilate(near, np.ones((3, 3))); have[n, i] = (im, near, ((hi - lo) > .02 + .03 * near).astype(np.float32), cam, at)
+            im = cv2.imread(f"{out}/keys/{n}/{i:03d}.png"); z, part, cam, at = far(n, i / KEYS[n], tmp); near, edge = edges(z); have[n, i] = (im, near, edge(.02 + .03 * near), np.linalg.inv(cam), at)
         return have[n, i]
     for j, (n, u) in enumerate(P):
         K = KEYS[n]; i = min(K - 1, int(u * K)); t = u * K - i
         if t < 1e-6 or t > 1 - 1e-6: fr = cv2.resize(key(n, i + round(t))[0], (W, H), interpolation=cv2.INTER_AREA); p.stdin.write(fr.tobytes()); continue
-        A, B = key(n, i), key(n, i + 1); z, part, cam, at = far(n, u, tmp); pts = np.stack([X * z, Y * z, -z], -1); sky = z > 400; total = np.zeros((h, w, 3), np.float32); weight = np.zeros((h, w, 1), np.float32); rest = np.zeros((h, w, 3), np.float32); restw = np.zeros((h, w, 1), np.float32)
-        for (im, zk, edge, ck, ak), share in ((A, 1 - t), (B, t)):
-            inv = np.linalg.inv(ck); Q = np.empty_like(pts); moves = [(part == 0, inv @ cam)] + [(part == q + 1, inv @ ak[q] @ np.linalg.inv(at[q]) @ cam) for q in range(len(PARTS))]
-            for q, (who, m) in enumerate(moves):
-                if q == 0: Q = (pts @ m[:3, :3].T.astype(np.float32)) + m[:3, 3].astype(np.float32)
-                elif who.any(): Q[who] = (pts[who] @ m[:3, :3].T.astype(np.float32)) + m[:3, 3].astype(np.float32)
-            d = np.maximum(-Q[..., 2], 1e-3); x, y = Q[..., 0] / d * f + w / 2 - .5, -Q[..., 1] / d * f + h / 2 - .5; there = cv2.remap(zk, x, y, cv2.INTER_NEAREST, borderValue=-1); e = cv2.remap(edge, x, y, cv2.INTER_LINEAR, borderValue=1)
-            gap = np.abs(there - np.minimum(d, 60)) / (.012 + .012 * np.minimum(d, 60)); seen = np.clip(2 - gap, 0, 1) * (1 - .97 * np.clip(e, 0, 1)); sx, sy = im.shape[1] / w, im.shape[0] / h; col = cv2.remap(im, (x + .5) * sx - .5, (y + .5) * sy - .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
-            v = (seen * share)[..., None]; total += col * v; weight += v; v = (share * np.where(there < 0, 1e-4, 1 / (1 + gap * gap)))[..., None].astype(np.float32); rest += col * v; restw += v  # `rest`: hidden in both pictures, so the nearest thing to it
-        good = np.clip(weight / .02, 0, 1); fr = total / np.maximum(weight, 1e-6) * good + rest / np.maximum(restw, 1e-9) * (1 - good); fr = cv2.resize(np.clip(fr, 0, 255), (W, H), interpolation=cv2.INTER_AREA); p.stdin.write(np.round(fr).astype(np.uint8).tobytes())
+        A, B = key(n, i), key(n, i + 1); z, part, cam, at = far(n, u, tmp)
+        fr = lookup(X, Y, f, 0, z, part, [(im, zk, edge, share, [back @ cam] + [back @ ak[q] @ np.linalg.inv(at[q]) @ cam for q in range(len(PARTS))]) for (im, zk, edge, back, ak), share in ((A, 1 - t), (B, t))], (.012, .012)); fr = cv2.resize(np.clip(fr, 0, 255), (W, H), interpolation=cv2.INTER_AREA); p.stdin.write(np.round(fr).astype(np.uint8).tobytes())
         if j % 10 == 0: print(f"FRAME {name} {j}/{len(P) - 1} {time.time() - T:.0f}s", flush=True)
     p.stdin.close(); p.wait(); os.replace(path + ".part.mkv", path); print("FILM", name, len(P), "frames", f"{time.time() - T:.0f}s", flush=True)
 

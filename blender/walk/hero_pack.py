@@ -8,11 +8,10 @@ from PIL import Image, ImageFilter
 
 src, dst = sys.argv[1:3]; only = sys.argv[3:] or ["front", "way", "way-s", "cakes"]; os.makedirs(dst, exist_ok=True)
 DOOR = (.34792, .39219, .06875, .23385)  # left, top, width, height of the door in the storefront picture; the same numbers as in site/src/data/hero.js
-FIELD = dict(drip_slice="#ffb3c7", rose_tiers="#7fd0dc", moon="#ffcb47")  # the colour behind each cake, and their order in the film
+CAKES = ("drip_slice", "rose_tiers", "moon")  # their order in the film
 AIM = ((0, .335), (.75, .235), (1.5, .25), (2.25, .335), (3, .46), (3.75, .47), (6.9, .50))  # where a phone looks during the walk: second, share of the width
-REEL, WAY = 2.7, 6.9  # seconds for one cake, seconds for the way in
+WAY = 6.9  # seconds for the way in
 BT = ["-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-an"]; FF = ["ffmpeg", "-y", "-v", "error"]
-rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
 def film(path, frames, size, sec, move, look=""):
@@ -47,14 +46,9 @@ for name, d, size, still in (("way", "wide", (1920, 1200), "in"), ("way-s", "tal
     if name not in only or not os.path.isdir(f"{src}/{d}"): continue
     F = [f.convert("RGB") for f in shots(d)]; F[0].resize(size, Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 60, 2)).save(f"{dst}/{still}.webp", quality=80, method=6)
     film(f"{src}/{name}.mkv", F, size, WAY, glide, ",cas=0.35"); press(f"{dst}/{name}.mp4", [f"{src}/{name}.mkv"], "null", 60, 21)
-if "cakes" in only:
-    def pair(im, field, n):
-        """The cake on its colour, and under it the same outline in white on black"""
-        im = im.convert("RGBA").resize((n, n), Image.LANCZOS); out = Image.new("RGB", (n, 2 * n)); on = Image.new("RGB", (n, n), rgb(field)); on.paste(im, (0, 0), im); out.paste(on, (0, 0)); out.paste(im.getchannel("A").convert("RGB"), (0, n)); return out
-    turn = lambda x: .2 * x + .8 * (1 - (1 - x) ** 3); sets = {n: shots(f"cakes/{n}") for n in FIELD if os.path.isdir(f"{src}/cakes/{n}")}; N = 1080
-    for n, F in sets.items(): F[-1].convert("RGBA").save(f"{dst}/{n}.webp", quality=84, method=6, alpha_quality=90)
-    jobs = [threading.Thread(target=film, args=(f"{src}/{k}.mkv", [pair(f, FIELD[k], N) for f in F], (N, 2 * N), REEL, turn)) for k, F in sets.items()]; [j.start() for j in jobs]; [j.join() for j in jobs]
-    parts = [f"{src}/{k}.mkv" for k in sets]; press(f"{dst}/cakes.mp4", parts, "null", 60, 22); press(f"{dst}/cakes-s.mp4", parts, "scale=720:1440:flags=lanczos,fps=30", 30, 23)
+if "cakes" in only:  # hero.py has made the films; here they are joined, and the last picture of each is kept to stand in for it
+    for n in CAKES: Image.open(f"{src}/cakes/{n}/040.png").convert("RGBA").save(f"{dst}/{n}.webp", quality=84, method=6, alpha_quality=90)
+    parts = [f"{src}/turn/{n}.mkv" for n in CAKES]; press(f"{dst}/cakes.mp4", parts, "null", 60, 21); press(f"{dst}/cakes-s.mp4", parts, "scale=720:1440:flags=lanczos,fps=30", 30, 22)
 
 W, H, w, K = 1920, 1080, 648, 4; raw = ["-f", "rawvideo", "-pix_fmt", "yuv420p"]; mkv = lambda c, path: subprocess.Popen([*FF, *raw, "-s", f"{c}x{H}", "-r", "60", "-color_range", "tv", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", *BT, path], stdin=subprocess.PIPE)
 
