@@ -8,7 +8,7 @@ export const FRONT = { shape: 1.5, roof: 0.2065, walk: 0.702, door: [0.34792, 0.
 // w, x, y: how large each cake stands on a wide screen and where, so that its name can still be read
 export const CAKES = [
   { id: "drip_slice", a: "Strawberry", b: "drip", field: "#ffb3c7", size: 13.4, w: 0.88, x: 1, y: 0.615 },
-  { id: "rose_tiers", a: "Sugar", b: "roses", field: "#7fd0dc", size: 17, w: 1.06, x: 6, y: 0.53 },
+  { id: "rose_tiers", a: "Sugar", b: "roses", field: "#7fd0dc", size: 17, w: 1.06, x: 8, y: 0.53 },
   { id: "moon", a: "To the moon", b: "and back", field: "#ffcb47", size: 12.4, w: 1.2, x: 0, y: 0.56 },
 ];
 export const REEL = 2.7; // seconds of film for each cake

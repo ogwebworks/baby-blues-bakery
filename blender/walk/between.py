@@ -12,7 +12,7 @@ from mathutils import Matrix
 import tour
 
 KEYS = dict(shop_case=11, case_counter=13, door_shop=27, counter_deli=14, deli_fridge=11, street_door=15, open=14)  # steps between rendered pictures, most wanted stretch first
-BIG, OUT, FINE, SAMPLES = (2560, 1440), (1920, 1080), 2, 16  # rendered size, film size, points looked up per film pixel and side, samples
+BIG, OUT, FINE, SAMPLES = (2560, 1440), (1920, 1080), 2, 10  # rendered size, film size, points looked up per film pixel and side, samples
 PARTS = ("DOOR_PIVOT", "LEVER", "BELL", "CLAPPER")  # what moves
 arg = lambda n, d: type(d)(os.environ.get(n, d)); pct = arg("WALK_PERCENT", 100)
 ease = lambda u: .75 * u * u * u * (u * (u * 6 - 15) + 10) + .25 * u * u * (3 - 2 * u)
