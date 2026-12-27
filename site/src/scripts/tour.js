@@ -22,16 +22,15 @@ const hush=()=>{ if(ac) seen&&!document.hidden?ac.resume():ac.suspend(); if(trip
 document.addEventListener('visibilitychange',hush);
 
 // ---- downloads: one big file at a time, what you will want next first; small ones alongside
-const jobs=[], entering=()=>document.documentElement.classList.contains('intro'); let big=0, small=0, spared=false;
+const jobs=[]; let big=0, small=0, spared=false, lean=true;
 function get(url,rank,light){ return new Promise((res,rej)=>{ jobs.push({url,rank,light,res,rej,k:0}); pump() }) }
 function pump(){ jobs.sort((a,b)=>a.rank()-b.rank()); for(let k=0;k<jobs.length;k++){ const j=jobs[k]; if(j.light?small>1:big>0) continue; jobs.splice(k--,1); j.light?small++:big++; let slow=false; const tm=setTimeout(()=>{ if(!j.light){ slow=true; big--; pump() } },12000); // one that hangs stops holding up the rest
-    load(j).then(j.res,()=>{ if(++j.k<3) setTimeout(()=>{ jobs.push(j); pump() },600*j.k); else j.rej(new Error(j.url)) }).finally(()=>{ clearTimeout(tm); if(j.light) small--; else if(!slow) big--; pump(); if(!big&&!small&&!jobs.length&&!spared&&!entering()){ spared=true; dispatchEvent(new Event('spare')) } }) } }
-async function load(j){ if(Array.isArray(j.url)) return Promise.all(j.url.map(async u=>{ const r=await fetch(u); if(!r.ok) throw 0; return r.blob() })); const r=await fetch(j.url); if(!r.ok) throw 0; const all=+r.headers.get('content-length'); if(!entering()||!all||!r.body) return r.blob(); // while the entrance plays, its icing follows the bytes
-  const rd=r.body.getReader(), parts=[]; let n=0; for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); n+=value.length; share(j.url,n/all) } return new Blob(parts,{type:r.headers.get('content-type')}) }
+    load(j).then(j.res,()=>{ if(++j.k<3) setTimeout(()=>{ jobs.push(j); pump() },600*j.k); else j.rej(new Error(j.url)) }).finally(()=>{ clearTimeout(tm); if(j.light) small--; else if(!slow) big--; pump(); if(!big&&!small&&!jobs.length&&!spared&&!lean&&!coarse){ spared=true; dispatchEvent(new Event('spare')) } }) } }
+async function load(j){ const one=async u=>{ const r=await fetch(u); if(!r.ok) throw 0; return r.blob() }; return Array.isArray(j.url)?Promise.all(j.url.map(one)):one(j.url) }
 
-// ---- films. t: H.264, which every graphics card decodes. ta: AV1, half the size, only where the card decodes that too. tl: small copies, so nobody waits on a slow line
-let full='t', light='tl', rough=false; const reel={}, stand=new Map();
-async function choose(){ const can=(c,bitrate)=>navigator.mediaCapabilities?.decodingInfo({type:'file',video:{contentType:`video/mp4; codecs="${c}"`,width:1920,height:1080,bitrate,framerate:60}}).catch(()=>null), v=document.createElement('video'), h=v.canPlayType('video/mp4; codecs="avc1.64002A"'), a=await Promise.race([can('av01.0.09M.08',9e6),sleep(400)]); if(a?.supported&&a.smooth&&a.powerEfficient||!h&&a?.supported) full='ta'; if(!h) light=full }
+// ---- films. t: H.264, which every graphics card decodes. ta: AV1, half the size, only where the card decodes that too. tl: small copies, so nobody waits on a slow line. tp, tpl: the same two cut to the shape of a phone held upright, a third of the size
+let full='t', light='tl', rough=false; const upright=matchMedia('(max-aspect-ratio:3/5)'); const reel={}, stand=new Map();
+async function choose(){ const can=(c,bitrate)=>navigator.mediaCapabilities?.decodingInfo({type:'file',video:{contentType:`video/mp4; codecs="${c}"`,width:1920,height:1080,bitrate,framerate:60}}).catch(()=>null), v=document.createElement('video'), h=v.canPlayType('video/mp4; codecs="avc1.64002A"'), a=await Promise.race([can('av01.0.09M.08',9e6),sleep(400)]); if(a?.supported&&a.smooth&&a.powerEfficient||!h&&a?.supported) full='ta'; if(!h) light=full; else if(coarse){ const wide=[full,light], turn=()=>[full,light]=upright.matches?['tp','tpl']:wide; turn(); upright.addEventListener('change',()=>{ turn(); prepare() }) } }
 const film=k=>TOUR[k]?.film, way=(from,d)=>d>0?film(from+1):film(from)&&film(from)+'-back';
 const far=n=>{ const b=n.endsWith('-back'), k=TOUR.findIndex(s=>s.film===n.replace('-back','')), d=b?i-k:k-1-i; return d<0?-d+1.5:d+(b?1.2:0) }; // how many steps until you could want this one
 const fetchFilm=(n,kind)=>{ const key=kind+'/'+n; return reel[key]??=(()=>{ const o={url:null}; o.wait=get(`/walk/${kind}/${n}.mp4`,()=>far(n)+(kind===light&&light!==full?(far(n)<1?-9:1.5):0),kind===light&&light!==full).then(b=>o.url=URL.createObjectURL(b)); o.wait.catch(()=>{}); return o })() };
@@ -42,7 +41,7 @@ function player(n){ const r=best(n); if(!r) return null; let P=stand.get(n); if(
 function quit(n){ const P=stand.get(n); if(!P) return; stand.delete(n); P.v.pause(); P.v.remove(); P.v.removeAttribute('src'); P.v.load() }
 let top=null; function raise(v){ if(top===v) return; top?.classList.remove('top'); top=v; v.classList.add('top'); films.classList.add('on') }
 const painted=v=>new Promise(r=>{ let done=false; const ok=()=>{ if(!done){ done=true; r() } }; if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(ok); else v.addEventListener('timeupdate',ok,{once:true}); setTimeout(ok,900) });
-function prepare(){ const want=[way(i,1),way(i,-1)].filter(Boolean), n=place(); for(const f of [...stand.keys()]) if(!want.includes(f)&&stand.get(f).v!==top) quit(f);
+function prepare(){ if(lean) return; const want=[way(i,1),way(i,-1)].filter(Boolean), n=place(); for(const f of [...stand.keys()]) if(!want.includes(f)&&stand.get(f).v!==top) quit(f);
   bring(n).then(()=>hang(n)).then(()=>{ if(!trip&&place()===n) look() },()=>{}).finally(()=>{ if(!trip&&place()===n) want.forEach(player) }); // first what you are looking at, then the films that may come next
   if(!navigator.connection?.saveData){ for(const s of TOUR) if(s.film) for(const f of [s.film,s.film+'-back']) if(far(f)<1.3) fetchFilm(f,full).wait.then(()=>{ if(!trip&&sharp[place()]&&[way(i,1),way(i,-1)].includes(f)) player(f) },()=>{}); for(const k of [i+1,i-1]) if(TOUR[k]) bring(TOUR[k].at).catch(()=>{}) } }
 
@@ -50,15 +49,16 @@ function prepare(){ const want=[way(i,1),way(i,-1)].filter(Boolean), n=place(); 
 const place=()=>TOUR[i].at, facing=n=>{ const d=T.stops[n].look; return [atan2(d[0],d[1]),asin(d[2])] };
 const pace=()=>trip&&(goal-trip.to)*trip.d>0?1.7:1;
 function step(d){ if(!T||i+d<0&&!trip) return; if(trip){ if(d===trip.d){ goal=min(LAST,max(0,goal+d)); if(trip.v) trip.v.playbackRate=pace() } else turnBack(); return } if(d>0&&i===LAST) return leave(); headFor(i+d) }
+const under=()=>root.dispatchEvent(new Event('underway')); // you are on your way: whatever lay over the tour can go
 function headFor(k){ if(!T||trip||k===i) return; goal=k; if(!i&&!ac) noise(true); walk(sign(k-i)) }
 function turnBack(){ const {v,d,to}=trip; v?.pause(); const left=v&&v.duration?v.duration-v.currentTime:0; goal=to-d; i=to; walk(-d,left) } // the same way back, from where you are
 async function walk(d,from=0){ const me=trip={d,to:i+d,v:null}, n=way(i,d), at=TOUR[me.to].at; root.dataset.moving=root.dataset.quiet=''; unmark(); out.hidden=true; cue.hidden=true; if(me.to===goal) bring(at).then(()=>hang(at)).catch(()=>{}); // the picture you will stand in is put up while you walk
   if(!best(n)){ const [a,b]=[fetchFilm(n,full),fetchFilm(n,light)], slow=setTimeout(()=>{ if(trip===me){ root.classList.add('waiting'); say('One moment',''); } },900); pump(); await Promise.race([Promise.any([a.wait,b.wait]).catch(()=>{}),sleep(15000)]); clearTimeout(slow); if(trip!==me) return; root.classList.remove('waiting') }
   const P=player(n); await square(); if(trip!==me) return; if(!P) return still(me);
-  const v=me.v=P.v; v.playbackRate=pace(); try{ if(from||v.currentTime) v.currentTime=from; if(calm){ await ready(v); v.currentTime=max(0,v.duration-.02); await painted(v); if(trip===me){ raise(v); clear(); arrive() } return } v.onended=()=>trip===me&&arrive(); await v.play(); await painted(v) }catch(e){ if(trip===me) still(me); return }
-  if(trip!==me) return; raise(v); clear(); run(); if(me.to!==goal) player(way(me.to,d)) }
+  const v=me.v=P.v; v.playbackRate=pace(); try{ if(from||v.currentTime) v.currentTime=from; if(calm){ await ready(v); v.currentTime=max(0,v.duration-.02); await painted(v); if(trip===me){ raise(v); clear(); under(); arrive() } return } v.onended=()=>trip===me&&arrive(); await v.play(); await painted(v) }catch(e){ if(trip===me) still(me); return }
+  if(trip!==me) return; raise(v); clear(); run(); under(); if(me.to!==goal) player(way(me.to,d)) }
 const ready=v=>v.readyState>1?Promise.resolve():new Promise((r,x)=>{ v.addEventListener('loadeddata',r,{once:true}); v.addEventListener('error',x,{once:true}); setTimeout(x,6000) });
-async function still(me){ const n=TOUR[me.to].at; try{ await Promise.race([bring(n).then(()=>hang(n)),sleep(6000)]) }catch(e){} if(trip!==me) return; if(cube(n)){ [yaw,pitch]=facing(n); shown=n; draw(); cv.classList.add('on') } arrive() } // no film could be played: cut to the picture of the next place
+async function still(me){ const n=TOUR[me.to].at; try{ await Promise.race([bring(n).then(()=>hang(n)),sleep(6000)]) }catch(e){} if(trip!==me) return; if(cube(n)){ [yaw,pitch]=facing(n); shown=n; draw(); cv.classList.add('on') } under(); arrive() } // no film could be played: cut to the picture of the next place
 function arrive(){ const P=trip, v=P.v; i=P.to; trip=null; const n=place(); if(!cv.classList.contains('on')){ [yaw,pitch]=facing(n); zoom=1 } mix(n); if(v&&!calm&&v.getVideoPlaybackQuality){ const q=v.getVideoPlaybackQuality(); if(q.totalVideoFrames>40&&q.droppedVideoFrames>q.totalVideoFrames*.3) rough=light!==full } // this computer can't keep up: smaller films from here on
   root.dataset.at=n; if(goal!==i&&TOUR[goal]) return walk(sign(goal-i)); delete root.dataset.moving; if('quiet' in root.dataset) caption(); out.hidden=i!==LAST; if(sharp[n]) look(); mark(); teach(); prepare() }
 // sounds and words follow the film while it runs
@@ -69,7 +69,7 @@ function follow(v,d){ const len=v.duration, t=d>0?v.currentTime:len-v.currentTim
 // ---- words
 function caption(k=i){ const s=TOUR[k]; hero.hidden=!!s.title; here.hidden=!s.title; if(s.title) say(s.title,s.line); void here.offsetWidth; delete root.dataset.quiet }
 function say(t,l){ hero.hidden=true; here.hidden=false; const h=document.createElement('span'); h.textContent=t; here.firstElementChild.replaceChildren(h); here.lastElementChild.textContent=l; if(t==='One moment') delete root.dataset.quiet }
-addEventListener('keydown',e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d||!seen||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('dialog[open]')||e.target.closest('input,select,textarea,[role=tablist],[data-menu]')) return; e.preventDefault(); step(d) });
+addEventListener('keydown',e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d||!seen||'front' in root.dataset||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('dialog[open]')||e.target.closest('input,select,textarea,[role=tablist],[data-menu]')) return; e.preventDefault(); step(d) });
 out.onclick=()=>leave();
 function leave(){ pour(()=>{ jump('design',true); setTimeout(()=>tone('photo'),800) },()=>tone('ink')) }
 const tone=t=>{ root.dataset.tone=t; dispatchEvent(new Event('tone')) }; // icing runs down over the shop, and behind it is the cake designer
@@ -172,7 +172,9 @@ for(const b of document.querySelectorAll('[data-item]')) b.addEventListener('cli
 $('walk-order').addEventListener('click',e=>{ if(e.target!==e.currentTarget||!e.clientX&&!e.clientY) return; const b=e.target.getBoundingClientRect(); if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom) e.target.close() });
 for(const b of document.querySelectorAll('[data-close]')) b.onclick=()=>b.closest('dialog').close();
 
-// ---- begin
-const got={}; function share(url,k){ got[url]=k; if(!entering()) return; const a=got[`/walk/${light}/enter.mp4`]||0, b=got[`/walk/${full}/enter.mp4`]||0; dispatchEvent(new CustomEvent('loading',{detail:{share:light===full?b:a*.15+b*.85,enough:a>=1||b>=1}})) }
+// ---- begin. `wake` gets ready what the first step needs, `all` the rest; the opening of the page (hero.js) decides when
 new IntersectionObserver(([e])=>{ seen=e.intersectionRatio>.4; hush() },{threshold:[0,.4,.41]}).observe(root);
-(async()=>{ await choose(); if(light!==full) for(const s of TOUR) if(s.film) fetchFilm(s.film,light); fetchFilm('enter',full); T=JSON.parse(await (await get('/walk/tour.json',()=>-20,true)).text()); homes(); setup(); [yaw,pitch]=facing('street'); fit(); new ResizeObserver(fit).observe(view); root.dataset.at='street'; dial.hidden=!gl; teach(); mark(); for(const s of TOUR) hint(s.at).catch(()=>{}); prepare(); addEventListener('entered',()=>pump()) })();
+let begun; export const wake=()=>begun??=(async()=>{ await choose(); fetchFilm('enter',light).wait.then(()=>{ if(!i&&!trip) player('enter') },()=>{}); T=JSON.parse(await (await get('/walk/tour.json',()=>-20,true)).text()); homes(); setup(); [yaw,pitch]=facing('street'); fit(); new ResizeObserver(fit).observe(view); root.dataset.at='street'; dial.hidden=!gl; teach(); mark(); for(const n of ['shop','street']) hint(n).catch(()=>{}) })();
+export async function all(){ if(!lean) return begun; lean=false; await wake(); if(light!==full) for(const s of TOUR) if(s.film) fetchFilm(s.film,light); fetchFilm('enter',full); for(const s of TOUR) hint(s.at).catch(()=>{}); prepare() }
+/** Sets off through the front door. Called from a press, so the sound may start */
+export async function go(quiet){ if(!quiet&&!ac) noise(true); try{ await all(); await Promise.race([fetchFilm('enter',full).wait,sleep(7000)]) }catch(e){} if(T&&!trip&&!i){ goal=1; walk(1) } else under() }

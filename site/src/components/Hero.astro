@@ -1,0 +1,186 @@
+---
+// The opening: the storefront against a blue sky, in through the door, up to the case, then cakes on bold colour. It plays by itself (scripts/hero.js) and lies over the tour,
+// which starts underneath it when you press the button. Without script or with reduced motion it stands still on the storefront.
+import { address, brand } from "../config";
+import { BABY, BLUES } from "../data/mark.js";
+import { CAKES, FRONT, SCENES } from "../data/hero.js";
+import Arrow from "./Arrow.astro";
+import Eye from "./Eye.astro";
+const [x, y, w, h] = FRONT.door.map((v) => `${+(v * 100).toFixed(3)}%`);
+const wave = (y: number) => `M-700 ${y}${Array.from({ length: 10 }, () => "q350-150 700 0t700 0").join("")}V2400H-700Z`;
+const words = [["The", "secret", "ingredient"], ["is", "love"]]; // the line on the window sign
+---
+<script is:inline>
+  {
+    // the opening plays once a visit, and never for reduced motion or a link to another part of the page
+    const root = document.documentElement, nav = performance.getEntriesByType("navigation")[0]; let been = null;
+    try { been = sessionStorage.getItem("been-in"); } catch {}
+    if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches && (!been || nav?.type === "reload")) { root.classList.add("intro"); history.scrollRestoration = "manual"; setTimeout(() => { if (!root.dataset.entering) root.classList.remove("intro"); }, 9000); }
+  }
+</script>
+<div class="hero" id="hero" data-on="outside">
+  <h1 class="visually-hidden">{brand.name}</h1>
+  <div class="hero__stage" aria-hidden="true">
+    <div class="hero__in" data-part="in">
+      <picture><source media="(max-aspect-ratio: 1/1)" srcset="/hero/in-s.webp" /><img src="/hero/in.webp" alt="" decoding="async" draggable="false" /></picture>
+      <video muted playsinline disablepictureinpicture preload="none" tabindex="-1"></video>
+      <p class="hero__love">{words.map((l) => <span>{l.map((t) => <b><i data-part="love">{t}</i>{" "}</b>)}</span>)}</p>
+    </div>
+    {CAKES.map((c, i) => (
+      <div class="treat" data-part={`treat${i}`} style={`--field:${c.field};--size:${c.size};--w:${c.w};--x:${c.x};--y:${c.y}`}>
+        <span class="treat__a"><b data-part={`a${i}`}>{c.a}</b></span>
+        <span class="treat__b"><b data-part={`b${i}`}>{c.b}</b></span>
+        <div class="treat__cake"><div data-part={`cake${i}`}><img src={`/hero/${c.id}.webp`} alt="" width="1080" height="1080" loading="lazy" decoding="async" draggable="false" /><canvas width="1080" height="1080"></canvas></div></div>
+      </div>
+    ))}
+    <div class="hero__out" data-part="out">
+      <div class="hero__sky" data-part="sky">
+        <svg class="hero__clouds" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice"><g fill="#fff"><path transform="translate(0 60)" d="M60 300a46 46 0 0 1 70-52a62 62 0 0 1 116-16a50 50 0 0 1 78 44a30 30 0 0 1 4 60H84a26 26 0 0 1-24-36Z" opacity=".75" /><path transform="translate(0 110)" d="M1180 210a40 40 0 0 1 60-46a56 56 0 0 1 104-14a44 44 0 0 1 70 40a27 27 0 0 1 4 54h-214a24 24 0 0 1-24-34Z" opacity=".75" /><path class="hero__puff" d="M640 370a34 34 0 0 1 52-38a46 46 0 0 1 86-12a37 37 0 0 1 58 33a23 23 0 0 1 3 45H658a20 20 0 0 1-18-28Z" opacity=".55" /></g></svg>
+        <div class="hero__name">
+          {[["baby", BABY], ["eye"], ["blues", BLUES]].map(([n, W]: any) => n === "eye" ? <div class="hero__eye"><Eye name="way" /></div> : (
+            <svg class={`hero__${n}`} viewBox={W.box}>
+              <defs><clipPath id={`hero-${n}`}><path d={W.d} /></clipPath></defs>
+              <g clip-path={`url(#hero-${n})`}><rect class="hero__blank" x="-60" y="-800" width="5600" height="1100" /><g class="hero__level"><path d={wave(0)} fill="#6fb4e6" /><path d={wave(150)} fill="#1d2350" /></g></g>
+              <path class="hero__full" d={W.d} />
+            </svg>
+          ))}
+        </div>
+      </div>
+      <div class="hero__rise">
+        <div class="hero__shop" data-part="shop">
+          <picture><source media="(max-aspect-ratio: 1/1)" srcset="/hero/front-s.webp" /><img class="hero__front" src="/hero/front.webp" alt="" width="2880" height="1920" fetchpriority="high" decoding="async" draggable="false" /></picture>
+          <img class="hero__door" data-part="door" src="/hero/door.webp" alt="" style={`left:${x};top:${y};width:${w};height:${h}`} decoding="async" draggable="false" />
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hero__shade"></div>
+  <div class="hero__foot">
+    <p class="hero__what">Custom cakes, pies, pastries and bread at <span class="nowrap">{address.street}</span>, Palatka.</p>
+    <button type="button" class="hero__go" id="hero-go">
+      <svg viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 45H37M7 45V4H33V45" /><g class="hero__leaf"><path d="M7 4H33V45H7Z" fill="#fff" /><path d="M27 24V28" stroke="#c81f49" /></g></svg>
+      <span>Enter the 3D tour</span>
+    </button>
+    <div class="hero__more">
+      <a class="go" href="#design"><span>Design your cake</span><Arrow /></a>
+      <div class="hero__acts" role="group" aria-label="The pictures above">
+        {SCENES.map(([n], i) => <button type="button" data-scene={i} aria-pressed={i === 0 ? "true" : "false"}><span>{n}<i data-part={`bar${i}`}></i></span></button>)}
+        <button type="button" id="hero-hold" aria-label="Pause the pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="on" d="M8 5.500V18.500M16 5.500V18.500" /><path class="off" d="M8 5.500V18.500L18.500 12Z" /></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hero { --sky: #b4dcf6; position: absolute; z-index: 20; inset: 0; container-type: size; background: var(--sky); color: #fff; }
+  .hero[hidden] { display: none; }
+  .hero__stage { --head: 72px; --ui: 172px; --under: 184px; --pw: 104cqw; --mid: 0.5; --ph: calc(var(--pw) / 1.5); --roof: max(100cqh - var(--ui) - 0.4955 * var(--ph), var(--head) + 17cqh); position: absolute; inset: 0; overflow: hidden; contain: strict; }
+  .hero__stage > *, .hero__in > *, .hero__in img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  .hero__stage [data-part] { will-change: transform; }
+
+  /* outside */
+  .hero__out { pointer-events: none; }
+  .hero__out::before { content: ""; position: absolute; inset: auto 0 calc(100% - 1px); height: var(--scallop); background: var(--sky); -webkit-mask: var(--edge-up); mask: var(--edge-up); }
+  .hero__stage { --scallop: 34px; --edge-up: radial-gradient(circle at 50% 100%, #000 calc(var(--scallop) - 0.5px), #0000 var(--scallop)) 50% 0 / calc(var(--scallop) * 1.86) var(--scallop) repeat-x; }
+  .hero__sky { position: absolute; inset: 0 0 auto; height: calc(var(--roof) + 0.05 * var(--ph)); background: linear-gradient(var(--sky), #dff1fc); transform-origin: 50% 100%; }
+  .hero__clouds { position: absolute; left: -4%; bottom: 0; width: 108%; height: 100%; max-width: none; }
+  .hero__name { --u: min((var(--roof) - var(--head)) / 1005, 93cqw / 6420); position: absolute; inset: var(--head) 0 calc(0.05 * var(--ph) - 24 * var(--u)); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; column-gap: calc(120 * var(--u)); }
+  .hero__name > * { flex: none; overflow: visible; height: auto; }
+  .hero__baby { width: calc(2480 * var(--u)); } .hero__blues { width: calc(2680 * var(--u)); } .hero__eye { width: calc(1020 * var(--u)); }
+  .hero__blank { fill: #fff; opacity: 0.6; }
+  .hero__full { fill: #1d2350; stroke: #1d2350; stroke-width: 6; }
+  .hero__level { transform: translateY(calc(260px - var(--full, 0) * 1300px)); }
+  .hero__rise, .hero__shop { position: absolute; }
+  .hero__rise { inset: 0; }
+  .hero__shop { left: calc(50cqw - var(--mid) * var(--pw)); top: calc(var(--roof) - 0.2065 * var(--ph)); width: var(--pw); height: var(--ph); transform-origin: 0 0; }
+  .hero__shop::after { content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 40cqh; background: #3d3f45; }
+  .hero__shop img { position: absolute; max-width: none; }
+  .hero__front { inset: 0; width: 100%; height: 100%; }
+  .hero__door { transform-origin: 0 50%; }
+
+  .hero--opening .hero__sky::after { content: ""; z-index: -1; position: absolute; inset: calc(100% - 1px) 0 auto; height: 100cqh; background: #dff1fc; } /* until the shop is there, the sky goes all the way down */
+
+  /* inside */
+  .hero__in { transform-origin: 0 0; background: #3a4654; overflow: hidden; }
+  .hero__in :is(img, video) { object-fit: cover; }
+  .hero__in video { opacity: 0; } .hero__in video.on { opacity: 1; }
+  .hero__in::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(12 16 42 / 0.62), rgb(12 16 42 / 0.4) 34%, rgb(12 16 42 / 0) 62%); }
+  .hero__stage .hero__love { z-index: 1; inset: calc(var(--head) + 2.4cqh) auto auto var(--gutter); width: auto; height: auto; font: 400 min(7.4cqw, 17cqh)/0.98 var(--font-display); letter-spacing: -0.012em; text-shadow: 0 2px 40px rgb(12 16 42 / 0.5); }
+  .hero__love span { display: block; } .hero__love b { display: inline-block; font-weight: 400; overflow: clip; overflow-clip-margin: 0.04em; padding-bottom: 0.14em; margin-bottom: -0.14em; margin-right: 0.24em; } .hero__love i { display: inline-block; font-style: normal; }
+
+  /* cakes */
+  .treat { background: var(--field); color: var(--ink); transform: translateY(110%); }
+  .treat::before { content: ""; position: absolute; inset: auto 0 calc(100% - 1px); height: var(--scallop); background: var(--field); -webkit-mask: var(--edge-up); mask: var(--edge-up); }
+  .treat > span { position: absolute; font: 400 min(var(--size) * 1cqw, 33cqh)/0.86 var(--font-display); letter-spacing: -0.02em; white-space: nowrap; }
+  .treat b { display: inline-block; font-weight: 400; }
+  .treat__a { left: var(--gutter); top: calc(var(--head) + 2cqh); }
+  .treat__b { z-index: 1; right: var(--gutter); bottom: calc(var(--under) + 1cqh); }
+  .treat__cake { position: absolute; left: calc(50% + var(--x) * 1cqw); top: calc(var(--head) + (100cqh - var(--head) - var(--under)) * var(--y)); width: min(50cqw, (100cqh - var(--head) - var(--under)) * var(--w)); aspect-ratio: 1; translate: -50% -50%; }
+  .treat__cake > div, .treat__cake :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .treat__cake.live img { visibility: hidden; }
+
+  /* words and buttons */
+  .hero__shade { position: absolute; inset: auto 0 0; height: 300px; background: linear-gradient(to top, rgb(12 16 42 / 0.9), rgb(12 16 42 / 0.62) 38%, rgb(12 16 42 / 0)); pointer-events: none; transition: opacity 0.5s; }
+  .hero__foot { position: absolute; inset: auto 0 0; padding: 0 var(--gutter) calc(34px + 1rem); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 1rem clamp(1rem, 3vw, 3rem); transition: color 0.4s; }
+  .hero[data-on="cakes"] .hero__foot { color: var(--ink); } .hero[data-on="cakes"] .hero__shade { opacity: 0; }
+  .hero__what { max-width: 25ch; font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+  .nowrap { white-space: nowrap; }
+  .hero__go { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 0.7em; min-height: clamp(76px, 11.4cqh, 112px); padding: 0 1.5em 0 1.3em; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 700 clamp(1.45rem, 1.05rem + 1.45vw, 2.35rem)/1 var(--font-body); letter-spacing: -0.015em; white-space: nowrap; cursor: pointer; box-shadow: 0 14px 34px rgb(12 16 42 / 0.34); transition: scale 180ms var(--ease-out); }
+  .hero__go::before { content: ""; position: absolute; z-index: -1; inset: -30% -8%; border-radius: 45% 55% 0 0 / 34% 26% 0 0; background: var(--ink); transform: translateY(112%) rotate(3deg); transition: transform 520ms var(--ease-out); }
+  .hero__go:active { scale: 0.97; }
+  .hero__go svg { flex: none; width: 1.35em; height: auto; overflow: visible; }
+  .hero__leaf { transform-box: fill-box; transform-origin: 0 50%; transition: transform 460ms var(--ease-out); }
+  .hero__go[aria-busy="true"]::before { transform: translateY(var(--wait, 60%)); transition-duration: 5s; } .hero__go[aria-busy="true"] .hero__leaf { transform: scaleX(0.3) skewY(-13deg); }
+  @media (hover: hover) { .hero__go:hover::before { transform: none; } .hero__go:hover .hero__leaf { transform: scaleX(0.42) skewY(-11deg); } }
+  .hero__more { display: grid; justify-items: end; gap: 0.1rem; }
+  .hero__acts { display: flex; align-items: center; gap: clamp(0.9rem, 1.6vw, 1.5rem); }
+  .hero__acts button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 1rem/1 var(--font-body); cursor: pointer; }
+  .hero__acts span { position: relative; padding-block: 0.4em; }
+  .hero__acts span::before, .hero__acts i { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; border-radius: 2px; background: currentColor; }
+  .hero__acts span::before { opacity: 0.4; transition: opacity 0.2s; } .hero__acts button:hover span::before { opacity: 0.9; }
+  .hero__acts i { transform: scaleX(0); transform-origin: 0 50%; }
+  #hero-hold { justify-content: center; width: 44px; margin-right: -0.7rem; } #hero-hold svg { width: 24px; height: 24px; } #hero-hold .off, #hero-hold[data-held] .on { display: none; } #hero-hold[data-held] .off { display: block; }
+  .hero :focus-visible { outline-color: currentColor; outline-offset: 4px; } .hero__go:focus-visible { outline-color: #fff; border-radius: 999px; box-shadow: 0 0 0 6px var(--ink); }
+  :global(html:not(.js)) :is(.hero__go, .hero__acts) { display: none; }
+  @media (prefers-reduced-motion: reduce) { #hero-hold { display: none; } .hero__acts i { transform: none; opacity: 0; } .hero__acts [aria-pressed="true"] i { opacity: 1; } }
+
+  /* the way out: the picture goes up like an awning, scallops and all */
+  .hero::after { content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 34px; background: var(--hem, #141a3c); -webkit-mask: radial-gradient(circle at 50% 0, #000 33.5px, #0000 34px) 50% 0 / 63px 34px repeat-x; mask: radial-gradient(circle at 50% 0, #000 33.5px, #0000 34px) 50% 0 / 63px 34px repeat-x; }
+
+  /* tall screens: the name in a stack, the door and window close by */
+  @container (max-aspect-ratio: 1/1) {
+    .hero__stage { --head: 66px; --ui: 188px; --under: 240px; --pw: max(227cqw, 101cqh); --mid: 0.545; --scallop: 24px; --roof: max(100cqh - var(--ui) - 0.4955 * var(--ph), var(--head) + 27cqh); }
+    .hero__name { --u: min((var(--roof) - var(--head)) / 2420, 86cqw / 2680); flex-direction: column; flex-wrap: nowrap; justify-content: center; }
+    .hero__puff { transform: translate(190px, -190px); }
+    .hero__eye { order: -1; width: calc(1420 * var(--u)); } .hero__baby { margin-bottom: calc(-190 * var(--u)); }
+    .hero__love { font-size: min(15.6cqw, 10.5cqh) !important; } .hero__love span:first-child b { display: block; } 
+    .treat > span { font-size: min(var(--size) * 1.25cqw, 15cqh); }
+    .treat__cake { left: 50%; top: calc(var(--head) + (100cqh - var(--head) - var(--under)) * 0.53); width: min(106cqw, (100cqh - var(--head) - var(--under)) * 0.95); }
+    .hero__foot { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding-bottom: calc(22px + 0.5rem); }
+    .hero__what { max-width: none; margin-bottom: 0.5rem; font-size: 1rem; text-align: center; }
+    .hero__go { width: 100%; min-height: 68px; font-size: 1.45rem; }
+    .hero__more { grid-template-columns: 1fr auto; align-items: center; justify-items: start; gap: 0.6rem; }
+    .hero__more .go { --arrow: 34px; gap: 0.5em; font-size: 1.05rem; white-space: nowrap; }
+    .hero__acts { gap: 0.6rem; } .hero__acts [data-scene] span { width: clamp(22px, 8cqw, 34px); font-size: 0; } #hero-hold { width: 40px; } /* three bars that fill up, without the words */
+  }
+  @container (max-aspect-ratio: 1/1) and (min-aspect-ratio: 0.53/1) {
+    .treat__cake { top: calc(var(--head) + (100cqh - var(--head) - var(--under)) * 0.6); width: min(106cqw, (100cqh - var(--head) - var(--under)) * 0.8); }
+    .hero__name { --u: min((var(--roof) - var(--head)) / 1720, 91cqw / 5280); display: grid; grid-template-columns: auto auto; column-gap: calc(120 * var(--u)); justify-content: center; align-content: center; } .hero__eye { grid-column: 1 / -1; justify-self: center; } .hero__baby { margin-bottom: 0; }
+    .hero__what { display: none; } .hero__stage { --under: 180px; }
+  }
+  @container (max-height: 520px) and (min-aspect-ratio: 1/1) {
+    .treat > span { font-size: calc(var(--size) * 0.84cqw); }
+    .treat__cake { left: calc(52% + var(--x) * 1cqw); top: calc(var(--head) + (100cqh - var(--head) - var(--under)) * (var(--y) + 0.06)); }
+    .hero__stage { --head: 60px; --ui: 96px; --under: 92px; --roof: calc(var(--head) + 21cqh); }
+    .hero__what { display: none; } .hero__foot { grid-template-columns: auto minmax(0, 1fr); padding-bottom: calc(22px + 0.5rem); } .hero__go { min-height: 60px; font-size: 1.25rem; }
+    .hero__more { display: flex; justify-content: flex-end; align-items: center; gap: 1.25rem; } .hero__more .go { font-size: 1rem; --arrow: 34px; } .hero__shade { height: 150px; }
+  }
+
+  /* the opening, once a visit */
+  :global(html.intro) .hero__full { opacity: 0; }
+  .hero__full { transition: opacity 0.25s; }
+</style>
+
+<script>
+  import "../scripts/hero.js";
+</script>

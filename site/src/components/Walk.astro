@@ -3,16 +3,16 @@
 import { address, brand, orderHref } from "../config";
 import { WORD, WORD_BOX } from "../data/mark.js";
 import Arrow from "./Arrow.astro";
-import Intro from "./Intro.astro";
+import Hero from "./Hero.astro";
 import OrderForm from "./OrderForm.astro";
 ---
-<Intro />
-<section class="tour" id="shop" aria-label="A tour of the shop" data-tone="photo" data-order={orderHref}>
+<section class="tour" id="shop" aria-label="A tour of the shop" data-tone="clear" data-front data-order={orderHref}>
+  <Hero />
   <div id="tour-view">
     <div id="tour-stage" aria-hidden="true">
       <picture id="tour-still">
         <source media="(max-aspect-ratio: 1/1)" srcset="/walk/poster-phone.webp" width="1080" height="2338" />
-        <img src="/walk/poster.webp" width="1920" height="1080" alt="" fetchpriority="high" draggable="false" />
+        <img src="/walk/poster.webp" width="1920" height="1080" alt="" loading="lazy" draggable="false" />
       </picture>
       <div id="tour-films"></div>
       <canvas id="tour-c"></canvas>
@@ -28,7 +28,7 @@ import OrderForm from "./OrderForm.astro";
   <div class="tour__foot">
     <div class="tour__text" aria-live="polite">
       <div class="tour__hero" id="tour-hero">
-        <h1 aria-label={brand.name}><svg viewBox={WORD_BOX} aria-hidden="true"><path d={WORD} /></svg><span aria-hidden="true">Bakery</span></h1>
+        <h2 aria-label={brand.name}><svg viewBox={WORD_BOX} aria-hidden="true"><path d={WORD} /></svg><span aria-hidden="true">Bakery</span></h2>
         <p>Custom cakes, pies, pastries and bread at <span class="nowrap">{address.street}</span>, Palatka.</p>
       </div>
       <div class="tour__here" id="tour-here" hidden><h2></h2><p></p></div>
@@ -68,6 +68,7 @@ import OrderForm from "./OrderForm.astro";
 <style is:global>
   .tour { position: relative; isolation: isolate; height: 100vh; height: 100svh; min-height: 460px; overflow: hidden; background: #141a3c; color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .tour [hidden] { display: none; }
+  .tour[data-front] > :not(.hero, #tour-view), .tour[data-front] #tour-marks { visibility: hidden; } /* under the opening */
   #tour-view, #tour-stage, #tour-stage > *, #tour-films video, #tour-pour, #tour-marks, .tour__shade { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
   /* the whole picture can be held, right up to its edges */
   #tour-view { touch-action: pan-y; cursor: grab; }
@@ -142,10 +143,10 @@ import OrderForm from "./OrderForm.astro";
   .tour:has(#tour-here:not([hidden])) .tour__shade { background: linear-gradient(to top, rgb(12 16 42 / 0.88), rgb(12 16 42 / 0.72) 5rem, rgb(12 16 42 / 0.34) 8.5rem, rgb(12 16 42 / 0) 12rem); }
   .tour__foot { position: absolute; z-index: 4; inset: auto 0 0; padding: 0 var(--gutter) calc(34px + 0.9rem); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.9rem clamp(1.5rem, 5vw, 5rem); pointer-events: none; }
   .tour__text > * { transition: opacity 0.3s; }
-  .tour__hero h1 { width: clamp(270px, 46vw, 760px); }
-  .tour__hero h1 svg { width: 100%; overflow: visible; }
-  .tour__hero h1 path { fill: currentColor; stroke: currentColor; stroke-width: 6; }
-  .tour__hero h1 span { display: block; margin-top: 0.3em; padding-left: 0.18em; font: 600 clamp(1.05rem, 2.5vw, 2.4rem)/1 var(--font-body); letter-spacing: 0.42em; text-transform: uppercase; }
+  .tour__hero h2 { width: clamp(270px, 46vw, 760px); }
+  .tour__hero h2 svg { width: 100%; overflow: visible; }
+  .tour__hero h2 path { fill: currentColor; stroke: currentColor; stroke-width: 6; }
+  .tour__hero h2 span { display: block; margin-top: 0.3em; padding-left: 0.18em; font: 600 clamp(1.05rem, 2.5vw, 2.4rem)/1 var(--font-body); letter-spacing: 0.42em; text-transform: uppercase; }
   .tour__hero p { margin-top: 1rem; }
   .tour__text p { max-width: 44ch; font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem); line-height: 1.45; }
   .nowrap { white-space: nowrap; }
@@ -215,7 +216,7 @@ import OrderForm from "./OrderForm.astro";
     .tour__foot:has(#tour-out:not([hidden])) .tour__here p { padding: 0; min-height: 0; margin-bottom: calc(54px + 0.7rem); } .tour__foot:has(#tour-out:not([hidden])) .tour__side { left: var(--gutter); }
     #tour-out { margin-right: auto; --arrow: 40px; }
     #tour-sound:not([hidden]) { width: 44px; height: 44px; display: grid; place-items: center; } #tour-sound svg { display: block; } #tour-sound span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .tour__hero h1 { width: min(86vw, 420px); }
+    .tour__hero h2 { width: min(86vw, 420px); }
     .mark--item { --a: 30px; }
     #tour-dial { width: 54px; height: 54px; }
     .near[open] { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
@@ -231,7 +232,7 @@ import OrderForm from "./OrderForm.astro";
     .tour__side, .tour__foot:has(#tour-out:not([hidden])) .tour__side { position: static; }
     .tour:has(#tour-here:not([hidden])) .tour__shade { background: linear-gradient(to top, rgb(12 16 42 / 0.86), rgb(12 16 42 / 0.5) 4rem, rgb(12 16 42 / 0) 7.5rem); }
     .tour__cue { bottom: 5.5rem; } .tour__cue svg { max-width: 190px; }
-    .tour__hero h1 { width: min(44vw, 330px); }
+    .tour__hero h2 { width: min(44vw, 330px); }
     .tour__text p { font-size: 1rem; } .tour__hero p { margin-top: 0.5rem; }
     .tour__here h2 { font-size: 1.7rem; } .tour__here p { display: none; }
     .near[open] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }

@@ -5,7 +5,7 @@ import { nav, phone, orderHref } from "../config";
 interface Props { overlay?: boolean } // overlay: see-through on top of a full-screen opening
 const { overlay = false } = Astro.props;
 ---
-<header class:list={["site-header", overlay && "site-header--overlay"]} data-header data-on={overlay ? "photo" : "ink"}>
+<header class:list={["site-header", overlay && "site-header--overlay"]} data-header data-on={overlay ? "clear" : "ink"}>
   <Logo />
   <nav aria-label="Main">
     <ul>{nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul>
@@ -22,6 +22,7 @@ const { overlay = false } = Astro.props;
   .site-header[data-on="light"] .site-header__cta { background: #fff; color: var(--ink); }
   .site-header[data-on="light"] .site-header__cta:hover { color: #fff; }
   .site-header[data-on="photo"]::before { -webkit-backdrop-filter: none; backdrop-filter: none; bottom: -44px; background: linear-gradient(rgb(12 16 42 / 0.84), rgb(12 16 42 / 0.72) 38%, rgb(12 16 42 / 0.42) 64%, rgb(12 16 42 / 0.13) 85%, rgb(12 16 42 / 0)); -webkit-mask: none; mask: none; }
+  .site-header[data-on="clear"]::before { content: none; }
   .site-header[data-on="cream"]::before { background: linear-gradient(rgb(248 239 230 / 0.96) 60%, rgb(248 239 230 / 0.7)); }
   nav { margin-left: auto; }
   ul { display: flex; gap: clamp(1rem, 2.4vw, 2.25rem); list-style: none; margin: 0; padding: 0; }
