@@ -1,6 +1,6 @@
 """Turns what hero.py rendered into the files of the page's opening (needs ffmpeg, Pillow and numpy).
     python hero_pack.py <renders> <site/public/hero> [front] [way] [way-s] [cakes]
-    python hero_pack.py <films of the walk> <site/public/hero> stroll stroll-s      the way in, made from the walk that is there already
+    python hero_pack.py <films of the walk> <site/public/hero> stroll stroll-s      the way in, made from the walk that is there already, or from between.py's `films way`
 """
 import os, subprocess, sys, threading
 import numpy as np
@@ -56,7 +56,9 @@ W, H, w, K = 1920, 1080, 648, 4; raw = ["-f", "rawvideo", "-pix_fmt", "yuv420p"]
 def still(n, name): subprocess.run([*FF, "-i", f"{src}/{n}.mkv", "-frames:v", "1", f"{src}/{n}.png"], check=True); Image.open(f"{src}/{n}.png").convert("RGB").save(f"{dst}/{name}.webp", quality=82, method=6); press(f"{dst}/{n}.mp4", [f"{src}/{n}.mkv"], "null", 60, 21)
 
 
-if "stroll" in only:  # in through the door, past the cakes and up to the cinnamon rolls, at one unbroken pace
+if "stroll" in only and os.path.exists(f"{src}/leg/way.mkv"):  # between.py has made every frame of it already
+    subprocess.run([*FF, "-i", f"{src}/leg/way.mkv", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", *BT, f"{src}/way.mkv"], check=True); still("way", "in")
+elif "stroll" in only:  # in through the door, past the cakes and up to the cinnamon rolls, at one unbroken pace
     ease = lambda u: .75 * u * u * u * (u * (u * 6 - 15) + 10) + .25 * u * u * (3 - 2 * u); M = round(WAY * 60)
     LEGS = (("door_shop", 3.70, 2.86), ("shop_case", 1.39, 0), ("case_counter", 1.38, 0)); total = sum(l - a for _, l, a in LEGS); go = lambda x: total * (.35 * x + .65 * (1 - (1 - x) ** 2))  # length of each stretch and where to come in
     e = mkv(W, f"{src}/way.mkv"); j, base, last = 0, 0, None

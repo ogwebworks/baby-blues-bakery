@@ -17,7 +17,7 @@ FRONT = dict(pos=(.30, -7.5, 1.55), at=(.30, 0, 1.55), lens=20.4, size=(2880, 19
 GLIDE = [((-1.22, .12, 1.50), (.05, 3.20, 1.12), 22, 2.9, 5.6), ((-1.02, 1.10, 1.47), (.08, 3.30, 1.16), 27, 2.2, 4), ((-.78, 1.95, 1.44), (.10, 3.42, 1.24), 36, 1.55, 3.2), ((-.62, 2.52, 1.42), (.08, 3.46, 1.31), 45, 1.08, 2.8)]
 ASIDE = [-.55, -.40, -.12, 0]  # a phone sees less to the sides, so there it starts by looking more towards the cakes
 FRAMES, WIDE, TALL = 56, (1600, 1000), (600, 1200)
-CAKES = dict(drip_slice=-65, rose_tiers=19, moon=-12)  # which way each one faces at the end of its turn, in degrees: slice open, roses in front, moon as a crescent
+CAKES = dict(drip_slice=-65, rose_tiers=0, moon=-12)  # which way each one faces at the end of its turn, in degrees: slice open, roses in front, moon as a crescent
 FIELD, REEL = dict(drip_slice="#ffb3c7", rose_tiers="#7fd0dc", moon="#ffcb47"), 2.7  # the colour behind each cake and the seconds it gets; the same as in site/src/data/hero.js
 EL = math.radians(17)  # how far you look down on the cakes
 TURN, STEPS, SIZE = 110, 41, 1080  # degrees each cake turns, pictures it takes, width of a picture

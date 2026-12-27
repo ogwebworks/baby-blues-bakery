@@ -348,10 +348,10 @@ def rose_tiers():
     b = set(bpy.data.objects); ivory = cream("#fbf1e1" if FINE else "#f4e6cf", comb=True); pink = cream("#f3a9b2" if FINE else "#ee9fa4", .5); base(.155); z = 0; c = circle()
     for i, (R, H) in enumerate(((.122, .098), (.09, .092), (.06, .086))): iced(f"tier{i}", c, R, H, ivory, 10 + i * 7, 1.15, z); pearls(R + .0012, z + .0022, 4, .0014, i); z += H
     rs = []; lv = []
-    for i, (a, r, zz, s) in enumerate(((-.40, .096, .215, .0235), (-.13, .097, .180, .0245), (.17, .097, .186, .022), (.02, .125, .128, .026), (.30, .126, .150, .0225), (.19, .128, .092, .0245), (-.62, .066, .243, .0195))):
-        aa = FRONT + a; p = on_side(aa, r, zz); rot = (0, 1.05, aa)
+    for i, (a, R, zz, s) in enumerate(((-.42, .06, .214, .0235), (-.20, .09, .178, .0245), (.21, .09, .184, .022), (.02, .09, .126, .026), (.43, .09, .147, .0225), (.21, .122, .088, .0245), (-.88, .06, .245, .0195))):  # R: the tier each one is pressed into
+        aa = FRONT + a; r = R - .0035; p = on_side(aa, r, zz); rot = (0, 1.2, aa)
         rs += [place(q, p, rot) for q in p_rose(s, i)]
-        for k in (-1, 1): lv.append(place(p_leaf(s * 1.25, i), on_side(aa + k * .10, r - .004, zz - .010), (0, .7, aa + k * 1.3)))
+        for k in (-1, 1): lv.append(place(p_leaf(s * 1.25, i), on_side(aa + k * .10, r, zz - .010), (0, .7, aa + k * 1.3)))
     many("roses", rs, pink); many("leaves", lv, cream("#a5b58a" if FINE else "#e6e3c4")); return group("rose_tiers", b)
 
 

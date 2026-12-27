@@ -5,6 +5,7 @@ import json, os, subprocess, sys
 from PIL import Image
 
 src, dst = sys.argv[1:3]; T = json.load(open(f"{src}/tour.json")); T.pop("small", None)
+if os.path.exists(f"{dst}/tour.json"): T["films"] = json.load(open(f"{dst}/tour.json")).get("films", {}) | T.get("films", {})  # walks that are not made again this time stay as they are
 for d in "pc": os.makedirs(f"{dst}/{d}", exist_ok=True)
 ls = lambda d: sorted(os.listdir(f"{src}/{d}")) if os.path.isdir(f"{src}/{d}") else []  # the full HD walk brings no close-ups
 places = [f"{src}/pano/{n}.webp" for n in ("street", "shop", "case", "counter", "deli", "fridge") if f"{n}.webp" in ls("pano")]
