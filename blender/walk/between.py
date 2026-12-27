@@ -14,6 +14,7 @@ import tour
 KEYS = dict(shop_case=11, case_counter=13, door_shop=27, counter_deli=14, deli_fridge=11, street_door=15, open=14)  # steps between rendered pictures, most wanted stretch first
 BIG, OUT, FINE, SAMPLES = (2560, 1440), (1920, 1080), 2, 10  # rendered size, film size, points looked up per film pixel and side, samples
 PARTS = ("DOOR_PIVOT", "LEVER", "BELL", "CLAPPER")  # what moves
+PIECE = 25  # pictures in a piece of film
 arg = lambda n, d: type(d)(os.environ.get(n, d)); pct = arg("WALK_PERCENT", 100)
 ease = lambda u: .75 * u * u * u * (u * (u * 6 - 15) + 10) + .25 * u * u * (3 - 2 * u)
 
@@ -107,19 +108,31 @@ def plan(n):
 def film(out, name):
     import cv2
     P = plan(name); W, H = (round(v * pct / 100) for v in OUT); w, h = W * FINE, H * FINE; f = tour.LENS / 36 * w; X, Y = rays(w, h, f); tmp = f"{out}/_far.exr"
-    path = f"{out}/leg/{name}.mkv"; os.makedirs(f"{out}/leg", exist_ok=True); p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "60", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "4", "-pix_fmt", "yuv444p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-vf", "scale=out_color_matrix=bt709:out_range=tv", path + ".part.mkv"], stdin=subprocess.PIPE); have = {}; T = time.time()
+    path = f"{out}/leg/{name}.mkv"; os.makedirs(f"{out}/leg", exist_ok=True); have = {}; T = time.time()
+    def pen(to): return subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "60", "-i", "-", "-c:v", "libx264", "-preset", "ultrafast", "-qp", "4", "-pix_fmt", "yuv444p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-f", "matroska", to], stdin=subprocess.PIPE)
     def key(n, i):
         if (n, i) not in have:
             for q in [q for q in have if q[0] != n or q[1] < i - 1]: del have[q]
             im = cv2.imread(f"{out}/keys/{n}/{i:03d}.png"); z, part, cam, at = far(n, i / KEYS[n], tmp); near, edge = edges(z); have[n, i] = (im, near, edge(.02 + .03 * near), np.linalg.inv(cam), at)
         return have[n, i]
-    for j, (n, u) in enumerate(P):
-        K = KEYS[n]; i = min(K - 1, int(u * K)); t = u * K - i
-        if t < 1e-6 or t > 1 - 1e-6: fr = cv2.resize(key(n, i + round(t))[0], (W, H), interpolation=cv2.INTER_AREA); p.stdin.write(fr.tobytes()); continue
+    def draw(j):
+        n, u = P[j]; K = KEYS[n]; i = min(K - 1, int(u * K)); t = u * K - i
+        if t < 1e-6 or t > 1 - 1e-6: fr = cv2.resize(key(n, i + round(t))[0], (W, H), interpolation=cv2.INTER_AREA); return fr
         A, B = key(n, i), key(n, i + 1); z, part, cam, at = far(n, u, tmp)
-        fr = lookup(X, Y, f, 0, z, part, [(im, zk, edge, share, [back @ cam] + [back @ ak[q] @ np.linalg.inv(at[q]) @ cam for q in range(len(PARTS))]) for (im, zk, edge, back, ak), share in ((A, 1 - t), (B, t))], (.012, .012)); fr = cv2.resize(np.clip(fr, 0, 255), (W, H), interpolation=cv2.INTER_AREA); p.stdin.write(np.round(fr).astype(np.uint8).tobytes())
-        if j % 10 == 0: print(f"FRAME {name} {j}/{len(P) - 1} {time.time() - T:.0f}s", flush=True)
-    p.stdin.close(); p.wait(); os.replace(path + ".part.mkv", path); print("FILM", name, len(P), "frames", f"{time.time() - T:.0f}s", flush=True)
+        fr = lookup(X, Y, f, 0, z, part, [(im, zk, edge, share, [back @ cam] + [back @ ak[q] @ np.linalg.inv(at[q]) @ cam for q in range(len(PARTS))]) for (im, zk, edge, back, ak), share in ((A, 1 - t), (B, t))], (.012, .012)); fr = cv2.resize(np.clip(fr, 0, 255), (W, H), interpolation=cv2.INTER_AREA); return np.round(fr).astype(np.uint8)
+    # the film is kept in pieces of PIECE pictures until it is whole, so that a run that is stopped carries on from its last piece
+    pieces = [(s, f"{path}.{s:04d}") for s in range(0, len(P), PIECE)]
+    for s, to in pieces:
+        if os.path.exists(to): continue
+        p = pen(to + ".part")
+        for j in range(s, min(s + PIECE, len(P))): p.stdin.write(draw(j).tobytes())
+        p.stdin.close()
+        if p.wait(): raise SystemExit(f"{to} was not written")
+        os.replace(to + ".part", to); print(f"FRAME {name} {j + 1}/{len(P)} {time.time() - T:.0f}s", flush=True)
+    with open(path + ".txt", "w") as t: t.writelines(f"file '{to}'\n" for _, to in pieces)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", path + ".txt", "-c", "copy", "-f", "matroska", path + ".part"], check=True); os.replace(path + ".part", path)
+    for to in [path + ".txt", *(to for _, to in pieces)]: os.remove(to)
+    print("FILM", name, len(P), "frames", f"{time.time() - T:.0f}s", flush=True)
 
 
 def main():
