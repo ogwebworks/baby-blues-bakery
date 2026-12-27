@@ -52,11 +52,11 @@ def walk(name):
     p.stdin.close(); p.wait(); T.setdefault("films", {})[name] = dict(sec=round(n / 60, 3), **(dict(marks=marks) if len(marks) > 1 else {}))
     for way, turn in (("", []), ("-back", ["reverse"])):
         for d, look, codec in (  # t for every device, ta where the graphics card reads AV1, tl to start with on a slow line
-            ("t", [], ["-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "18M", "-bufsize", "18M", "-g", "60", "-profile:v", "high", "-refs", "4", "-level", "4.2"]),
-            ("ta", [], ["-c:v", "libsvtav1", "-preset", "5", "-crf", "33", "-g", "120", "-svtav1-params", "tune=0"]),
-            ("tl", [r"select=not(mod(n\,2))", "scale=960:540:flags=lanczos"], ["-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-g", "60"]),
-            ("tp", ["crop=648:1080"], ["-c:v", "libx264", "-preset", "slow", "-crf", "20", "-g", "60", "-profile:v", "high", "-level", "4.0"]),  # tp, tpl: the same as t and tl, cut to the shape of a phone held upright
-            ("tpl", ["crop=648:1080", r"select=not(mod(n\,2))", "scale=432:720:flags=lanczos"], ["-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-g", "60"])):
+            ("t", [], ["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-maxrate", "18M", "-bufsize", "18M", "-g", "60", "-profile:v", "high", "-refs", "4", "-level", "4.2"]),
+            ("ta", [], ["-c:v", "libsvtav1", "-preset", "5", "-crf", "29", "-g", "120", "-svtav1-params", "tune=0"]),
+            ("tl", [r"select=not(mod(n\,2))", "scale=960:540:flags=lanczos"], ["-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-g", "60"]),
+            ("tp", ["crop=648:1080"], ["-c:v", "libx264", "-preset", "slow", "-crf", "19", "-g", "60", "-profile:v", "high", "-level", "4.0"]),  # tp, tpl: the same as t and tl, cut to the shape of a phone held upright
+            ("tpl", ["crop=648:1080", r"select=not(mod(n\,2))", "scale=432:720:flags=lanczos"], ["-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-g", "60"])):
             os.makedirs(f"{dst}/{d}", exist_ok=True); vf = ",".join(turn + look); subprocess.run([*ff, "-i", master, *(["-vf", vf] if vf else []), *codec, *bt, f"{dst}/{d}/{name}{way}.mp4"], check=True)
     os.remove(master); print("packed", name, n, "frames", flush=True)
 
